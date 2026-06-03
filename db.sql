@@ -36,10 +36,12 @@ CREATE TABLE users (
     last_name             VARCHAR(100)  NOT NULL,
     avatar_url            VARCHAR(255)  NULL,
     auth_provider         ENUM('EMAIL','GOOGLE','MICROSOFT') NOT NULL DEFAULT 'EMAIL',
+    auth_provider_id      VARCHAR(255)  NULL,
     password_hash         VARCHAR(255)  NULL,               -- NULL when using OAuth
     role                  ENUM("SUPERADMIN", "USER")    NOT NULL DEFAULT "USER", 
 
     weekly_capacity_hours TINYINT UNSIGNED NOT NULL DEFAULT 40,
+    is_email_verified     BOOLEAN       DEFAULT FALSE,
     is_active             TINYINT(1)    NOT NULL DEFAULT 1,
     last_login_at         DATETIME      NULL,
     
