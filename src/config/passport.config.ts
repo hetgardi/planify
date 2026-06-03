@@ -7,7 +7,7 @@ if (!process.env.ACCESS_TOKEN_SECRET) {
 }
 
 const cookieExtractor = (req: Request) =>
-    req.cookies?.Xtoken ?? null;
+    req.cookies?.access_token ?? null;
 
 passport.use(
     "access-token",
@@ -29,7 +29,7 @@ passport.use(
 );
 
 const refreshTokenExtractor = (req: Request) =>
-    req.cookies?.XRefreshToken ?? null;
+    req.cookies?.refresh_token ?? null;
 
 passport.use(
     "refresh-token",

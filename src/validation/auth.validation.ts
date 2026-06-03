@@ -1,14 +1,14 @@
 import Joi from "joi";
 
 export const validateRegisterUser = Joi.object({
-    firstName: Joi.string()
+    first_name: Joi.string()
         .trim()
         .min(2)
         .max(100)
         .pattern(/^[a-zA-Z\s'-]+$/)
         .required(),
 
-    lastName: Joi.string()
+    last_name: Joi.string()
         .trim()
         .min(2)
         .max(100)
@@ -33,13 +33,14 @@ export const validateRegisterUser = Joi.object({
         .trim()
         .pattern(/^\d{4}$/)
         .required()
+        
 }).options({
     abortEarly: false,
     stripUnknown: true
 });
 
 export const validateLoginUser = Joi.object({
-    firstName: Joi.string()
+    first_name: Joi.string()
         .trim()
         .min(2)
         .max(100)
