@@ -8,28 +8,28 @@
  *   this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
  */
 
-// import Joi from 'joi';
+import Joi from 'joi';
 
-// export const registerSchema = Joi.object({
-//   name: Joi.string().min(2).max(100).required(),
-//   email: Joi.string().email().required(),
-//   password: Joi.string().min(8).max(128).required(),
-// });
+export const registerSchema = Joi.object({
+  name: Joi.string().min(2).max(100).required(),
+  email: Joi.string().email().required(),
+  password: Joi.string().min(8).max(128).required(),
+});
 
-// export const loginSchema = Joi.object({
-//   email: Joi.string().email().required(),
-//   password: Joi.string().required(),
-// });
+export const loginSchema = Joi.object({
+  email: Joi.string().email().required(),
+  password: Joi.string().required(),
+});
 
-// export const refreshTokenSchema = Joi.object({
-//   refreshToken: Joi.string().required(),
-// });
+export const refreshTokenSchema = Joi.object({
+  refreshToken: Joi.string().required(),
+});
 
-// export const forgotPasswordSchema = Joi.object({
-//   email: Joi.string().email().required(),
-// });
+export const forgotPasswordSchema = Joi.object({
+  email: Joi.string().email().required(),
+});
 
-// export const resetPasswordSchema = Joi.object({
-//   token: Joi.string().required(),
-//   password: Joi.string().min(8).max(128).required(),
-// });
+export const resetPasswordSchema = Joi.object({
+  token: Joi.string().required(),
+  password: Joi.string().min(8).max(128).required(),
+});

@@ -13,40 +13,43 @@
  *   - Mongoose: pass the Mongoose model to BaseRepository
  */
 
-// Sequelize example:
-// import { BaseRepository } from '../../common/base.repository';
-// import { UserModel } from '../../../database/sequelize/models/user.model';
+import { type ResultSetHeader, type RowDataPacket } from "mysql2";
+import pool from "../../../database/mysql/client";
+import { type IUser } from "../../auth/interfaces/auth.interface";
 
-// export class UserRepository extends BaseRepository<UserModel> {
-//   constructor() {
-//     super(UserModel);
-//   }
+// Extends RowDataPacket so mysql2 can map the query rows correctly
+interface UserRow extends RowDataPacket, IUser {}
 
-//   async findByEmail(email: string) {
-//     return this.model.findOne({ where: { email } });
-//   }
-// }
+export const findUserByEmail = async (
+  email: string,
+): Promise<IUser | null> => {
+  // FIXED: Removed trailing "AND"
+  const query = "SELECT * FROM planify.users WHERE email = ?";
+  const [rows] = await pool.query<UserRow[]>(query, [email]);
+  return rows[0] ?? null;
+};
 
-// Prisma example:
-// import { prisma } from '../../../database/prisma/client';
+export const createUser = async (payload: {
+  email: string;
+  first_name: string;
+  last_name: string;
+  password_hash: string;
+}): Promise<number> => {
+  // FIXED: Changed table name to planify.users and removed trailing comma after password_hash
+  const query = `
+    INSERT INTO planify.users (
+      email,
+      first_name,
+      last_name,
+      password_hash
+    ) VALUES (?, ?, ?, ?)
+  `;
+  const [result] = await pool.query<ResultSetHeader>(query, [
+    payload.email,
+    payload.first_name,
+    payload.last_name,
+    payload.password_hash,
+  ]);
 
-// export class UserRepository {
-//   async findAll() {
-//     return prisma.user.findMany();
-//   }
-//   async findByEmail(email: string) {
-//     return prisma.user.findUnique({ where: { email } });
-//   }
-// }
-
-// Mongoose example:
-// import { User } from '../../../database/mongoose/models/user.model';
-
-// export class UserRepository {
-//   async findAll() {
-//     return User.find();
-//   }
-//   async findByEmail(email: string) {
-//     return User.findOne({ email });
-//   }
-// }
+  return result.insertId;
+};
