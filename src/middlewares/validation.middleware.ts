@@ -11,25 +11,28 @@
  *   this.router.post('/users', validate(createUserSchema, 'body'), this.controller.create);
  */
 
-// import { Request, Response, NextFunction } from 'express';
-// import Joi from 'joi';
-// import { BadRequestException } from '../common/helpers/response/http-exception';
+import { Request, Response, NextFunction } from "express";
+import Joi from "joi";
+import { BadRequestException } from "../common/helpers/response/http-exception";
 
-// type ValidationSource = 'body' | 'query' | 'params';
+type ValidationSource = "body" | "query" | "params";
 
-// export function validate(schema: Joi.ObjectSchema, source: ValidationSource = 'body') {
-//   return (req: Request, _res: Response, next: NextFunction): void => {
-//     const { error, value } = schema.validate(req[source], {
-//       abortEarly: false,
-//       stripUnknown: true,
-//     });
-//
-//     if (error) {
-//       const messages = error.details.map((detail) => detail.message).join(', ');
-//       throw new BadRequestException(messages);
-//     }
-//
-//     req[source] = value;
-//     next();
-//   };
-// }
+export function validate(
+  schema: Joi.ObjectSchema,
+  source: ValidationSource = "body"
+) {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const { error, value } = schema.validate(req[source], {
+      abortEarly: false,
+      stripUnknown: true
+    });
+
+    if (error) {
+      const messages = error.details.map((detail) => detail.message).join(", ");
+      throw new BadRequestException(messages);
+    }
+
+    req[source] = value;
+    next();
+  };
+}
