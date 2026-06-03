@@ -8,8 +8,10 @@
  * The composed router is mounted at /api/v1 in app.ts.
  */
 
-import { Router } from 'express';
-import { Routes } from '../common/interfaces/routes.interface';
+import { Router } from "express";
+import { Routes } from "../common/interfaces/routes.interface";
+import { WorkspaceRoutes } from "../modules/workspace/routes/workspace.route";
+
 // Import your route classes here:
 // import { UserRoutes } from '../modules/user/routes/user.routes';
 // import { AuthRoutes } from '../modules/auth/routes/auth.routes';
@@ -20,6 +22,7 @@ export function buildApiRouter(): Router {
 
   // Instantiate all route classes
   const routes: Routes[] = [
+    new WorkspaceRoutes(),
     // new UserRoutes(),
     // new AuthRoutes(),
     // new HealthRoutes(),
