@@ -8,16 +8,31 @@
  * go in src/common/interfaces/ or src/types/.
  */
 
-// export interface IUser {
-//   id: string;
-//   name: string;
-//   email: string;
-//   password: string;
-//   role: 'user' | 'admin';
-//   isActive: boolean;
-//   createdAt: Date;
-//   updatedAt: Date;
-// }
+import { type ResultSetHeader, type RowDataPacket } from "mysql2";
+
+export interface IUser extends RowDataPacket{
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  avatar_url?: string;
+  auth_provider?: 'EMAIL'|'GOOGLE'|'MICROSOFT'
+  password_hash: string;
+  role: 'SUPERADMIN' | 'USER';
+  weekly_capacity_hours: number;
+  is_active: boolean;
+  last_login_at:Date;
+  createdAt: Date;
+  updatedAt: Date;
+  deleted_at: Date;
+}
+
+export interface CreateUserInput {
+  first_name: string;
+  last_name: string;
+  email: string;
+  password_hash: string;
+}
 
 // export interface ICreateUser {
 //   name: string;

@@ -12,26 +12,29 @@
  *   const routes: Routes[] = [new AuthRoutes()];
  */
 
-// import { Router } from 'express';
-// import { Routes } from '../../../common/interfaces/routes.interface';
-// import { AuthController } from '../controller/auth.controller';
+import { Router } from 'express';
+import { Routes } from '../../../common/interfaces/routes.interface';
+import { AuthController } from '../controller/auth.controller';
+import { AuthValidator } from '../../auth/validation/auth.validation';
+import { ValidationMiddleware } from '../../../middlewares/auth.middleware';
 // import { validate } from '../../../middlewares/validation.middleware';
 // import { registerSchema, loginSchema } from '../validation/auth.validation';
 
-// export class AuthRoutes implements Routes {
-//   path = '/auth';
-//   router = Router();
-//   controller = new AuthController();
+export class AuthRoutes implements Routes {
+  path = '/auth';
+  router = Router();
+  controller = new AuthController();
 
-//   constructor() {
-//     this.initializeRoutes();
-//   }
+  constructor() {
+    this.initializeRoutes();
+  }
 
-//   private initializeRoutes(): void {
-//     this.router.post('/register', validate(registerSchema, 'body'), this.controller.register);
-//     this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
-//     this.router.post('/refresh', this.controller.refreshToken);
-//     this.router.post('/forgot-password', this.controller.forgotPassword);
-//     this.router.post('/reset-password', this.controller.resetPassword);
-//   }
-// }
+  private initializeRoutes(): void {
+    this.router.get('/register', this.controller.showRegister);
+    this.router.post('/register', ValidationMiddleware.validate(AuthValidator.registerUser), this.controller.register);
+    // this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
+    // this.router.post('/refresh', this.controller.refreshToken);
+    // this.router.post('/forgot-password', this.controller.forgotPassword);
+    // this.router.post('/reset-password', this.controller.resetPassword);
+  }
+}

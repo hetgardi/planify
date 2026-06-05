@@ -19,13 +19,13 @@
 
 // export function authMiddleware(req: Request, _res: Response, next: NextFunction): void {
 //   const authHeader = req.headers.authorization;
-//
+
 //   if (!authHeader || !authHeader.startsWith('Bearer ')) {
 //     throw new UnauthorizedException('No token provided');
 //   }
-//
+
 //   const token = authHeader.split(' ')[1];
-//
+
 //   try {
 //     const decoded = jwt.verify(token, env.JWT_SECRET);
 //     req.authUser = decoded as any; // Type this properly based on your user model

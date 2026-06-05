@@ -9,25 +9,25 @@
  * This is a minimal module — no service/repository/validation needed.
  */
 
-// import { Router, Request, Response } from 'express';
-// import { Routes } from '../../../common/interfaces/routes.interface';
+import { Router, Request, Response } from 'express';
+import { Routes } from '../../../common/interfaces/routes.interface';
 
-// export class HealthRoutes implements Routes {
-//   path = '/health';
-//   router = Router();
+export class HealthRoutes implements Routes {
+  path = '/health';
+  router = Router();
 
-//   constructor() {
-//     this.initializeRoutes();
-//   }
+  constructor() {
+    this.initializeRoutes();
+  }
 
-//   private initializeRoutes(): void {
-//     this.router.get('/', (_req: Request, res: Response) => {
-//       res.json({
-//         status: 'ok',
-//         uptime: process.uptime(),
-//         timestamp: new Date().toISOString(),
-//         environment: process.env.NODE_ENV,
-//       });
-//     });
-//   }
-// }
+  private initializeRoutes(): void {
+    this.router.get('/', (_req: Request, res: Response) => {
+      res.json({
+        status: 'ok',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+        environment: process.env.NODE_ENV,
+      });
+    });
+  }
+}
