@@ -75,4 +75,19 @@ export class AuthService {
         const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN as any });
         return { accessToken, refreshToken };
     }
+
+    async refreshToken(data: { refreshToken: string; }){
+        // verify jwt refreshToken 
+
+        // decode payload and fetch id,email,role from it
+
+        // verify refreshToken into db
+
+        // 
+
+        // generateToken()
+
+        // const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+        // return { user, ...tokens };
+    }
 }
