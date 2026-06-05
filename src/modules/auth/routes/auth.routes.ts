@@ -15,6 +15,8 @@
 import { Router } from 'express';
 import { Routes } from '../../../common/interfaces/routes.interface';
 import { AuthController } from '../controller/auth.controller';
+import { AuthValidator } from '../../auth/validation/auth.validation.js';
+import { ValidationMiddleware } from '../../../middlewares/auth.middleware';
 // import { validate } from '../../../middlewares/validation.middleware';
 // import { registerSchema, loginSchema } from '../validation/auth.validation';
 
@@ -28,8 +30,8 @@ export class AuthRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.get('/register',this.controller.showRegister);
-    this.router.post('/register',this.controller.register);
+    this.router.get('/register', this.controller.showRegister);
+    this.router.post('/register', ValidationMiddleware.validate(AuthValidator.registerUser), this.controller.register);
     // this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
     // this.router.post('/refresh', this.controller.refreshToken);
     // this.router.post('/forgot-password', this.controller.forgotPassword);

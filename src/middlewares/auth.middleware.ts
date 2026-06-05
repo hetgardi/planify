@@ -38,25 +38,36 @@
 import { Request, Response, NextFunction } from "express";
 import { ObjectSchema } from "joi";
 
-export const validate = (schema: ObjectSchema, property: "body"|"params"|"query" = "body")=>{
-    return (req: Request, res: Response, next: NextFunction)=>{
-        const data = req[property];
+export class ValidationMiddleware {
+    static validate(
+        schema: ObjectSchema,
+        property: "body" | "params" | "query" = "body"
+    ) {
+        return (
+            req: Request,
+            res: Response,
+            next: NextFunction
+        ) => {
+            const data = req[property];
 
-        const {error, value} = schema.validate(data, {
-            abortEarly: false,
-            stripUnknown: true
-        });
+            const { error, value } = schema.validate(data, {
+                abortEarly: false,
+                stripUnknown: true,
+            });
 
-        if(error){
-            return res.status(400).json({
-                status: "error",
-                messages: "Validation failed",
-                error: error.details.map(err => err.message)
-            })
-        }
+            if (error) {
+                return res.status(400).json({
+                    status: "error",
+                    message: "Validation failed",
+                    errors: error.details.map(
+                        (err) => err.message
+                    ),
+                });
+            }
 
-        req[property] = value;
+            req[property] = value;
 
-        next();
-    };
-}; 
+            next();
+        };
+    }
+}
