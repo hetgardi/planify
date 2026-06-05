@@ -14,9 +14,12 @@ export class WorkspaceRoutes implements Routes {
 
   private initializeRoutes(): void {
     this.router.post("/", this.workspaceController.createWorkspace);
-    this.router.get("/", this.workspaceController.getAllWorkspace);
+    this.router.get("/", this.workspaceController.getMyWorkspace);
     this.router.get("/:id", this.workspaceController.getWorkspaceById);
     this.router.put("/:id", this.workspaceController.updateWorkspace);
     this.router.delete("/:id", this.workspaceController.deleteWorkspace);
+
+    //only SUPERADMIN can access
+    this.router.get("/all", this.workspaceController.getAllWorkspace);
   }
 }

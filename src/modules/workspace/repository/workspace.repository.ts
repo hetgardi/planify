@@ -1,42 +1,206 @@
+// Repository layer — only responsibility is talking to the database.
+// No business logic here. Just raw queries.
+
 import connectionPool from "../../../database/mysql/client";
-import { QueryResult, ResultSetHeader } from "mysql2";
+import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
   CreateWorkspaceData,
-  FindBySlugData,
-  //   Workspace,
+  Workspace,
+  WorkspaceMember,
 } from "../dto/workspace.dto";
-import { RowDataPacket } from "mysql2";
+import {
+  BadRequestException,
+  NotFoundException,
+} from "../../../common/helpers/response/http-exception";
 
 export default class WorkspaceRepository {
-  pool: typeof connectionPool;
+  private pool: typeof connectionPool;
+
   constructor() {
     this.pool = connectionPool;
   }
 
-  // create workspace
-  async create(data: CreateWorkspaceData) {
-    try {
-      const query = `INSERT INTO workspaces (user_id, name, slug, plan) VALUES (?, ?, ?, ?)`;
-      const [result] = await this.pool.query<ResultSetHeader>(query, [
-        data.user_id,
-        data.name,
-        data.slug,
-        data.plan,
-      ]);
-      return result;
-    } catch (error) {
-      throw error;
-    }
+  // ------------------------------------------------------------------
+  // Get a raw connection from the pool so the service can run
+  // multiple queries inside a single transaction.
+  // The service is responsible for calling connection.release() after.
+  // ------------------------------------------------------------------
+  async getConnection(): Promise<PoolConnection> {
+    return await this.pool.getConnection();
   }
 
-  // find by slug
-  async findBySlug(slug: string) {
-    try {
-      const query = `SELECT * FROM workspaces WHERE slug = ? AND deleted_at IS NULL`;
-      const [result] = await this.pool.query<RowDataPacket[]>(query, [slug]);
-      return result[0];
-    } catch (error) {
-      throw error;
+  // ------------------------------------------------------------------
+  // Insert a new workspace row.
+  // Accepts an optional connection — if passed, runs inside that
+  // transaction. If not passed, runs as a standalone query.
+  // ------------------------------------------------------------------
+  async create(
+    data: { user_id: number } & Omit<CreateWorkspaceData, "user_id"> & {
+        slug: string;
+        plan: string;
+      },
+    connection?: PoolConnection,
+  ): Promise<Workspace> {
+    const query = `
+      INSERT INTO workspaces (user_id ,name, slug, plan)
+      VALUES (? , ?, ?, ?)
+    `;
+    const values = [data.user_id, data.name, data.slug, data.plan];
+
+    const runner = connection ?? this.pool;
+    const [result] = await runner.query<ResultSetHeader>(query, values);
+
+    // After insert, fetch and return the full row so the caller
+    // always gets back a proper Workspace object, not just an insert ID.
+    const workspace = await this.findById(result.insertId, connection);
+    return workspace!;
+  }
+
+  // ------------------------------------------------------------------
+  // Insert caller as ADMIN member of the workspace.
+  // Always runs inside the same transaction as create().
+  // ------------------------------------------------------------------
+  async addMember(
+    data: { workspace_id: number; user_id: number; role: "ADMIN" | "MEMBER" },
+    connection?: PoolConnection,
+  ): Promise<void> {
+    const query = `
+      INSERT INTO workspace_members (workspace_id, user_id, role)
+      VALUES (?, ?, ?)
+    `;
+    const values = [data.workspace_id, data.user_id, data.role];
+
+    const runner = connection ?? this.pool;
+    await runner.query<ResultSetHeader>(query, values);
+  }
+
+  // ------------------------------------------------------------------
+  // Check if a slug is already taken (global uniqueness).
+  // ------------------------------------------------------------------
+  async findBySlug(slug: string): Promise<Workspace | undefined> {
+    const query = `
+      SELECT * FROM workspaces
+      WHERE slug = ? AND deleted_at IS NULL
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [slug]);
+    return rows[0] as Workspace | undefined;
+  }
+
+  // ------------------------------------------------------------------
+  // Fetch a single workspace by its primary key.
+  // ------------------------------------------------------------------
+  async findById(
+    id: number,
+    connection?: PoolConnection,
+  ): Promise<Workspace | undefined> {
+    const query = `
+      SELECT * FROM workspaces
+      WHERE id = ? AND deleted_at IS NULL
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [id]);
+    return rows[0] as Workspace | undefined;
+  }
+
+  //--------------------------------------------
+  // find workspaces by user id
+  //--------------------------------------------
+  async findWorkspaceByUserId(
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<Workspace[] | undefined> {
+    const query = `
+      SELECT w.* FROM workspaces w
+      JOIN workspace_members wm ON w.id = wm.workspace_id
+      WHERE wm.user_id = ? AND w.deleted_at IS NULL
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
+    return rows as Workspace[];
+  }
+
+  //--------------------------------------------
+  // get all workspaces (soft deleted)
+  //--------------------------------------------
+  async findAll(): Promise<Workspace[]> {
+    const query = `
+      SELECT * FROM workspaces
+      WHERE deleted_at IS NULL
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query);
+    return rows as Workspace[];
+  }
+
+  //-------------------------------------------
+  // update workspace (soft deleted)
+  //-------------------------------------------
+  async update(
+    id: number,
+    data: Partial<CreateWorkspaceData> & {
+      slug: string;
+      plan: string;
+      deleted_at?: Date;
+    },
+  ): Promise<Workspace | null> {
+    const fields = [];
+    const values = [];
+
+    if (data.name) {
+      fields.push("name = ?");
+      values.push(data.name);
     }
+    if (data.slug) {
+      fields.push("slug = ?");
+      values.push(data.slug);
+    }
+    if (data.plan) {
+      fields.push("plan = ?");
+      values.push(data.plan);
+    }
+
+    if (fields.length === 0) {
+      throw new BadRequestException("No fields to update");
+    }
+
+    if (data.deleted_at !== null) {
+      fields.push("deleted_at = ?");
+      values.push(data.deleted_at);
+    }
+
+    const query = `
+      UPDATE workspaces
+      SET ${fields.join(", ")},
+      updated_at = NOW()
+      WHERE id = ? AND deleted_at IS NULL
+    `;
+    const [result] = await this.pool.query<ResultSetHeader>(query, [
+      ...values,
+      id,
+    ]);
+    if (result.affectedRows === 0) {
+      throw new NotFoundException(`Workspace not found with id ${id}`);
+    }
+    const workspace = await this.findById(id);
+    return workspace!;
+  }
+
+  //-------------------------------------------
+  // find workspace member by user id
+  //-------------------------------------------
+  async findWorkspaceMember(
+    workspaceId: number,
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceMember | null> {
+    const query = `
+      SELECT * FROM workspace_members
+      WHERE workspace_id = ? AND user_id = ? AND deleted_at IS NULL
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      workspaceId,
+      userId,
+    ]);
+    return rows[0] as WorkspaceMember | null;
   }
 }
