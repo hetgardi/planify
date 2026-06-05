@@ -3,6 +3,11 @@ import connectionPool from "../../../database/mysql/client";
 import { IAuthGoogleRegisterUser, IUser } from "../interfaces/auth.interface";
 
 export class AuthRepository {
+
+  async updatePassword(email: string, passwordHash: string){
+    
+  }
+
  /*  findByEmail = async (email: string): Promise<IUser | null> => {
     try {
       const user: IUser | null = await connectionPool.query(
