@@ -26,26 +26,83 @@ export class AuthController {
     //   res.redirect('/dashboard');
     //   return;
     // }
-    res.send("hello")
+    res.send("hello from signup")
     // res.render('auth/register', {
     //   title: 'Create account'
     // });
   }
 
+  showLogin(req: Request, res: Response): void {
+    // if (req.authUser) {
+    //   res.redirect('/dashboard');
+    //   return;
+    // }
+    res.send("hello from login")
+    // res.render('auth/login', {
+    //   title: 'login account'
+    // });
+  }
+
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
-    generalResponse({ req, res, data: result, message: 'Registration successful', statusCode: HttpStatus.CREATED });
+      res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000, 
+      });
+    generalResponse({
+      req,
+      res,
+      data: {
+        user: {
+          id: result.user.id,
+          first_name: result.user.first_name,
+          last_name: result.user.last_name,
+          email: result.user.email,
+          role: result.user.role,
+        },
+        accessToken: result.accessToken,
+      },
+      message: 'Registration successful',
+      statusCode: HttpStatus.CREATED,
+    });
+    
   });
 
-  // login = catchAsync(async (req: Request, res: Response) => {
-  //   const result = await this.authService.login(req.body);
-  //   generalResponse({ req, res, data: result, message: 'Login successful' });
-  // });
+  login = catchAsync(async (req: Request, res: Response) => {
+    const result = await this.authService.login(req.body);
+      res.cookie('refreshToken', result.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000, 
+    });
+    generalResponse({ req, res, data: {
+        user: {
+          id: result.user.id,
+          first_name: result.user.first_name,
+          last_name: result.user.last_name,
+          email: result.user.email,
+          role: result.user.role,
+        },
+        accessToken: result.accessToken,
+      },
+      message: 'Login successful'});
+  });
 
-  // refreshToken = catchAsync(async (req: Request, res: Response) => {
-  //   const result = await this.authService.refreshToken(req.body.refreshToken);
-  //   generalResponse({ req, res, data: result, message: 'Token refreshed' });
-  // });
+  refreshToken = catchAsync(async (req: Request, res: Response) => {
+    const refreshToken = req.cookies.refreshToken;
+    const result = await this.authService.refreshToken(refreshToken);
+
+    res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000, 
+      });
+    generalResponse({ req, res, data: result, message: 'Token refreshed' });
+  });
 
   // forgotPassword = catchAsync(async (req: Request, res: Response) => {
   //   await this.authService.forgotPassword(req.body.email);
