@@ -6,6 +6,7 @@ import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
   CreateWorkspaceData,
   Workspace,
+  WorkspaceInvitation,
   WorkspaceMember,
 } from "../dto/workspace.dto";
 import {
@@ -192,15 +193,87 @@ export default class WorkspaceRepository {
     userId: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceMember | null> {
-    const query = `
+    let query = `
       SELECT * FROM workspace_members
-      WHERE workspace_id = ? AND user_id = ? AND deleted_at IS NULL
+      WHERE workspace_id = ? AND deleted_at IS NULL AND user_id = ?
+    `;
+    const params: (number | string)[] = [workspaceId, userId];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows[0] as WorkspaceMember | null;
+  }
+
+  //--------------------------------
+  // find workspace member with email
+  //-------------------------------
+  async findWorkspaceMemberByEmail(
+    workspaceId: number,
+    email: string,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceMember | null> {
+    let query = `
+      SELECT wm.* FROM workspace_members wm
+      JOIN users u ON u.id = wm.user_id
+      WHERE wm.workspace_id = ? AND wm.deleted_at IS NULL AND u.email = ?
+    `;
+    const params: (number | string)[] = [workspaceId, email];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows[0] as WorkspaceMember | null;
+  }
+
+  //--------------------------------
+  // invite workspace member
+  //---------------------------
+  async inviteToWorkspace(
+    workspaceId: number,
+    email: string,
+    invited_by: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation> {
+    const query = `
+      INSERT INTO workspace_invitations (workspace_id , email  , invited_by)
+      VALUES (?, ? , ?)
+    `;
+    const values = [workspaceId, email, invited_by];
+    const runner = connection ?? this.pool;
+    await runner.query<ResultSetHeader>(query, values);
+
+    const invitation = await this.findInvitationByWorkspaceId(workspaceId);
+    return invitation!;
+  }
+
+  //-------------------------------
+  // find invitation by workspace id
+  //--------------------------
+  async findInvitationByWorkspaceId(
+    workspace_id: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation | null> {
+    const query = `
+      SELECT * FROM workspace_invitations
+      WHERE workspace_id = ? AND deleted_at IS NULL
     `;
     const runner = connection ?? this.pool;
-    const [rows] = await runner.query<RowDataPacket[]>(query, [
-      workspaceId,
-      userId,
-    ]);
-    return rows[0] as WorkspaceMember | null;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [workspace_id]);
+    return rows[0] as WorkspaceInvitation | null;
+  }
+
+  //---------------------------------
+  // get pending invitations by user id
+  //---------------------------------
+  async getPendingInvitations(
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation[] | null> {
+    const query = `
+      SELECT * FROM workspace_invitations
+      WHERE workspace_id = ? AND deleted_at IS NULL
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
+    return rows as WorkspaceInvitation[] | null;
   }
 }

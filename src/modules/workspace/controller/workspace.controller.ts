@@ -5,7 +5,11 @@
 import { NextFunction, Request, Response } from "express";
 import WorkspaceService from "../service/workspace.service";
 import { generalResponse } from "../../../common/helpers/response/general-response";
-import { CreateWorkspaceBody, User } from "../dto/workspace.dto";
+import {
+  CreateWorkspaceBody,
+  User,
+  WorkspaceInvitation,
+} from "../dto/workspace.dto";
 import {
   BadRequestException,
   UnauthorizedException,
@@ -252,6 +256,97 @@ export class WorkspaceController {
         res,
         data: workspace,
         message: "Workspace deleted successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //--------------------------------------
+  // invite a user to workspace
+  // POST /workspace/:id/invite
+  // Body: { email: string }
+  // Auth middleware must run before this — req.user.id must exist
+  // ------------------------------------------------------------------
+  public inviteToWorkspace = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // for testing only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 6;
+      (req.user as User).role = "SUPERADMIN";
+      // remove above two lines after authentication is implemented
+
+      const workspaceId = parseInt(req.params.id as string, 10);
+
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      // only superadmin and workspace admin can invite to workspace
+      if ((req.user as User).role !== "SUPERADMIN") {
+        {
+          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
+            workspaceId,
+            (req.user as User).id,
+          );
+
+          if (!isAdmin) {
+            throw new UnauthorizedException(
+              "You are not an admin of this workspace",
+            );
+          }
+        }
+      }
+
+      const workspace = await this.workspaceService.inviteToWorkspace(
+        workspaceId,
+        req.body,
+        (req.user as User).id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "User invited successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //------------------------------------------------------------------
+  // get pending req of user
+  // GET /workspace/invitations/pending
+  // ------------------------------------------------------------------
+
+  public getPendingInvitations = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // for testing only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 1;
+      (req.user as User).role = "USER";
+      // remove above lines after authentication is implemented
+
+      const userId = (req.user as User).id;
+
+      const invitations =
+        await this.workspaceService.getPendingInvitationsForUser(userId);
+
+      generalResponse({
+        req,
+        res,
+        data: invitations,
+        message: "Pending invitations fetched successfully",
         statusCode: 200,
       });
     } catch (error) {

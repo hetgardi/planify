@@ -6,7 +6,12 @@ import {
   NotFoundException,
 } from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
-import { CreateWorkspaceData, Workspace } from "../dto/workspace.dto";
+import {
+  CreateWorkspaceData,
+  User,
+  Workspace,
+  WorkspaceInvitation,
+} from "../dto/workspace.dto";
 import slugify from "slug";
 
 export default class WorkspaceService {
@@ -174,6 +179,60 @@ export default class WorkspaceService {
         );
       }
       return workspaceMember.role === "ADMIN";
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //-----------------------
+  //invite user to workspace
+  //-----------------------
+  async inviteToWorkspace(
+    workspaceId: number,
+    data: { email: string },
+    invited_by: number,
+  ): Promise<WorkspaceInvitation> {
+    try {
+      //current user id is coming from the auth middleware is used for invited_by
+      const workspace = await this.workspaceRepo.findById(workspaceId);
+      if (!workspace) {
+        throw new NotFoundException(
+          `Workspace not found with id ${workspaceId}`,
+        );
+      }
+
+      const workspaceMember =
+        await this.workspaceRepo.findWorkspaceMemberByEmail(
+          workspaceId,
+          data.email,
+        );
+
+      if (workspaceMember) {
+        throw new ConflictException(
+          `User already invited to workspace with id ${workspaceId}`,
+        );
+      }
+      const invitedWorkspace = await this.workspaceRepo.inviteToWorkspace(
+        workspaceId,
+        data.email,
+        invited_by,
+      );
+      return invitedWorkspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //--------------------------------
+  //get pending invitations
+  //--------------------------------
+  async getPendingInvitationsForUser(
+    userId: number,
+  ): Promise<WorkspaceInvitation[]> {
+    try {
+      const pendingInvitations =
+        await this.workspaceRepo.getPendingInvitations(userId);
+      return pendingInvitations || [];
     } catch (error) {
       throw error;
     }
