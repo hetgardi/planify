@@ -48,6 +48,23 @@ export interface WorkspaceMember {
   deleted_at: Date | null;
 }
 
+//------------------------------------------------------------
+// WorkSpace Invitation
+//--------------------------------------------
+export interface WorkspaceInvitation {
+  id?: number;
+  workspace_id: number;
+  email: string;
+  role?: string;
+  status?: "PENDING" | "ACCEPTED" | "DECLINED";
+  created_at?: Date;
+  updated_at?: Date;
+  deleted_at?: Date | null;
+}
+
+//------------------------------------------------------------
+//
+
 declare global {
   namespace Express {
     interface Request {
