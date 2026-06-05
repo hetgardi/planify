@@ -12,8 +12,8 @@ import { Router } from 'express';
 import { Routes } from '../common/interfaces/routes.interface';
 // Import your route classes here:
 // import { UserRoutes } from '../modules/user/routes/user.routes';
-// import { AuthRoutes } from '../modules/auth/routes/auth.routes';
-// import { HealthRoutes } from '../modules/health/routes/health.routes';
+import { AuthRoutes } from '../modules/auth/routes/auth.routes';
+import { HealthRoutes } from '../modules/health/routes/health.routes';
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -21,8 +21,8 @@ export function buildApiRouter(): Router {
   // Instantiate all route classes
   const routes: Routes[] = [
     // new UserRoutes(),
-    // new AuthRoutes(),
-    // new HealthRoutes(),
+    new AuthRoutes(),
+    new HealthRoutes(),
   ];
 
   // Mount each route class on the router

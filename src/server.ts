@@ -16,7 +16,7 @@
 
 import http from "http";
 import { createApp } from "./app";
-// import { env } from './config';
+import { env } from './config';
 import connectionPool from "./database/mysql/client";
 // import { SocketManager } from './modules/common/socket/socket.manager';
 
