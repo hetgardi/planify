@@ -19,13 +19,13 @@
 
 // export function authMiddleware(req: Request, _res: Response, next: NextFunction): void {
 //   const authHeader = req.headers.authorization;
-//
+
 //   if (!authHeader || !authHeader.startsWith('Bearer ')) {
 //     throw new UnauthorizedException('No token provided');
 //   }
-//
+
 //   const token = authHeader.split(' ')[1];
-//
+
 //   try {
 //     const decoded = jwt.verify(token, env.JWT_SECRET);
 //     req.authUser = decoded as any; // Type this properly based on your user model
@@ -34,3 +34,29 @@
 //     throw new UnauthorizedException('Invalid or expired token');
 //   }
 // }
+
+import { Request, Response, NextFunction } from "express";
+import { ObjectSchema } from "joi";
+
+export const validate = (schema: ObjectSchema, property: "body"|"params"|"query" = "body")=>{
+    return (req: Request, res: Response, next: NextFunction)=>{
+        const data = req[property];
+
+        const {error, value} = schema.validate(data, {
+            abortEarly: false,
+            stripUnknown: true
+        });
+
+        if(error){
+            return res.status(400).json({
+                status: "error",
+                messages: "Validation failed",
+                error: error.details.map(err => err.message)
+            })
+        }
+
+        req[property] = value;
+
+        next();
+    };
+}; 
