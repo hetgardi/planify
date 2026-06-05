@@ -37,6 +37,7 @@
 
 import { Request, Response, NextFunction } from "express";
 import { ObjectSchema } from "joi";
+import passport from "passport";
 
 export class ValidationMiddleware {
     static validate(
@@ -69,5 +70,29 @@ export class ValidationMiddleware {
 
             next();
         };
+    }
+}
+
+
+export class AuthMiddleware {
+    static authenticateAccessToken() {
+        return passport.authenticate(
+            "access-token",
+            { session: false }
+        );
+    }
+
+    static authenticateRefreshToken() {
+        return passport.authenticate(
+            "refresh-token",
+            { session: false }
+        );
+    }
+
+    static authenticateForgotPasswordToken() {
+        return passport.authenticate(
+            "forget-password-token",
+            { session: false }
+        );
     }
 }

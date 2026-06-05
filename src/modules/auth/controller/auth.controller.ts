@@ -18,6 +18,7 @@ import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
+import jwt from "jsonwebtoken";
 
 export class AuthController {
   private authService = new AuthService();
@@ -32,10 +33,104 @@ export class AuthController {
     // });
   }
 
+  showForgetPassword(req: Request, res: Response): void {
+    res.render('forgetPasswordPage');
+  }
+
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
     generalResponse({ req, res, data: result, message: 'Registration successful', statusCode: HttpStatus.CREATED });
   });
+
+    sendOtp = async (
+        req: Request,
+        res: Response
+    ) => {
+        try {
+            const email = req.body.email;
+
+            const result =
+                await this.authService.sendOtp(email);
+
+            return res.status(200).json({
+                status: "success",
+                message:
+                    "OTP sent to your registered email id.",
+                data: result.user,
+                email: result.email,
+                otp: result.otp
+            });
+        } catch (error) {
+            return res.status(400).json({
+                status: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Something went wrong."
+            });
+        }
+    };
+
+    resetPasswordPage = async (
+        req: Request,
+        res: Response
+    ) => {
+        try {
+            const result =
+                await this.authService.getResetPasswordPage(
+                    req.params.token
+                );
+
+            if (!result.otp) {
+                return res.status(401).render(
+                    "auth/resetPassword",
+                    {
+                        email: result.email,
+                        otp: "Cannot generate OTP now"
+                    }
+                );
+            }
+
+            return res.status(200).render(
+                "auth/resetPassword",
+                {
+                    email: result.email,
+                    otp: result.otp
+                }
+            );
+        } catch (error) {
+            return res.status(401).json({
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Invalid request"
+            });
+        }
+    };
+
+    resetPassword = async (
+        req: Request,
+        res: Response
+    ) => {
+        try {
+            await this.authService.resetPassword(
+                req.params.token,
+                req.body.newPassword,
+                req.body.otp
+            );
+
+            return res.redirect(
+                "/api/v1/auth/login"
+            );
+        } catch (error) {
+            return res.status(401).json({
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Invalid try",
+            });
+        }
+    };
 
   // login = catchAsync(async (req: Request, res: Response) => {
   //   const result = await this.authService.login(req.body);

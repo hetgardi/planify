@@ -73,6 +73,96 @@ export class AuthService {
     private generateTokens(payload: JwtPayload) {
         const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any});
         const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN as any });
+        const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, {expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any});
         return { accessToken, refreshToken };
     }
+
+
+    constructor(
+        private readonly authRepository: AuthRepository
+    ) {}
+
+    async sendOtp(email: string) {
+        const user = await this.authRepository.getUserByEmail(email);
+
+        if (!user) {
+            throw new Error("Invalid email.");
+        }
+
+        const otp = sendOtp(email);
+
+        if (!otp) {
+            throw new Error("OTP not generated.");
+        }
+
+        return {
+            user,
+            email,
+            otp
+        };
+    }
+
+    //reset password
+    async resetPassword(
+        token: string,
+        newPassword: string,
+        otp: string
+    ) {
+        if (!token) {
+            throw new Error("Unauthorized access");
+        }
+        const email = req.user.email;
+
+        if (!email) {
+            throw new Error("Unauthorized access");
+        }
+
+        const isValidOtp =
+            await this.authRepository.verifyOtp(
+                email,
+                otp
+            );
+
+        if (!isValidOtp) {
+            throw new Error("Invalid OTP");
+        }
+
+        const hashedPassword =
+            await bcrypt.hash(newPassword, 10);
+
+        await this.authRepository.updatePassword(
+            email,
+            hashedPassword
+        );
+
+        return true;
+    }
+
+    async getResetPasswordPage(token: string) {
+        if (!token) {
+            throw new Error("Unauthorized access");
+        }
+
+        // const decoded = jwt.verify(
+        //     token,
+        //     process.env.FORGOT_PASSWORD_SECRET!
+        // ) as JwtPayload;
+
+        if (!decoded.email) {
+            throw new Error(
+                "Unauthorized access or invalid token"
+            );
+        }
+
+        const otp =
+            await this.authRepository.generateOtpAndSet(
+                decoded.email
+            );
+
+        return {
+            email: decoded.email,
+            otp
+        };
+    }
+
 }

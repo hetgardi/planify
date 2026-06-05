@@ -13,6 +13,10 @@ export class PassportStrategy {
             throw new Error("JWT_REFRESH_SECRET is missing");
         }
 
+        if(!process.env.FORGOT_PASSWORD_SECRET){
+            throw new Error("FORGOT_PASSWORD_SECRET is missing");
+        }
+
         passport.use(
             "access-token",
             new JwtStrategy(
@@ -45,6 +49,31 @@ export class PassportStrategy {
                 {
                     jwtFromRequest: PassportStrategy.refreshTokenExtractor,
                     secretOrKey: process.env.JWT_REFRESH_SECRET
+                },
+
+                async (payload, done) => {
+                    try {
+                        const userRepository = new UserRepository();
+                        const user = await userRepository.findById(payload.id);
+
+                        if (!user) {
+                            return done(null, false);
+                        }
+
+                        return done(null, payload);
+                    } catch (error) {
+                        return done(error, false);
+                    }
+                }
+            )
+        );
+
+        passport.use(
+            "forget-password-token",
+            new JwtStrategy(
+                {
+                    jwtFromRequest: PassportStrategy.refreshTokenExtractor,
+                    secretOrKey: process.env.FORGOT_PASSWORD_SECRET
                 },
 
                 async (payload, done) => {
