@@ -104,7 +104,12 @@ export class AuthValidator {
     }) 
 
     static changePassword = Joi.object({
+        token: Joi.string().required(),
         password: Joi.string().min(8).max(128).pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/).required()
+    })
+
+    static refreshToken = Joi.object({
+        refreshToken: Joi.string().required()
     })
 }
 
