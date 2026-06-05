@@ -1,7 +1,10 @@
 // Service layer — owns all business logic.
 // It decides WHAT to do. The repository decides HOW to query.
 
-import { ConflictException } from "../../../common/helpers/response/http-exception";
+import {
+  ConflictException,
+  NotFoundException,
+} from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
 import { CreateWorkspaceData, Workspace } from "../dto/workspace.dto";
 import slugify from "slug";
@@ -15,17 +18,10 @@ export default class WorkspaceService {
 
   // ------------------------------------------------------------------
   // Create a workspace and immediately make the creator its ADMIN.
-  //
-  // These two DB writes MUST succeed or fail together — that's why we
-  // use a transaction. Without it, you could end up with a workspace
-  // that has no admin if the second insert crashes.
   // ------------------------------------------------------------------
-  async createWorkspace(data: CreateWorkspaceData): Promise<Workspace> {
-    // 1. Generate slug from workspace name
-    //    "My Cool Team" → "my-cool-team"
-    const slug: string = slugify(data.name);
 
-    // 2. Make sure no other workspace already has this slug
+  async createWorkspace(data: CreateWorkspaceData): Promise<Workspace> {
+    const slug: string = slugify(data.name);
     const existing = await this.workspaceRepo.findBySlug(slug);
     if (existing) {
       throw new ConflictException(
@@ -33,21 +29,16 @@ export default class WorkspaceService {
       );
     }
 
-    // 3. Get a connection from the pool so we can open a transaction.
     const connection = await this.workspaceRepo.getConnection();
 
     try {
       await connection.beginTransaction();
 
-      // 4. Insert the workspace row
       const workspace = await this.workspaceRepo.create(
-        { name: data.name, slug, plan: "FREE" },
+        { user_id: data.user_id, name: data.name, slug, plan: "FREE" },
         connection,
       );
 
-      // 5. Insert the creator as ADMIN member of that workspace.
-      //    This is how tenancy starts — user_id is now linked to
-      //    workspace_id via workspace_members.
       await this.workspaceRepo.addMember(
         {
           workspace_id: workspace.id,
@@ -65,6 +56,82 @@ export default class WorkspaceService {
       throw error;
     } finally {
       connection.release();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // get all workspaces
+  // ------------------------------------------------------------------
+  async getAllWorkspace(): Promise<Workspace[]> {
+    try {
+      const workspace = await this.workspaceRepo.findAll();
+      return workspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // get workspace by id
+  // ------------------------------------------------------------------
+  async getWorkspaceById(id: number): Promise<Workspace> {
+    try {
+      const workspace = await this.workspaceRepo.findById(id);
+      if (!workspace) {
+        throw new NotFoundException(`Workspace not found with id ${id}`);
+      }
+      return workspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // update workspace
+  // ------------------------------------------------------------------
+  async updateWorkspace(
+    id: number,
+    data: Partial<CreateWorkspaceData> & { slug: string; plan: string },
+  ): Promise<Workspace> {
+    try {
+      const slug: string = slugify(data.name as string);
+      const existingSlug = await this.workspaceRepo.findById(id);
+      if (existingSlug?.slug !== slug) {
+        const existing = await this.workspaceRepo.findBySlug(slug);
+        if (existing) {
+          throw new ConflictException(
+            `Workspace name "${data.name}" is already taken. Please choose a different name.`,
+          );
+        }
+      }
+      const workspace = await this.workspaceRepo.update(id, { ...data, slug });
+      if (!workspace) {
+        throw new NotFoundException(`Workspace not found with id ${id}`);
+      }
+      return workspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //----------------------------------
+  // delete workspace
+  //----------------------------------
+  async deleteWorkspace(id: number): Promise<Workspace | null> {
+    try {
+      const workspace = await this.workspaceRepo.findById(id);
+      if (!workspace) {
+        throw new NotFoundException(`Workspace not found with id ${id}`);
+      }
+      const deletedWorkspace = await this.workspaceRepo.update(id, {
+        name: workspace.name,
+        slug: workspace.slug,
+        plan: workspace.plan,
+        deleted_at: new Date(),
+      });
+      return deletedWorkspace;
+    } catch (error) {
+      throw error;
     }
   }
 }
