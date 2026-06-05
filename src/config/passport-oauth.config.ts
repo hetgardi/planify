@@ -1,12 +1,12 @@
 import passport from "passport";
+import { Profile, VerifyCallback } from "passport-google-oauth20";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { AuthProvider } from "../../generated/prisma/enums";
+
 import {
-  AuthProvider,
   IAuthGoogleRegisterUser,
   IUser
 } from "../modules/auth/interfaces/auth.interface";
-import { Profile } from "passport-google-oauth20";
-import { NextFunction } from "express";
 import { AuthRepository } from "../modules/auth/repository/auth.repository";
 
 export const configureGooglePassport = (): void => {
@@ -21,10 +21,10 @@ export const configureGooglePassport = (): void => {
         accessToken: string,
         refreshToken: string,
         profile: Profile,
-        done: NextFunction
+        done: VerifyCallback
       ) => {
         try {
-          console.log("Google Profile:", profile);
+          const authRepository = new AuthRepository();
           const email = profile.emails?.[0]?.value;
 
           if (!email) {
@@ -32,11 +32,10 @@ export const configureGooglePassport = (): void => {
           }
 
           // Find existing user
-          /* const authRepository = new AuthRepository(); */
-          /* const user: IUser | null = await authRepository.findByEmail(email); */
+          const existingUser: IUser | null = await authRepository.findByEmail(email);
 
-          /* 
-          if (!user) {
+          // Case 1 : If User Not Exists Then Register It
+          if (!existingUser) {
             const user: IAuthGoogleRegisterUser = {
               first_name: profile.name?.givenName ?? "",
               last_name: profile.name?.familyName ?? "",
@@ -46,11 +45,16 @@ export const configureGooglePassport = (): void => {
               authProviderId: profile.id
             };
 
-            console.log("REGISTERED");
+            const newUser: IUser | null = await authRepository.registerByGoogle(user);
+            if (newUser == null) {
+              return done(null);
+            }
+            return done(null, newUser);
           }
-          */
-         
-          return done(null);
+
+          // Case 2 : If User Exists Then Login It
+          console.log("existing User", existingUser);
+          return done(null, existingUser);
         } catch (error) {
           return done(error as Error);
         }

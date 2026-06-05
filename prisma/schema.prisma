@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  SUPERADMIN
+  USER
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+  MICROSOFT
+}
+
+model User {
+  id Int @id @default(autoincrement()) @map("id")
+  // -- workspace_id          CHAR(36)      NOT NULL,
+  // -- workspace_role_id     CHAR(36)      NOT NULL,           -- FK → roles (scope='workspace')
+
+  email     String  @unique @map("email") @db.VarChar(255)
+  firstName String  @map("first_name") @db.VarChar(100)
+  lastName  String  @map("last_name") @db.VarChar(100)
+  avatarUrl String? @map("avatar_url") @db.VarChar(255)
+
+  authProvider   AuthProvider @default(EMAIL) @map("auth_provider")
+  authProviderId String?      @map("auth_provider_id")
+
+  passwordHash String? @map("password_hash") @db.VarChar(255)
+  role         Role    @default(USER) @map("role")
+
+  weeklyCapacityHours Int       @default(40) @map("weekly_capacity_hours")
+  isEmailVerified     Boolean   @default(false) @map("is_email_verified")
+  isActive            Boolean   @default(true) @map("is_active")
+  lastLoginAt         DateTime? @map("last_login_at")
+
+  // Timestamps
+  deletedAt DateTime? @map("deleted_at")
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  // Table Name
+  @@map("users")
+}
