@@ -59,16 +59,16 @@ export class AuthService {
         return { user, ...tokens };
     }
 
-    // async login(data: { email: string; password: string }) {
-    //     const user = await this.userRepo.findByEmail(data.email);
-    //     if (!user) throw new UnauthorizedException('Invalid credentials');
+    async login(data: { email: string; password: string }) {
+        const user = await this.userRepo.findByEmail(data.email);
+        if (!user) throw new UnauthorizedException('Invalid credentials');
 
-    //     const isMatch = await bcrypt.compare(data.password, user.password);
-    //     if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+        const isMatch = await bcrypt.compare(data.password, user.password);
+        if (!isMatch) throw new UnauthorizedException('Invalid credentials');
 
-    //     const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
-    //     return { user, ...tokens };
-    // }
+        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+        return { user, ...tokens };
+    }
 
     private generateTokens(payload: JwtPayload) {
         const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any});

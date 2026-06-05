@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
 import { WorkspaceController } from "../controller/workspace.controller";
+import passport from "passport";
 
 export class WorkspaceRoutes implements Routes {
   public path: string = "/workspace";
@@ -13,10 +14,10 @@ export class WorkspaceRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.post("/", this.workspaceController.createWorkspace);
-    this.router.get("/", this.workspaceController.getAllWorkspace);
-    this.router.get("/:id", this.workspaceController.getWorkspaceById);
-    this.router.put("/:id", this.workspaceController.updateWorkspace);
-    this.router.delete("/:id", this.workspaceController.deleteWorkspace);
+    this.router.post("/", passport.authenticate("jwt", {session: false}),this.workspaceController.createWorkspace);
+    this.router.get("/", passport.authenticate("jwt", {session: false}),this.workspaceController.getAllWorkspace);
+    this.router.get("/:id", passport.authenticate("jwt", {session: false}),this.workspaceController.getWorkspaceById);
+    this.router.put("/:id", passport.authenticate("jwt", {session: false}),this.workspaceController.updateWorkspace);
+    this.router.delete("/:id", passport.authenticate("jwt", {session: false}),this.workspaceController.deleteWorkspace);
   }
 }

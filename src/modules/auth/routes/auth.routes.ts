@@ -30,7 +30,7 @@ export class AuthRoutes implements Routes {
   private initializeRoutes(): void {
     this.router.get('/register',this.controller.showRegister);
     this.router.post('/register',this.controller.register);
-    // this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
+    this.router.post('/login', this.controller.login);
     // this.router.post('/refresh', this.controller.refreshToken);
     // this.router.post('/forgot-password', this.controller.forgotPassword);
     // this.router.post('/reset-password', this.controller.resetPassword);

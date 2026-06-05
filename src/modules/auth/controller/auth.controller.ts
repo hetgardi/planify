@@ -37,10 +37,10 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'Registration successful', statusCode: HttpStatus.CREATED });
   });
 
-  // login = catchAsync(async (req: Request, res: Response) => {
-  //   const result = await this.authService.login(req.body);
-  //   generalResponse({ req, res, data: result, message: 'Login successful' });
-  // });
+  login = catchAsync(async (req: Request, res: Response) => {
+    const result = await this.authService.login(req.body);
+    generalResponse({ req, res, data: result, message: 'Login successful' });
+  });
 
   // refreshToken = catchAsync(async (req: Request, res: Response) => {
   //   const result = await this.authService.refreshToken(req.body.refreshToken);
