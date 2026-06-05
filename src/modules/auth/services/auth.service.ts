@@ -67,7 +67,7 @@ export class AuthService {
         const user = await this.userRepo.findByEmail(data.email);
         if (!user) throw new UnauthorizedException('Invalid credentials');
 
-        const isMatch = await bcrypt.compare(data.password, user.password);
+        const isMatch = await bcrypt.compare(data.password, user.password_hash);
         if (!isMatch) throw new UnauthorizedException('Invalid credentials');
 
         const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });

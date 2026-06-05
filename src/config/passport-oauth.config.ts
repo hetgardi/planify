@@ -1,10 +1,10 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import {
-  AuthProvider,
-  IAuthGoogleRegisterUser,
-  IUser
-} from "../modules/auth/interfaces/auth.interface";
+// import {
+//   AuthProvider,
+//   IAuthGoogleRegisterUser,
+//   IUser
+// } from "../modules/auth/interfaces/auth.interface";
 import { Profile } from "passport-google-oauth20";
 import { NextFunction } from "express";
 import { AuthRepository } from "../modules/auth/repository/auth.repository";

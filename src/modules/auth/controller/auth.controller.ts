@@ -92,7 +92,9 @@ export class AuthController {
   });
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
-    const result = await this.authService.refreshToken(req.body.refreshToken);
+    const refreshToken = req.cookies.refreshToken;
+    const result = await this.authService.refreshToken(refreshToken);
+
     res.cookie('refreshToken', result.refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
