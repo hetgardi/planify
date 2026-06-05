@@ -5,7 +5,11 @@
 import { NextFunction, Request, Response } from "express";
 import WorkspaceService from "../service/workspace.service";
 import { generalResponse } from "../../../common/helpers/response/general-response";
-import { CreateWorkspaceBody } from "../dto/workspace.dto";
+import { CreateWorkspaceBody, User } from "../dto/workspace.dto";
+import {
+  BadRequestException,
+  UnauthorizedException,
+} from "../../../common/helpers/response/http-exception";
 
 export class WorkspaceController {
   private workspaceService: WorkspaceService;
@@ -26,11 +30,15 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateWorkspaceBody;
+
+      // for testing purpose only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 2;
+      // remove above three line after authentication is implemented
+
       const workspace = await this.workspaceService.createWorkspace({
         name: body.name,
-        //for testing take user_id as 0 until authentication module is ready
-        // user_id: req.user?.id,
-        user_id: 0,
+        user_id: (req.user as User).id,
       });
 
       generalResponse({
@@ -45,18 +53,76 @@ export class WorkspaceController {
     }
   };
 
-  // TODO: implement below — keeping stubs so routes don't break
+  //------------------------------------------------------------------
+  // get all workspace only for superadmin
+  // GET /workspace/all
+  //------------------------------------------------------------------
   public getAllWorkspace = async (
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // Will scope by req.user.id via workspace_members join
+      //only super admin can access
+
+      // for testing purpose only
+      req.user = req.user || ({} as User);
+      (req.user as User).role = "SUPERADMIN";
+      // remove above two line after authentication is implemented
+
+      if ((req.user as User).role !== "SUPERADMIN") {
+        throw new UnauthorizedException("Unauthorized");
+      }
+      const workspace = await this.workspaceService.getAllWorkspace();
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Workspaces fetched successfully",
+        statusCode: 200,
+      });
     } catch (error) {
       next(error);
     }
   };
+
+  //------------------------------------------------------------------
+  // get workspace by user id only for superadmin
+  // GET /workspace/
+  //------------------------------------------------------------------
+
+  public getMyWorkspace = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 2;
+      const user_id = (req.user as User).id;
+
+      if (!user_id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const workspace =
+        await this.workspaceService.getWorkspaceByUserId(user_id);
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Workspaces fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //------------------------------------------------------------------
+  // get workspace by id
+  // GET /workspace/:id
+  //------------------------------------------------------------------
 
   public getWorkspaceById = async (
     req: Request,
@@ -64,11 +130,31 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // Will verify req.user.id is a member of this workspace
+      const workspaceId = parseInt(req.params.id as string, 10);
+
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+
+      const workspace =
+        await this.workspaceService.getWorkspaceById(workspaceId);
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Workspace fetched successfully",
+        statusCode: 200,
+      });
     } catch (error) {
-      next(error);
+      next(error); // Sends the NotFoundException to your global error handler
     }
   };
+
+  //------------------------------------------------------------------
+  // update workspace (only superadmin and workspace admin)
+  // PUT /workspace/:id
+  //------------------------------------------------------------------
 
   public updateWorkspace = async (
     req: Request,
@@ -76,11 +162,54 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // Will verify req.user.id has ADMIN role in this workspace
+      // Will verify req.user.id has ADMIN role in this workspace_member
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 4;
+      (req.user as User).role = "SUPERADMIN";
+      // remove above two lines after authentication is implemented
+
+      const workspaceId = parseInt(req.params.id as string, 10);
+
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      // only superadmin and workspace admin can update workspace
+      if ((req.user as User).role !== "SUPERADMIN") {
+        {
+          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
+            workspaceId,
+            (req.user as User).id,
+          );
+
+          if (!isAdmin) {
+            throw new UnauthorizedException(
+              "You are not an admin of this workspace",
+            );
+          }
+        }
+      }
+
+      const workspace = await this.workspaceService.updateWorkspace(
+        workspaceId,
+        req.body,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Workspace updated successfully",
+        statusCode: 200,
+      });
     } catch (error) {
       next(error);
     }
   };
+
+  //------------------------------------------------------------------
+  // delete workspace (only superadmin and workspace admin)
+  // DELETE /workspace/:id
+  //------------------------------------------------------------------
 
   public deleteWorkspace = async (
     req: Request,
@@ -88,7 +217,43 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 4;
+      (req.user as User).role = "SUPERADMIN";
+      // remove above two lines after authentication is implemented
+
       // Soft delete — sets deleted_at, only ADMIN can do this
+      const workspaceId = parseInt(req.params.id as string, 10);
+
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      // only superadmin and workspace admin can delete workspace
+      if ((req.user as User).role !== "SUPERADMIN") {
+        {
+          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
+            workspaceId,
+            (req.user as User).id,
+          );
+
+          if (!isAdmin) {
+            throw new UnauthorizedException(
+              "You are not an admin of this workspace",
+            );
+          }
+        }
+      }
+
+      const workspace =
+        await this.workspaceService.deleteWorkspace(workspaceId);
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Workspace deleted successfully",
+        statusCode: 200,
+      });
     } catch (error) {
       next(error);
     }

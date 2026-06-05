@@ -28,3 +28,30 @@ export interface Workspace {
   updated_at: Date;
   deleted_at: Date | null;
 }
+
+//req.user
+export interface User {
+  id: number;
+  role: string;
+}
+
+// -------------------------------------------------------------------
+// Shape of a workspace member row coming back from DB
+// -------------------------------------------------------------------
+export interface WorkspaceMember {
+  id: number;
+  workspace_id: number;
+  user_id: number;
+  role: "ADMIN" | "PROJECT_MANAGER" | "DEVELOPER" | "GUEST";
+  created_at: Date;
+  updated_at: Date;
+  deleted_at: Date | null;
+}
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: User;
+    }
+  }
+}
