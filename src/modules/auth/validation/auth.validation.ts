@@ -78,7 +78,7 @@ export class AuthValidator {
         stripUnknown: true
     });
 
-    static loginUser = Joi.object({
+    static loginUser = Joi.object({ 
 
         email: Joi.string()
             .trim()
