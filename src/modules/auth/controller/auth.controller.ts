@@ -13,7 +13,7 @@
  *   POST /auth/logout — invalidate tokens (if using token blacklisting)
  */
 
-import { Request, Response } from 'express';
+import type{ Request, Response } from 'express';
 import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
