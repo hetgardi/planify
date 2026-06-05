@@ -45,6 +45,12 @@ export class AuthController {
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
+      res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000, 
+      });
     generalResponse({
       req,
       res,
@@ -61,21 +67,38 @@ export class AuthController {
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
     });
-    res.cookie('refreshToken', result.refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 7 * 24 * 60 * 60 * 1000, 
-});
+    
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    generalResponse({ req, res, data: result, message: 'Login successful' });
+      res.cookie('refreshToken', result.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000, 
+    });
+    generalResponse({ req, res, data: {
+        user: {
+          id: result.user.id,
+          first_name: result.user.first_name,
+          last_name: result.user.last_name,
+          email: result.user.email,
+          role: result.user.role,
+        },
+        accessToken: result.accessToken,
+      },
+      message: 'Login successful'});
   });
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.refreshToken(req.body.refreshToken);
+    res.cookie('refreshToken', result.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000, 
+      });
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
 

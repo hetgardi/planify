@@ -11,7 +11,7 @@
 import { type ResultSetHeader, type RowDataPacket } from "mysql2";
 
 export interface IUser extends RowDataPacket{
-  id: string;
+  id: number;
   email: string;
   first_name: string;
   last_name: string;

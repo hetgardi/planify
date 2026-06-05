@@ -60,6 +60,14 @@ export class UserRepository {
     return user;
   }
 
+  async update(user_id:number,hashedRefreshToken:string) {
+    const query = `update users set refresh_token = ? where id = ?;`
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      query,[user_id,hashedRefreshToken]
+    )
+    return rows[0] ?? null;
+  }
+
   async findById(id: number): Promise<IUser | null> {
     const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at
        FROM users
