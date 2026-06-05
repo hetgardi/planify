@@ -15,7 +15,7 @@
 import { Router } from 'express';
 import { Routes } from '../../../common/interfaces/routes.interface';
 import { AuthController } from '../controller/auth.controller';
-import { AuthValidator } from '../../auth/validation/auth.validation.js';
+import { AuthValidator } from '../../auth/validation/auth.validation';
 import { ValidationMiddleware } from '../../../middlewares/auth.middleware';
 // import { validate } from '../../../middlewares/validation.middleware';
 // import { registerSchema, loginSchema } from '../validation/auth.validation';

@@ -1,6 +1,7 @@
 import passport from "passport";
 import { Strategy as JwtStrategy } from "passport-jwt";
 import { Request } from "express";
+import {UserRepository} from '../modules/user/repository/user.repository.js';
 
 export class PassportStrategy {
     static initialize() {
@@ -22,11 +23,13 @@ export class PassportStrategy {
                 
                 async (payload, done) => {
                     try {
-                        // const user = await UserRepository.findById(payload.id);
 
-                        // if (!user) {
-                        //     return done(null, false);
-                        // }
+                        const userRepository = new UserRepository();
+                        const user = await userRepository.findById(payload.id);
+
+                        if (!user) {
+                            return done(null, false);
+                        }
 
                         return done(null, payload);
                     } catch (error) {
@@ -46,11 +49,12 @@ export class PassportStrategy {
 
                 async (payload, done) => {
                     try {
-                        // const user = await UserRepository.findById(payload.id);
+                        const userRepository = new UserRepository();
+                        const user = await userRepository.findById(payload.id);
 
-                        // if (!user) {
-                        //     return done(null, false);
-                        // }
+                        if (!user) {
+                            return done(null, false);
+                        }
 
                         return done(null, payload);
                     } catch (error) {
@@ -69,25 +73,3 @@ export class PassportStrategy {
         return req.cookies?.refresh_token ?? null;
     }
 }
-
-const refreshTokenExtractor = (req: Request) =>
-    req.cookies?.refresh_token ?? null;
-
-passport.use(
-    "refresh-token",
-    new JwtStrategy(
-        {
-            jwtFromRequest: refreshTokenExtractor,
-            secretOrKey: process.env.REFRESH_TOKEN_SECRET as string
-        },
-        async (payload, done) => {
-            try {
-                // verify refresh token exists in DB
-
-                return done(null, payload);
-            } catch (error) {
-                return done(error, false);
-            }
-        }
-    )
-);
