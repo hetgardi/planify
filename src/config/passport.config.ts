@@ -4,12 +4,12 @@ import { Request } from "express";
 
 export class PassportStrategy {
     static initialize() {
-        if (!process.env.ACCESS_TOKEN_SECRET) {
-            throw new Error("ACCESS_TOKEN_SECRET is missing");
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is missing");
         }
 
-        if (!process.env.REFRESH_TOKEN_SECRET) {
-            throw new Error("REFRESH_TOKEN_SECRET is missing");
+        if (!process.env.JWT_REFRESH_SECRET) {
+            throw new Error("JWT_REFRESH_SECRET is missing");
         }
 
         passport.use(
@@ -17,8 +17,9 @@ export class PassportStrategy {
             new JwtStrategy(
                 {
                     jwtFromRequest: PassportStrategy.accessTokenExtractor,
-                    secretOrKey: process.env.ACCESS_TOKEN_SECRET
+                    secretOrKey: process.env.JWT_SECRET
                 },
+                
                 async (payload, done) => {
                     try {
                         // const user = await UserRepository.findById(payload.id);
@@ -40,11 +41,16 @@ export class PassportStrategy {
             new JwtStrategy(
                 {
                     jwtFromRequest: PassportStrategy.refreshTokenExtractor,
-                    secretOrKey: process.env.REFRESH_TOKEN_SECRET
+                    secretOrKey: process.env.JWT_REFRESH_SECRET
                 },
+
                 async (payload, done) => {
                     try {
-                        // Verify token exists in DB
+                        // const user = await UserRepository.findById(payload.id);
+
+                        // if (!user) {
+                        //     return done(null, false);
+                        // }
 
                         return done(null, payload);
                     } catch (error) {

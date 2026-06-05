@@ -70,13 +70,10 @@ export class AuthValidator {
 
         captcha: Joi.string()
             .trim()
-            .pattern(/^\d{4}$/)
+            .pattern(/^[A-Za-z0-9]{4}$/)
             .required()
 
-    }).options({
-        abortEarly: false,
-        stripUnknown: true
-    });
+    })
 
     static loginUser = Joi.object({ 
 
@@ -91,13 +88,23 @@ export class AuthValidator {
 
         captcha: Joi.string()
             .trim()
-            .pattern(/^\d{4}$/)
+            .pattern(/^[A-Za-z0-9]{4}$/)
             .required(),
 
         rememberMe: Joi.boolean().optional()
 
-    }).options({
-        abortEarly: false,
-        stripUnknown: true
-    });
+    })
+
+    static forgetPassword = Joi.object({
+        email: Joi.string().trim().lowercase().email({minDomainSegments: 2}).required()
+    })
+
+    static verifyOtp = Joi.object({
+        otp: Joi.string().trim().pattern(/^\d{6}$/).required()
+    }) 
+
+    static changePassword = Joi.object({
+        password: Joi.string().min(8).max(128).pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/).required()
+    })
 }
+
