@@ -56,23 +56,61 @@ export class AuthService {
         const user = await this.userRepo.create({ ...data, password_hash: hashedPassword });
 
         const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+
+        const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+        await this.userRepo.update(user.id, hashedRefreshToken);
+
         return { user, ...tokens };
     }
 
-    // async login(data: { email: string; password: string }) {
-    //     const user = await this.userRepo.findByEmail(data.email);
-    //     if (!user) throw new UnauthorizedException('Invalid credentials');
+    async login(data: { email: string; password: string }) {
+        const user = await this.userRepo.findByEmail(data.email);
+        if (!user) throw new UnauthorizedException('Invalid credentials');
 
-    //     const isMatch = await bcrypt.compare(data.password, user.password);
-    //     if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+        const isMatch = await bcrypt.compare(data.password, user.password);
+        if (!isMatch) throw new UnauthorizedException('Invalid credentials');
 
-    //     const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
-    //     return { user, ...tokens };
-    // }
+        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+        return { user, ...tokens };
+    }
 
     private generateTokens(payload: JwtPayload) {
-        const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any});
+        const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any });
         const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN as any });
         return { accessToken, refreshToken };
+    }
+
+    async refreshToken(data: { refreshToken: string; }) {
+        const { refreshToken } = data;
+        // verify jwt refreshToken 
+        let payload: JwtPayload;
+        try {
+            payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as JwtPayload;
+        } catch (err) {
+            throw new UnauthorizedException('Invalid refresh token');
+        }
+        // decode payload and fetch id,email,role from it
+        const user = await this.userRepo.findById(payload.id);
+        if (!user) throw new UnauthorizedException('User not found');
+        // verify refreshToken into db
+        const isValid = await bcrypt.compare(refreshToken, user.refresh_token);
+        if (!isValid) throw new UnauthorizedException('Refresh token invalid or expired');
+
+        // generateToken()
+        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+        const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+        await this.userRepo.update(user.id, hashedRefreshToken);
+
+        return {
+            accessToken: tokens.accessToken,
+            refreshToken: tokens.refreshToken,
+            user: {
+                id: user.id,
+                email: user.email,
+                first_name: user.first_name,
+                last_name: user.last_name,
+                role: user.role,
+            },
+        };
     }
 }
