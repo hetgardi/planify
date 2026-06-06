@@ -18,6 +18,7 @@ import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
+import jwt from "jsonwebtoken";
 
 export class AuthController {
   private authService = new AuthService();
