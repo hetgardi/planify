@@ -1,13 +1,13 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import {
-  AuthProvider,
-  IAuthGoogleRegisterUser,
-  IUser
-} from "../modules/auth/interfaces/auth.interface";
+// import {
+//   AuthProvider,
+//   IAuthGoogleRegisterUser,
+//   IUser
+// } from "../modules/auth/interfaces/auth.interface";
 import { Profile } from "passport-google-oauth20";
 import { NextFunction } from "express";
-import { AuthRepository } from "../modules/auth/repository/auth.repository";
+import { OtpRepository } from "../modules/auth/repository/otp.repository";
 
 export const configureGooglePassport = (): void => {
   passport.use(
@@ -15,13 +15,13 @@ export const configureGooglePassport = (): void => {
       {
         clientID: process.env.GOOGLE_CLIENT_ID!,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-        callbackURL: "/auth/google/callback"
+        callbackURL: "/auth/google/callback",
       },
       async (
         accessToken: string,
         refreshToken: string,
         profile: Profile,
-        done: NextFunction
+        done: NextFunction,
       ) => {
         try {
           console.log("Google Profile:", profile);
@@ -49,12 +49,12 @@ export const configureGooglePassport = (): void => {
             console.log("REGISTERED");
           }
           */
-         
+
           return done(null);
         } catch (error) {
           return done(error as Error);
         }
-      }
-    )
+      },
+    ),
   );
 };
