@@ -123,12 +123,12 @@ CREATE TABLE workspace_members (
     workspace_id   INT UNSIGNED   NOT NULL,
     user_id        INT UNSIGNED   NOT NULL,
 
-    role           ENUM('ADMIN','PROJECT_MANAGER','DEVELOPER','GUEST') NOT NULL DEFAULT 'GUEST',
+    role           varchar(30) NOT NULL DEFAULT 'GUEST',
     
     created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at     DATETIME      DEFAULT NULL,
-
+    permissions    JSON          NULL DEFAULT (JSON_OBJECT())
     CONSTRAINT pk_workspace_members        PRIMARY KEY (id),
     CONSTRAINT uq_workspace_members_workspace_id_user_id   UNIQUE (workspace_id, user_id),
     CONSTRAINT fk_workspace_members_workspaces  FOREIGN KEY (workspace_id) REFERENCES  workspaces(id),
