@@ -110,6 +110,47 @@ export default class TaskRepository {
         return rows[0] as Task;
     }
 
+    //Find task by title
+    async findByTitle(title: string, connection?: PoolConnection): Promise<Task | null>{
+        const query = `
+            SELECT * FROM tasks WHERE title = ? AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(query, [title]);
+
+        if(rows.length === 0){
+            return null;
+        }
+
+        return rows[0] as Task;
+    }
+
+    //Find task by project_id
+    async findByProjectId(
+        projectId: number,
+        connection?: PoolConnection
+    ): Promise<Task[]> {
+
+        const query = `
+            SELECT *
+            FROM tasks
+            WHERE project_id = ?
+              AND deleted_at IS NULL
+            ORDER BY created_at DESC
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(
+            query,
+            [projectId]
+        );
+
+        return rows as Task[];
+    }
+
     //Delete task by id
     async delete(
         id: number,

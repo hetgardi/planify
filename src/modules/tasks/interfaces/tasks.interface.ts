@@ -40,7 +40,7 @@ export interface CreateTaskData {
 
 export interface UpdateTaskData {
     title?: string;
-    description_md?: string| null;
+    description_md?: string | null;
     task_type?: "story" | "bug" | "epic" | "task" | "subtask";
     priority?: "low" | "medium" | "high" | "urgent";
     status?: "todo" | "in_progress" | "in_review" | "done" | "cancelled";
