@@ -17,12 +17,9 @@
     "mysql2": "^3.22.4",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-<<<<<<< HEAD
     "passport-jwt": "^4.0.1",
-    "slug": "^11.0.1"
-=======
-    "passport-jwt": "^4.0.1"
->>>>>>> ed9f49a9bcbb59885c497154c8af7be0387e6dca
+    "slug": "^11.0.1",
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -30,10 +27,7 @@
     "@types/passport": "^1.0.17",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/passport-jwt": "^4.0.1",
-<<<<<<< HEAD
     "@types/slug": "^5.0.9",
-=======
->>>>>>> ed9f49a9bcbb59885c497154c8af7be0387e6dca
     "nodemon": "^3.1.14",
     "ts-node": "^10.9.2",
     "tsx": "^4.22.4",

@@ -32,13 +32,12 @@ export class AuthRoutes implements Routes {
     this.router.post('/register', ValidationMiddleware.validate(AuthValidator.registerUser),this.controller.register);
     this.router.get('/login', this.controller.showLogin);
     this.router.post('/login', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.login);
-    this.router.post('/refresh', AuthMiddleware.authenticateRefreshToken(), this.controller.refreshToken);
+    // user can only refresh theri token if accesstoken is expire or invalid and user has refresh token,
+    this.router.post('/refresh', this.controller.refreshToken);
     this.router.get('/forget-password', this.controller.showForgetPassword);
     this.router.post('/forgot-password', ValidationMiddleware.validate(AuthValidator.forgetPassword), this.controller.forgotPassword);
-    this.router.get('/email-inbox', this.controller.showEmailInbox);
-    this.router.get('/verify-otp', this.controller.showVerifyOtp);
-    this.router.post('/verify-otp',  ValidationMiddleware.validate(AuthValidator.verifyOtp), this.controller.verifyOtp);
-    this.router.get('/reset-password', this.controller.showResetPassword);
-    this.router.post('/reset-password',  ValidationMiddleware.validate(AuthValidator.changePassword), this.controller.resetPassword);
+    this.router.get('/getRemainsOtpTime/:email',this.controller.getRemainTime);
+    this.router.get('/reset-password/:token',this.controller.showResetPassword);
+
   }
 }

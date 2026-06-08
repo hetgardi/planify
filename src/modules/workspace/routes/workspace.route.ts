@@ -16,6 +16,10 @@ export class WorkspaceRoutes implements Routes {
   private initializeRoutes(): void {
     this.router.get("/invitations/pending", AuthMiddleware.authenticateAccessToken(), this.workspaceController.getPendingInvitations,
     );
+
+    // // Superadmin route
+    this.router.get("/all", this.workspaceController.getAllWorkspace);
+
     // Standard Workspace CRUD
     this.router.post("/", AuthMiddleware.authenticateAccessToken(), this.workspaceController.createWorkspace);
     this.router.get("/", AuthMiddleware.authenticateAccessToken(), this.workspaceController.getMyWorkspace);
