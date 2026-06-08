@@ -25,12 +25,7 @@ export function buildApiRouter(): Router {
     // new UserRoutes(),
     new AuthRoutes(),
     new HealthRoutes(),
-<<<<<<< HEAD
-    new WorkspaceRoutes(), 
-    new AuthViewRoutes()
-=======
     new WorkspaceRoutes(), new AuthViewRoutes()
->>>>>>> ed9f49a9bcbb59885c497154c8af7be0387e6dca
   ];
 
   // Mount each route class on the router

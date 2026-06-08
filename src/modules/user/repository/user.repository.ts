@@ -60,12 +60,18 @@ export class UserRepository {
     return user;
   }
 
-  async update(user_id:number,hashedRefreshToken:string) {
+  async update(user_id: number, hashedRefreshToken: string) {
     const query = `update users set refresh_token = ? where id = ?;`
     const [rows] = await pool.execute<RowDataPacket[]>(
-      query,[user_id,hashedRefreshToken]
+      query, [hashedRefreshToken, user_id]
     )
     return rows[0] ?? null;
+  }
+
+  async updatePassword(userPassword: string, email: string) {
+    const query = "update users set password_hash = ?,refresh_token = null where email = ?;"
+    const [rows] = await pool.query<RowDataPacket[]>(query, [userPassword, email])
+    return rows;
   }
 
   async findById(id: number): Promise<IUser | null> {
@@ -74,7 +80,7 @@ export class UserRepository {
        WHERE id = ?
        LIMIT 1`
     const [rows] = await pool.execute<IUser[]>(
-      query,[id]
+      query, [id]
     );
 
     return rows[0] ?? null;
@@ -86,9 +92,16 @@ export class UserRepository {
        FROM users
        WHERE email = ?
        LIMIT 1`,
-      [ email ]
+      [email]
     );
 
+    return rows[0] ?? null;
+  }
+
+  async otpdetails(id: number) {
+    const query = "select * from userotp where user_id = ?;"
+    const [rows] = await pool.execute<RowDataPacket[]>(query, [id])
+    // console.log(rows);
     return rows[0] ?? null;
   }
 }
