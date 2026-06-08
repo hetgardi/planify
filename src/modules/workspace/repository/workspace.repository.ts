@@ -5,6 +5,7 @@ import connectionPool from "../../../database/mysql/client";
 import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
   CreateWorkspaceData,
+  UserData,
   Workspace,
   WorkspaceInvitation,
   WorkspaceMember,
@@ -262,18 +263,146 @@ export default class WorkspaceRepository {
   }
 
   //---------------------------------
-  // get pending invitations by user id
+  // get pending invitations of logged in user
   //---------------------------------
   async getPendingInvitations(
     userId: number,
     connection?: PoolConnection,
-  ): Promise<WorkspaceInvitation[] | null> {
+  ): Promise<WorkspaceInvitation[] | []> {
+    const query = `
+     SELECT wi.*, CONCAT(u.first_name, ' ', u.last_name) AS invited_by_name
+  FROM workspace_invitations wi
+  JOIN users u ON u.id = wi.invited_by
+  WHERE wi.email = (
+      SELECT email FROM users WHERE id = ?
+  )
+  AND wi.invited_by != ?       
+  AND wi.status = 'PENDING'
+  AND wi.deleted_at IS NULL
+    `;
+    const params: (number | string)[] = [userId, userId];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows as WorkspaceInvitation[] | [];
+  }
+
+  //-----------------------------
+  // get inviatation by invitation id
+  //-------------------------------
+  async getInvitationById(
+    invitationId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation | null> {
     const query = `
       SELECT * FROM workspace_invitations
-      WHERE workspace_id = ? AND deleted_at IS NULL
+      WHERE id = ? AND deleted_at IS NULL
     `;
     const runner = connection ?? this.pool;
-    const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
-    return rows as WorkspaceInvitation[] | null;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [invitationId]);
+    return rows[0] as WorkspaceInvitation | null;
+  }
+
+  //-------------------------------
+  // accept invitation
+  //-------------------------------
+  async acceptInvitation(
+    invitationId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation> {
+    const query = `
+      UPDATE workspace_invitations
+      SET status = 'ACCEPTED',
+          updated_at = NOW()
+      WHERE id = ? AND status = 'PENDING' AND deleted_at IS NULL
+    `;
+    const values = [invitationId];
+    const runner = connection ?? this.pool;
+
+    const [result] = await runner.query<ResultSetHeader>(query, values);
+
+    if (result.affectedRows === 0) {
+      throw new Error("Invitation not found or already processed");
+    }
+
+    const invitation = await this.getInvitationById(invitationId, connection);
+    if (!invitation) {
+      throw new Error("Failed to retrieve updated invitation");
+    }
+
+    return invitation;
+  }
+
+  //----------------------------
+  // reject invitation
+  //----------------------------
+  async rejectInvitation(
+    invitationId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation> {
+    const query = `
+      UPDATE workspace_invitations
+      SET status = 'REJECTED',
+          updated_at = NOW()
+      WHERE id = ? AND status = 'PENDING' AND deleted_at IS NULL
+    `;
+    const values = [invitationId];
+    const runner = connection ?? this.pool;
+
+    const [result] = await runner.query<ResultSetHeader>(query, values);
+
+    if (result.affectedRows === 0) {
+      throw new Error("Invitation not found or already processed");
+    }
+
+    const invitation = await this.getInvitationById(invitationId, connection);
+
+    if (!invitation) {
+      throw new Error("Failed to retrieve updated invitation");
+    }
+
+    return invitation;
+  }
+
+  //------------------------------------------
+  // findUserByEmail
+  //------------------------------------
+  async findUserByEmail(
+    email: string,
+    connection?: PoolConnection,
+  ): Promise<UserData | null> {
+    const query = `
+      SELECT * FROM users
+      WHERE email = ? AND deleted_at IS NULL
+    `;
+    const params: (number | string)[] = [email];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows[0] as UserData | null;
+  }
+
+  //-------------------------------------------------------
+  // get all workspace inviations
+  //-------------------------------------------------------
+  async getWorkspaceInvitations(
+    workspaceId: number,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation[] | []> {
+    const query = `
+      SELECT wi.*, 
+             u.email as invited_by_email,
+             CONCAT(u.first_name, ' ', u.last_name) AS invited_by_name
+      FROM workspace_invitations wi
+      JOIN users u ON u.id = wi.invited_by
+      WHERE wi.workspace_id = ? 
+      AND wi.deleted_at IS NULL
+      ORDER BY wi.created_at DESC
+    `;
+    const params: (number | string)[] = [workspaceId];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows as WorkspaceInvitation[] | [];
   }
 }
