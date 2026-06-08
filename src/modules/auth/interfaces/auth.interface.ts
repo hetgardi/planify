@@ -1,6 +1,6 @@
 import { AuthProvider, User } from "../../../../generated/prisma/client";
 
-export interface IUser extends User {}
+export interface IPrismaUser extends User {}
 
 export interface IAuthGoogleRegisterUser {
   first_name: string;

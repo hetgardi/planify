@@ -14,6 +14,8 @@ export class AuthViewRoutes implements Routes {
 
   private initializeRoutes(): void {
     this.router.get("/login", this.controller.login);
+    this.router.get("/register", this.controller.register);
+
     this.router.get(
       "/auth/google",
       passport.authenticate("google", { scope: ["profile", "email"] })

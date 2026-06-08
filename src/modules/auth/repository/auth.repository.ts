@@ -1,11 +1,11 @@
 import { InternalServerException } from "../../../common/helpers/response/http-exception";
 import { prisma } from "../../../database/prisma/client";
-import { IAuthGoogleRegisterUser, IUser } from "../interfaces/auth.interface";
+import { IAuthGoogleRegisterUser, IPrismaUser } from "../interfaces/auth.interface";
 
 export class AuthRepository {
-  findByEmail = async (email: string): Promise<IUser | null> => {
+  findByEmail = async (email: string): Promise<IPrismaUser | null> => {
     try {
-      const user: IUser | null = await prisma.user.findFirst({
+      const user: IPrismaUser | null = await prisma.user.findFirst({
         where: {
           email: email
         }
@@ -21,9 +21,9 @@ export class AuthRepository {
 
   registerByGoogle = async (
     newUser: IAuthGoogleRegisterUser
-  ): Promise<IUser | null> => {
+  ): Promise<IPrismaUser | null> => {
     try {
-      const user: IUser | null = await prisma.user.create({
+      const user: IPrismaUser | null = await prisma.user.create({
         data: {
           firstName: newUser.first_name,
           lastName: newUser.last_name,

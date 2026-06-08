@@ -5,7 +5,7 @@ import { AuthProvider } from "../../generated/prisma/enums";
 
 import {
   IAuthGoogleRegisterUser,
-  IUser
+  IPrismaUser,
 } from "../modules/auth/interfaces/auth.interface";
 import { AuthRepository } from "../modules/auth/repository/auth.repository";
 
@@ -15,13 +15,13 @@ export const configureGooglePassport = (): void => {
       {
         clientID: process.env.GOOGLE_CLIENT_ID!,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-        callbackURL: "/auth/google/callback"
+        callbackURL: "/auth/google/callback",
       },
       async (
         accessToken: string,
         refreshToken: string,
         profile: Profile,
-        done: VerifyCallback
+        done: VerifyCallback,
       ) => {
         try {
           const authRepository = new AuthRepository();
@@ -32,7 +32,8 @@ export const configureGooglePassport = (): void => {
           }
 
           // Find existing user
-          const existingUser: IUser | null = await authRepository.findByEmail(email);
+          const existingUser: IPrismaUser | null =
+            await authRepository.findByEmail(email);
 
           // Case 1 : If User Not Exists Then Register It
           if (!existingUser) {
@@ -42,23 +43,26 @@ export const configureGooglePassport = (): void => {
               avatar_url: profile.photos?.[0]?.value ?? null,
               email: profile.emails?.[0]?.value ?? "",
               authProvider: AuthProvider.GOOGLE,
-              authProviderId: profile.id
+              authProviderId: profile.id,
             };
 
-            const newUser: IUser | null = await authRepository.registerByGoogle(user);
+            const newUser: IPrismaUser | null =
+              await authRepository.registerByGoogle(user);
+
             if (newUser == null) {
               return done(null);
             }
+
             return done(null, newUser);
           }
 
           // Case 2 : If User Exists Then Login It
-          console.log("existing User", existingUser);
+          /*           console.log("existing User", existingUser);  */
           return done(null, existingUser);
         } catch (error) {
           return done(error as Error);
         }
-      }
-    )
+      },
+    ),
   );
 };
