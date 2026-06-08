@@ -7,7 +7,7 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 // } from "../modules/auth/interfaces/auth.interface";
 import { Profile } from "passport-google-oauth20";
 import { NextFunction } from "express";
-import { AuthRepository } from "../modules/auth/repository/auth.repository";
+import { OtpRepository } from "../modules/auth/repository/otp.repository";
 
 export const configureGooglePassport = (): void => {
   passport.use(

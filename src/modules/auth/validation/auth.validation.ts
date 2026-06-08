@@ -42,10 +42,10 @@ export class AuthValidator {
             )
             .required(),
 
-        captcha: Joi.string()
-            .trim()
-            .pattern(/^[A-Za-z0-9]{4}$/)
-            .required()
+        // captcha: Joi.string()
+        //     .trim()
+        //     .pattern(/^[A-Za-z0-9]{4}$/)
+        //     .required()
 
     })
 
@@ -60,12 +60,12 @@ export class AuthValidator {
         password: Joi.string()
             .required(),
 
-        captcha: Joi.string()
-            .trim()
-            .pattern(/^[A-Za-z0-9]{4}$/)
-            .required(),
+        // captcha: Joi.string()
+        //     .trim()
+        //     .pattern(/^[A-Za-z0-9]{4}$/)
+        //     .required(),
 
-        rememberMe: Joi.boolean().optional()
+        // rememberMe: Joi.boolean().optional()
 
     })
 
