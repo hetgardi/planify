@@ -14,11 +14,9 @@
 
 declare namespace Express {
   interface Request {
-    authUser?: {
+    user?: {
       id: string | number;
-      email: string;
       role: string;
-      [key: string]: any;
     };
     listQuery?: {
       pageNo: number;
