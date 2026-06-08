@@ -17,200 +17,232 @@
  *   - UserRepository for user data access
  */
 
-import bcrypt from 'bcrypt';
-import { UserRepository } from '../../user/repository/user.repository';
+import bcrypt from "bcrypt";
+import { UserRepository } from "../../user/repository/user.repository";
+import { AuthRepository } from "../repository/auth.repository";
 import jwt, { type JwtPayload } from "jsonwebtoken";
-import { env } from '../../../config';
-import { UnauthorizedException, ConflictException } from '../../../common/helpers/response/http-exception';
-import { OtpService } from "./otp.services";;
+import { env } from "../../../config";
+import {
+  UnauthorizedException,
+  ConflictException,
+} from "../../../common/helpers/response/http-exception";
+import { OtpService } from "./otp.services";
 
 export class AuthService {
-    private userRepo = new UserRepository();
-    private otpService = new OtpService();
-    async register(data: { first_name: string; last_name: string; email: string; password: string }) {
-        const existingUser = await this.userRepo.findByEmail(data.email);
-        if (existingUser) throw new ConflictException('Email already registered');
+  private userRepo = new UserRepository();
+  private otpService = new OtpService();
+  async register(data: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    password: string;
+  }) {
+    const existingUser = await this.userRepo.findByEmail(data.email);
+    if (existingUser) throw new ConflictException("Email already registered");
 
-        const hashedPassword = await bcrypt.hash(data.password, 12);
-        const user = await this.userRepo.create({ ...data, password_hash: hashedPassword });
+    const hashedPassword = await bcrypt.hash(data.password, 12);
+    const user = await this.userRepo.create({
+      ...data,
+      password_hash: hashedPassword,
+    });
 
-        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+    const tokens = this.generateTokens({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
 
-        const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-        await this.userRepo.update(user.id, hashedRefreshToken);
+    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+    await this.userRepo.update(user.id, hashedRefreshToken);
 
-        return { user, ...tokens };
+    return { user, ...tokens };
+  }
+
+  async login(data: { email: string; password: string }) {
+    const user = await this.userRepo.findByEmail(data.email);
+    if (!user) throw new UnauthorizedException("Invalid credentials");
+
+    const isMatch = await bcrypt.compare(data.password, user.password_hash);
+    if (!isMatch) throw new UnauthorizedException("Invalid credentials");
+
+    const tokens = this.generateTokens({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+    await this.userRepo.update(user.id, hashedRefreshToken);
+
+    return { user, ...tokens };
+  }
+
+  private generateTokens(payload: JwtPayload) {
+    const accessToken = jwt.sign(payload, env.JWT_SECRET, {
+      expiresIn: env.JWT_EXPIRES_IN as any,
+    });
+    const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, {
+      expiresIn: env.JWT_REFRESH_EXPIRES_IN as any,
+    });
+    // const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, {expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any});
+    return { accessToken, refreshToken };
+  }
+
+  async refreshToken(data: { refreshToken: string }) {
+    const { refreshToken } = data;
+    if (!refreshToken) {
+      throw new UnauthorizedException("can not get refresh token");
+    }
+    console.log("refresh token get", refreshToken);
+
+    let payload: JwtPayload;
+    try {
+      payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as JwtPayload;
+      console.log("refresh token verified", refreshToken);
+    } catch (err) {
+      console.log("refresh token not verified", refreshToken);
+
+      throw new UnauthorizedException("Invalid refresh token");
     }
 
-    async login(data: { email: string; password: string }) {
-        const user = await this.userRepo.findByEmail(data.email);
-        if (!user) throw new UnauthorizedException('Invalid credentials');
+    const user = await this.userRepo.findById(payload.id);
+    if (!user) throw new UnauthorizedException("User not found");
 
-        const isMatch = await bcrypt.compare(data.password, user.password_hash);
-        if (!isMatch) throw new UnauthorizedException('Invalid credentials');
+    const isValid = await bcrypt.compare(refreshToken, user.refresh_token);
+    if (!isValid)
+      throw new UnauthorizedException("Refresh token invalid or expired");
 
-        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
+    const tokens = this.generateTokens({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+    await this.userRepo.update(user.id, hashedRefreshToken);
 
-        const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-        await this.userRepo.update(user.id, hashedRefreshToken);
+    return {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        role: user.role,
+      },
+    };
+  }
 
-        return { user, ...tokens };
-    }
+  async forgotEmailValidate(data: { email: string }) {
+    const user = await this.userRepo.findByEmail(data.email);
+    if (!user) throw new UnauthorizedException("Invalid credentials");
 
-    private generateTokens(payload: JwtPayload) {
-        const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any });
-        const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: env.JWT_REFRESH_EXPIRES_IN as any });
-        // const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, {expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any});
-        return { accessToken, refreshToken };
-    }
+    const userotpdetails = await this.userRepo.otpdetails(user.id);
 
-    async refreshToken(data: { refreshToken: string; }) {
-        const { refreshToken } = data;
-        if (!refreshToken) {
-            throw new UnauthorizedException('can not get refresh token');
-        }
-        console.log("refresh token get", refreshToken);
+    const myDate = new Date(); // current time on local server not utc.
 
-        let payload: JwtPayload;
-        try {
-            payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as JwtPayload;
-            console.log("refresh token verified", refreshToken);
-
-        } catch (err) {
-            console.log("refresh token not verified", refreshToken);
-
-            throw new UnauthorizedException('Invalid refresh token');
-        }
-
-        const user = await this.userRepo.findById(payload.id);
-        if (!user) throw new UnauthorizedException('User not found');
-
-        const isValid = await bcrypt.compare(refreshToken, user.refresh_token);
-        if (!isValid) throw new UnauthorizedException('Refresh token invalid or expired');
-
-        const tokens = this.generateTokens({ id: user.id, email: user.email, role: user.role });
-        const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-        await this.userRepo.update(user.id, hashedRefreshToken);
-
-        return {
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-            user: {
-                id: user.id,
-                email: user.email,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                role: user.role,
-            },
-        };
-    }
-
-    async forgotEmailValidate(data: { email: string }) {
-        const user = await this.userRepo.findByEmail(data.email);
-        if (!user) throw new UnauthorizedException('Invalid credentials');
-
-        const userotpdetails = await this.userRepo.otpdetails(user.id)
-
-        const myDate = new Date(); // current time on local server not utc.
-
-        if (userotpdetails && userotpdetails[0] && userotpdetails[0].length !== 0 && userotpdetails[0].expires_at > myDate) {
-            throw new ConflictException('wait for a time you already has otp');
-        }
-
-        const payload = {
-            email: user.email,
-        }
-
-        const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, { expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any });
-
-        console.log(forgetPasswordToken);
-
-        const url = `/api/v1/auth/reset-password/${forgetPasswordToken}`
-
-        console.log("email sends");
-
-        return {
-            url: url,
-        };
-    }
-
-    async getRemainTime(email: string) {
-        if (!email) {
-            throw new UnauthorizedException('email not found');
-        }
-        const user = await this.userRepo.findByEmail(email);
-        // console.log("otp user is ", user);
-        if (!user) throw new UnauthorizedException('not valid email');
-
-        const otpquery = await this.userRepo.otpdetails(user.id);
-
-        if (otpquery == null) {
-            throw new ConflictException('cannot find otp');
-        }
-
-        const expires_at = otpquery.expires_at;
-
-        return {
-            expires_at: expires_at,
-        };
-
-    }
-
-    async showResetPassword(token: string) {
-        if (!token) {
-            throw new UnauthorizedException('token not found');
-        }
-
-        const decode = jwt.verify(token as string, env.FORGOT_PASSWORD_SECRET!) as JwtPayload
-        if (!decode.email) {
-            throw new UnauthorizedException('email not found');
-        }
-
-        const otp = await this.otpService.generateOtp(
-            decode.email
-        );
-
-        if (!otp) {
-            throw new UnauthorizedException('can not able to generate otp');
-        }
-
-        return {
-            email: decode.email,
-            otp: otp
-        }
-    }
-
-    async resetPassword(
-        token: string,
-        newPassword: string,
-        otp: string
+    if (
+      userotpdetails &&
+      userotpdetails[0] &&
+      userotpdetails[0].length !== 0 &&
+      userotpdetails[0].expires_at > myDate
     ) {
-        if (!token) {
-            throw new UnauthorizedException('invalid token');
-        }
-
-        const decode = jwt.verify(token as string, env.FORGOT_PASSWORD_SECRET!) as JwtPayload
-        const email = decode.email;
-
-        if (!email) {
-            throw new UnauthorizedException('invalid email');
-        }
-
-        console.log(otp);
-        const isValidOtp =
-            await this.otpService.verifyOtp(email, otp);
-
-        if (!isValidOtp) {
-            throw new UnauthorizedException('invalid otp');
-        }
-
-        const hashedPassword = await bcrypt.hash(newPassword, 12)
-
-        await this.userRepo.updatePassword(hashedPassword, email)
-
-        return {
-            message: "password updated successfully"
-        }
-
+      throw new ConflictException("wait for a time you already has otp");
     }
+
+    const payload = {
+      email: user.email,
+    };
+
+    const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, {
+      expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any,
+    });
+
+    console.log(forgetPasswordToken);
+
+    const url = `/api/v1/auth/reset-password/${forgetPasswordToken}`;
+
+    console.log("email sends");
+
+    return {
+      url: url,
+    };
+  }
+
+  async getRemainTime(email: string) {
+    if (!email) {
+      throw new UnauthorizedException("email not found");
+    }
+    const user = await this.userRepo.findByEmail(email);
+    // console.log("otp user is ", user);
+    if (!user) throw new UnauthorizedException("not valid email");
+
+    const otpquery = await this.userRepo.otpdetails(user.id);
+
+    if (otpquery == null) {
+      throw new ConflictException("cannot find otp");
+    }
+
+    const expires_at = otpquery.expires_at;
+
+    return {
+      expires_at: expires_at,
+    };
+  }
+
+  async showResetPassword(token: string) {
+    if (!token) {
+      throw new UnauthorizedException("token not found");
+    }
+
+    const decode = jwt.verify(
+      token as string,
+      env.FORGOT_PASSWORD_SECRET!,
+    ) as JwtPayload;
+    if (!decode.email) {
+      throw new UnauthorizedException("email not found");
+    }
+
+    const otp = await this.otpService.generateOtp(decode.email);
+
+    if (!otp) {
+      throw new UnauthorizedException("can not able to generate otp");
+    }
+
+    return {
+      email: decode.email,
+      otp: otp,
+    };
+  }
+
+  async resetPassword(token: string, newPassword: string, otp: string) {
+    if (!token) {
+      throw new UnauthorizedException("invalid token");
+    }
+
+    const decode = jwt.verify(
+      token as string,
+      env.FORGOT_PASSWORD_SECRET!,
+    ) as JwtPayload;
+    const email = decode.email;
+
+    if (!email) {
+      throw new UnauthorizedException("invalid email");
+    }
+
+    console.log(otp);
+    const isValidOtp = await this.otpService.verifyOtp(email, otp);
+
+    if (!isValidOtp) {
+      throw new UnauthorizedException("invalid otp");
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await this.userRepo.updatePassword(hashedPassword, email);
+
+    return {
+      message: "password updated successfully",
+    };
+  }
 }
