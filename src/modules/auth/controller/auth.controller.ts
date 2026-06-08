@@ -18,6 +18,7 @@ import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
+import jwt from "jsonwebtoken";
 
 export class AuthController {
   private authService = new AuthService();
@@ -103,6 +104,90 @@ export class AuthController {
       });
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
+
+  showForgetPassword(req: Request, res: Response): void {
+    // if (req.authUser) {
+    //   res.redirect('/dashboard');
+    //   return;
+    // }
+    res.send("hello from forget password");
+    // res.render('auth/register', {
+    //   title: 'Create account'
+    // });
+  };
+
+  forgotPassword = catchAsync(async (req: Request, res: Response) => {
+    // const refreshToken = req.cookies.refreshToken;
+    // const result = await this.authService.refreshToken(refreshToken);
+
+    // res.cookie('refreshToken', result.refreshToken, {
+    //     httpOnly: true,
+    //     secure: process.env.NODE_ENV === 'production',
+    //     sameSite: 'strict',
+    //     maxAge: 7 * 24 * 60 * 60 * 1000, 
+    //   });
+    // generalResponse({ req, res, data: result, message: 'Token refreshed' });
+  });
+
+  showEmailInbox(req: Request, res: Response): void {
+    // if (req.authUser) {
+    //   res.redirect('/dashboard');
+    //   return;
+    // }
+    res.send("hello from email inbox")
+    // res.render('auth/register', {
+    //   title: 'Create account'
+    // });
+  }
+
+  showVerifyOtp(req: Request, res: Response): void {
+    // if (req.authUser) {
+    //   res.redirect('/dashboard');
+    //   return;
+    // }
+    res.send("hello from verify otp")
+    // res.render('auth/register', {
+    //   title: 'Create account'
+    // });
+  }
+
+  verifyOtp = catchAsync(async (req: Request, res: Response) => {
+    // const refreshToken = req.cookies.refreshToken;
+    // const result = await this.authService.refreshToken(refreshToken);
+
+    // res.cookie('refreshToken', result.refreshToken, {
+    //     httpOnly: true,
+    //     secure: process.env.NODE_ENV === 'production',
+    //     sameSite: 'strict',
+    //     maxAge: 7 * 24 * 60 * 60 * 1000, 
+    //   });
+    // generalResponse({ req, res, data: result, message: 'Token refreshed' });
+  });
+
+  showResetPassword(req: Request, res: Response): void {
+    // if (req.authUser) {
+    //   res.redirect('/dashboard');
+    //   return;
+    // }
+    res.send("hello from reset password")
+    // res.render('auth/register', {
+    //   title: 'Create account'
+    // });
+  }
+
+  resetPassword = catchAsync(async (req: Request, res: Response) => {
+    // const refreshToken = req.cookies.refreshToken;
+    // const result = await this.authService.refreshToken(refreshToken);
+
+    // res.cookie('refreshToken', result.refreshToken, {
+    //     httpOnly: true,
+    //     secure: process.env.NODE_ENV === 'production',
+    //     sameSite: 'strict',
+    //     maxAge: 7 * 24 * 60 * 60 * 1000, 
+    //   });
+    // generalResponse({ req, res, data: result, message: 'Token refreshed' });
+  });
+
 
   // forgotPassword = catchAsync(async (req: Request, res: Response) => {
   //   await this.authService.forgotPassword(req.body.email);
