@@ -39,6 +39,8 @@ export const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'change-me-refresh',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  FORGOT_PASSWORD_SECRET: "your-forget-password-key",
+  FORGET_PASSWORD_EXPIRES_IN: '10m',
 
   // File Upload
   FILE_STORAGE_DRIVER: process.env.FILE_STORAGE_DRIVER || 'local',

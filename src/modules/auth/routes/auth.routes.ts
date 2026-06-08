@@ -12,26 +12,33 @@
  *   const routes: Routes[] = [new AuthRoutes()];
  */
 
-// import { Router } from 'express';
-// import { Routes } from '../../../common/interfaces/routes.interface';
-// import { AuthController } from '../controller/auth.controller';
-// import { validate } from '../../../middlewares/validation.middleware';
-// import { registerSchema, loginSchema } from '../validation/auth.validation';
+import { Router } from 'express';
+import { Routes } from '../../../common/interfaces/routes.interface';
+import { AuthController } from '../controller/auth.controller';
+import { ValidationMiddleware, AuthMiddleware } from '../../../middlewares/auth.middleware';
+import { AuthValidator } from '../../auth/validation/auth.validation';
 
-// export class AuthRoutes implements Routes {
-//   path = '/auth';
-//   router = Router();
-//   controller = new AuthController();
+export class AuthRoutes implements Routes {
+  path = '/auth';
+  router = Router();
+  controller = new AuthController();
 
-//   constructor() {
-//     this.initializeRoutes();
-//   }
+  constructor() {
+    this.initializeRoutes();
+  }
 
-//   private initializeRoutes(): void {
-//     this.router.post('/register', validate(registerSchema, 'body'), this.controller.register);
-//     this.router.post('/login', validate(loginSchema, 'body'), this.controller.login);
-//     this.router.post('/refresh', this.controller.refreshToken);
-//     this.router.post('/forgot-password', this.controller.forgotPassword);
-//     this.router.post('/reset-password', this.controller.resetPassword);
-//   }
-// }
+  private initializeRoutes(): void {
+    this.router.get('/register', this.controller.showRegister);
+    this.router.post('/register', ValidationMiddleware.validate(AuthValidator.registerUser),this.controller.register);
+    this.router.get('/login', this.controller.showLogin);
+    this.router.post('/login', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.login);
+    this.router.post('/refresh', AuthMiddleware.authenticateRefreshToken(), this.controller.refreshToken);
+    this.router.get('/forget-password', this.controller.showForgetPassword);
+    this.router.post('/forgot-password', ValidationMiddleware.validate(AuthValidator.forgetPassword), this.controller.forgotPassword);
+    this.router.get('/email-inbox', this.controller.showEmailInbox);
+    this.router.get('/verify-otp', this.controller.showVerifyOtp);
+    this.router.post('/verify-otp',  ValidationMiddleware.validate(AuthValidator.verifyOtp), this.controller.verifyOtp);
+    this.router.get('/reset-password', this.controller.showResetPassword);
+    this.router.post('/reset-password',  ValidationMiddleware.validate(AuthValidator.changePassword), this.controller.resetPassword);
+  }
+}
