@@ -6,6 +6,7 @@
 // -------------------------------------------------------------------
 export interface CreateWorkspaceBody {
   name: string;
+  description: string;
 }
 
 // -------------------------------------------------------------------
@@ -14,6 +15,7 @@ export interface CreateWorkspaceBody {
 export interface CreateWorkspaceData {
   name: string;
   user_id: number;
+  description: string;
 }
 
 // -------------------------------------------------------------------
@@ -56,7 +58,7 @@ export interface WorkspaceInvitation {
   workspace_id: number;
   email: string;
   role?: string;
-  invited_by?: number;
+  invited_by: number;
   status?: "PENDING" | "ACCEPTED" | "DECLINED";
   created_at?: Date;
   updated_at?: Date;
@@ -73,13 +75,3 @@ export interface UserData {
   first_name: string;
   last_name: string;
 }
-
-declare global {
-  namespace Express {
-    interface Request {
-      user?: User;
-    }
-  }
-}
-
-// this is also defined.

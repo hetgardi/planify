@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plnify – Workspaces</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="../css/workspace/style.css">
+</head>
+
+<body>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="logo">plnify</div>
+            <div class="topbar-divider"></div>
+            <span class="topbar-label">Workspaces</span>
+        </div>
+        <div class="topbar-right">
+            <!-- Socket connection status — wire this to your socket event listeners -->
+            <div class="connection-status">
+                <div class="conn-dot" id="conn-dot"></div>
+                <span id="conn-label">Connecting…</span>
+            </div>
+
+            <!-- Notification bell -->
+            <div style="position: relative;">
+                <button class="notif-btn" id="notif-btn" onclick="toggleNotifPanel()" aria-label="Notifications">
+                    <i class="ti ti-bell"></i>
+                    <span class="notif-badge" id="notif-badge"></span>
+                </button>
+
+                <!-- Notification panel -->
+                <div class="notif-panel" id="notif-panel">
+                    <div class="notif-panel-header">
+                        <h3>Notifications</h3>
+                        <button class="notif-clear-btn" onclick="markAllRead()">Mark all read</button>
+                    </div>
+                    <div class="notif-list" id="notif-list">
+                        <div class="notif-empty">
+                            <i class="ti ti-bell-off"></i>
+                            No notifications yet
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="avatar" title="Your profile">JD</div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+
+        <!-- Pending invitations banner -->
+        <div class="invite-banner" id="invite-banner">
+            <div class="invite-banner-title">
+                <i class="ti ti-mail-opened"></i>
+                Pending invitations
+            </div>
+            <div class="invite-cards" id="invite-banner-list"></div>
+        </div>
+
+        <!-- Page header -->
+        <div class="page-header">
+            <div>
+                <h1>Your Workspaces</h1>
+                <p>Manage and access your team workspaces</p>
+            </div>
+            <button class="btn btn-primary" onclick="openCreateModal()">
+                <i class="ti ti-plus"></i>
+                New workspace
+            </button>
+        </div>
+
+        <!-- Workspace grid -->
+        <div id="ws-grid" class="ws-grid">
+            <!-- Skeleton loaders -->
+            <div class="skeleton-card">
+                <div class="skeleton" style="height:40px;width:40px;border-radius:10px;margin-bottom:12px;"></div>
+                <div class="skeleton" style="height:16px;width:60%;margin-bottom:8px;"></div>
+                <div class="skeleton" style="height:12px;width:85%;"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton" style="height:40px;width:40px;border-radius:10px;margin-bottom:12px;"></div>
+                <div class="skeleton" style="height:16px;width:50%;margin-bottom:8px;"></div>
+                <div class="skeleton" style="height:12px;width:75%;"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="skeleton" style="height:40px;width:40px;border-radius:10px;margin-bottom:12px;"></div>
+                <div class="skeleton" style="height:16px;width:70%;margin-bottom:8px;"></div>
+                <div class="skeleton" style="height:12px;width:80%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE WORKSPACE MODAL -->
+    <div class="modal-backdrop" id="create-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Create workspace</h2>
+                <button class="modal-close" onclick="closeModal('create-modal')">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ws-name">Workspace name</label>
+                <input type="text" id="ws-name" class="form-input" placeholder="e.g. Product Team" autofocus>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ws-desc">Description <span
+                        style="color:var(--text-subtle);font-weight:400;">(optional)</span></label>
+                <textarea id="ws-desc" class="form-input form-textarea"
+                    placeholder="What is this workspace for?"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('create-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="createWorkspace()">
+                    <i class="ti ti-plus"></i>
+                    Create workspace
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INVITE MEMBER MODAL -->
+    <div class="modal-backdrop" id="invite-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Invite to workspace</h2>
+                <button class="modal-close" onclick="closeModal('invite-modal')">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Invite a teammate by email. They'll
+                get a notification to accept or decline.</p>
+            <div class="form-group">
+                <label class="form-label" for="invite-email">Email address</label>
+                <input type="email" id="invite-email" class="form-input" placeholder="teammate@company.com">
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModal('invite-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="sendInvite()">
+                    <i class="ti ti-send"></i>
+                    Send invite
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INVITATION STATS MODAL -->
+    <div class="modal-backdrop" id="invitation-stats-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Invitation stats</h2>
+                <button class="modal-close" onclick="closeModal('invitation-stats-modal')">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Invitation stats for this workspace.
+            </p>
+            <div class="invitation-stats-list" id="invitation-stats-list">
+
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toast-container"></div>
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+    <script>
+
+
+        const API_BASE = '/workspace';
+        const userId = "<%= userId %>";
+
+        let activeWorkspaceId = null;
+        let notifications = [];
+        let unreadCount = 0;
+
+
+        // ================================================================
+        //  SOCKET INTEGRATION — wire your SocketManager here
+        //  Replace the mock connection with your actual socket client
+        // ================================================================
+        let socket = null;
+
+        function initSocket() {
+            setConnStatus('connecting');
+
+            socket = io('http://localhost:3000/notifications', {
+                auth: {
+                    token: userId
+                }
+            });
+
+            socket.on('connect', () => {
+                setConnStatus('connected');
+                console.log('Connected! Registering user:', userId);
+                socket.emit('register_notification_user', Number(userId));
+            });
+
+            socket.on('disconnect', () => {
+                setConnStatus('disconnected');
+            });
+
+            // This matches SocketManager.sendNotification(userId, "new_invitation", {...})
+            socket.on('new_invitation', (data) => {
+                handleIncomingInvitation(data);
+            });
+
+            // Generic notification handler — add more event types here
+            socket.on('notification', (data) => {
+                pushNotification(data.type || 'info', data.title, data.message);
+            });
+
+        }
+
+        // Called when socket fires "new_invitation" event
+        function handleIncomingInvitation(data) {
+            // Push to notification panel
+            pushNotification('invite', 'New invitation', data.message, data.invitationId);
+            // Refresh invitation banner
+            loadPendingInvitations();
+            showToast('info', 'New invitation', data.message);
+        }
+
+        function setConnStatus(state) {
+            const dot = document.getElementById('conn-dot');
+            const label = document.getElementById('conn-label');
+            dot.className = 'conn-dot ' + state;
+            label.textContent = state === 'connected' ? 'Live' : state === 'connecting' ? 'Connecting…' : 'Offline';
+        }
+        // ================================================================
+
+
+        // ---- NOTIFICATIONS ----
+
+        function pushNotification(type, title, msg, invitationId) {
+            const id = Date.now();
+            notifications.unshift({ id, type, title, msg, invitationId, read: false, time: new Date() });
+            unreadCount++;
+            renderNotifPanel();
+            updateBadge();
+        }
+
+        function renderNotifPanel() {
+            const list = document.getElementById('notif-list');
+            if (notifications.length === 0) {
+                list.innerHTML = `<div class="notif-empty"><i class="ti ti-bell-off"></i>No notifications yet</div>`;
+                return;
+            }
+            list.innerHTML = notifications.map(n => `
+    <div class="notif-item ${n.read ? '' : 'unread'}" onclick="readNotif(${n.id})">
+      <div class="notif-icon invite"><i class="ti ti-mail-opened" aria-hidden="true"></i></div>
+      <div class="notif-body">
+        <div class="notif-msg">${n.msg}</div>
+        <div class="notif-time">${relativeTime(n.time)}</div>
+        ${n.invitationId ? `
+          <div class="notif-actions">
+            <button class="btn btn-success btn-xs" onclick="event.stopPropagation();respondInvite(${n.invitationId},'accept')"><i class="ti ti-check"></i>Accept</button>
+            <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();respondInvite(${n.invitationId},'decline')"><i class="ti ti-x"></i>Decline</button>
+          </div>` : ''}
+      </div>
+      ${!n.read ? '<div class="notif-dot"></div>' : ''}
+    </div>
+  `).join('');
+        }
+
+        function readNotif(id) {
+            const n = notifications.find(n => n.id === id);
+            if (n && !n.read) { n.read = true; unreadCount = Math.max(0, unreadCount - 1); }
+            renderNotifPanel();
+            updateBadge();
+        }
+
+        function markAllRead() {
+            notifications.forEach(n => n.read = true);
+            unreadCount = 0;
+            renderNotifPanel();
+            updateBadge();
+        }
+
+        function updateBadge() {
+            const badge = document.getElementById('notif-badge');
+            badge.classList.toggle('visible', unreadCount > 0);
+        }
+
+        function toggleNotifPanel() {
+            document.getElementById('notif-panel').classList.toggle('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('notif-panel');
+            const btn = document.getElementById('notif-btn');
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                panel.classList.remove('open');
+            }
+        });
+
+        function relativeTime(date) {
+            const diff = (Date.now() - new Date(date)) / 1000;
+            if (diff < 60) return 'just now';
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+            return Math.floor(diff / 3600) + 'h ago';
+        }
+
+
+        // ---- WORKSPACES ----
+
+        const ACCENT_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+        async function loadWorkspaces() {
+            try {
+                const res = await fetch(`${API_BASE}/`);
+                const data = await res.json();
+                const workspaces = data.data || [];
+                console.log(workspaces);
+                const grid = document.getElementById('ws-grid');
+
+                if (workspaces.length === 0) {
+                    grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1;">
+          <i class="ti ti-layout-grid-add"></i>
+          <h3>No workspaces yet</h3>
+          <p>Create your first workspace to get started.</p>
+          <button class="btn btn-primary" onclick="openCreateModal()"><i class="ti ti-plus"></i>New workspace</button>
+        </div>`;
+                    return;
+                }
+
+                grid.innerHTML = workspaces.map((ws, i) => `
+      <div class="ws-card" id="ws-${ws.id}">
+        <div class="ws-card-accent" style="background:${ACCENT_COLORS[i % ACCENT_COLORS.length]};"></div>
+        <div class="ws-icon" style="background:${ACCENT_COLORS[i % ACCENT_COLORS.length]}18;color:${ACCENT_COLORS[i % ACCENT_COLORS.length]};">
+          <i class="ti ti-layout-grid" aria-hidden="true"></i>
+        </div>
+        <div class="ws-name">${ws.name}</div>
+        <div class="ws-desc">${ws.description || 'No description provided'}</div>
+        <div class="ws-footer">
+          <div class="ws-members">
+            <i class="ti ti-users" aria-hidden="true"></i>
+            ${ws.member_count ?? '—'} members
+          </div>
+          ${ws.user_role == "ADMIN" ?
+                        '<div class="ws-actions">' +
+                        '<button class="btn btn-xs" title="Invite member" onclick="openInviteModal(' + ws.id + ')">' +
+                        '<i class="ti ti-user-plus"></i>' +
+                        '</button>' +
+                        '<button class="btn btn-xs btn-danger" title="Delete workspace" onclick="deleteWorkspace(' + ws.id + ')">' +
+                        '<i class="ti ti-trash"></i>' +
+                        '</button>' +
+                        '<button class="btn btn-xs" title="Sent Invitation" onclick="openInvitationStatsModal(' + ws.id + ')">' +
+                        '<i class="ti ti-progress-bolt"></i>' +
+                        '</button>' +
+                        '</div>'
+                        : ''}
+        </div>
+      </div>
+    `).join('');
+            } catch (err) {
+                console.error('Failed to load workspaces', err);
+            }
+        }
+
+        async function createWorkspace() {
+            const name = document.getElementById('ws-name').value.trim();
+            const description = document.getElementById('ws-desc').value.trim();
+            if (!name) { document.getElementById('ws-name').focus(); return; }
+
+            try {
+                await fetch(`${API_BASE}/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, description })
+                });
+                closeModal('create-modal');
+                document.getElementById('ws-name').value = '';
+                document.getElementById('ws-desc').value = '';
+                loadWorkspaces();
+                showToast('success', 'Workspace created', `"${name}" is ready to use.`);
+            } catch (err) {
+                showToast('error', 'Something went wrong', 'Could not create workspace.');
+            }
+        }
+
+        async function deleteWorkspace(id) {
+            if (!confirm('Delete this workspace? This action cannot be undone.')) return;
+            try {
+                await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                loadWorkspaces();
+                showToast('success', 'Workspace deleted', 'The workspace has been removed.');
+            } catch (err) {
+                showToast('error', 'Something went wrong', 'Could not delete workspace.');
+            }
+        }
+
+
+        // ---- INVITATIONS ----
+
+        async function loadPendingInvitations() {
+            try {
+                const res = await fetch(`${API_BASE}/invitations/pending`);
+                const data = await res.json();
+                const invites = data.data || [];
+                const banner = document.getElementById('invite-banner');
+                const list = document.getElementById('invite-banner-list');
+
+                if (invites.length === 0) {
+                    banner.classList.remove('visible');
+                    return;
+                }
+
+                banner.classList.add('visible');
+                list.innerHTML = invites.map(inv => `
+      <div class="invite-card" id="invite-card-${inv.id}">
+        <div class="invite-icon"><i class="ti ti-building" aria-hidden="true"></i></div>
+        <div class="invite-info">
+          <div class="invite-ws-name">${inv.workspace_name}</div>
+          <div class="invite-meta">${inv.member_count ?? '—'} members</div>
+        </div>
+        <div class="invite-btns">
+          <button class="btn btn-success btn-xs" onclick="respondInvite('${inv.id}','accept')">
+            <i class="ti ti-check"></i>Accept
+          </button>
+          <button class="btn btn-xs" onclick="respondInvite('${inv.id}','decline')">Decline</button>
+        </div>
+      </div>
+    `).join('');
+            } catch (err) {
+                console.error('Failed to load invitations', err);
+            }
+        }
+
+        async function respondInvite(id, action) {
+            try {
+                await fetch(`${API_BASE}/invitations/${id}/${action}`, { method: 'POST' });
+                loadPendingInvitations();
+                loadWorkspaces();
+                renderNotifPanel();
+                showToast('success',
+                    action === 'accept' ? 'Invitation accepted' : 'Invitation declined',
+                    action === 'accept' ? 'You have joined the workspace.' : 'Invitation removed.'
+                );
+            } catch (err) {
+                showToast('error', 'Something went wrong', 'Could not respond to invitation.');
+            }
+        }
+
+        async function sendInvite() {
+            const email = document.getElementById('invite-email').value.trim();
+            if (!email) { document.getElementById('invite-email').focus(); return; }
+
+            try {
+                const res = await fetch(`${API_BASE}/${activeWorkspaceId}/invite`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                if (res.ok) {
+                    closeModal('invite-modal');
+                    document.getElementById('invite-email').value = '';
+                    showToast('success', 'Invitation sent', `Invite sent to ${email}`);
+                } else {
+                    const err = await res.json();
+                    showToast('error', 'Could not send invite', err.message || 'Please try again.');
+                }
+            } catch (err) {
+                showToast('error', 'Something went wrong', 'Could not send invitation.');
+            }
+        }
+
+        async function showInvitationsStats() {
+            try {
+                const res = await fetch(`${API_BASE}/${activeWorkspaceId}/invitations/stats`);
+                const data = await res.json();
+                const status = data.data;
+                console.log(status);
+                const statsList = document.getElementById('invitation-stats-list');
+                statsList.innerHTML = '';
+                if (status.length === 0) {
+                    statsList.innerHTML = `
+                        <div class="invitation-stats-item">
+                            <div class="invitation-stats-item-title">No invitations found</div>
+                        </div>
+                    `;
+                }
+                status.forEach(invitation => {
+                    statsList.innerHTML += `
+                        <div class="invitation-stats-item">
+                            <div class="invitation-stats-item-title">${invitation.email}</div>
+                            <div class="invitation-stats-item-status">${invitation.status}</div>
+                        </div>
+                    `;
+                });
+            }
+            catch (err) {
+                console.error('Failed to load invitations stats', err);
+            }
+        }
+
+
+        // ---- MODALS ----
+
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.add('open');
+            setTimeout(() => document.getElementById('ws-name').focus(), 50);
+        }
+
+        function openInviteModal(wsId) {
+            activeWorkspaceId = wsId;
+            document.getElementById('invite-modal').classList.add('open');
+            setTimeout(() => document.getElementById('invite-email').focus(), 50);
+        }
+
+        function openInvitationStatsModal(id) {
+            activeWorkspaceId = id;
+            document.getElementById('invitation-stats-modal').classList.add('open');
+            setTimeout(() => showInvitationsStats(id), 50);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        document.querySelectorAll('.modal-backdrop').forEach(el => {
+            el.addEventListener('click', (e) => {
+                if (e.target === el) closeModal(el.id);
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-backdrop.open').forEach(el => closeModal(el.id));
+                document.getElementById('notif-panel').classList.remove('open');
+            }
+            if (e.key === 'Enter') {
+                if (document.getElementById('create-modal').classList.contains('open')) createWorkspace();
+                if (document.getElementById('invite-modal').classList.contains('open')) sendInvite();
+            }
+        });
+
+
+
+        // ---- TOASTS ----
+
+        function showToast(type, title, msg) {
+            const container = document.getElementById('toast-container');
+            const icons = { success: 'ti-circle-check', error: 'ti-alert-circle', info: 'ti-info-circle' };
+            const id = 'toast-' + Date.now();
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.id = id;
+            el.innerHTML = `
+    <i class="ti ${icons[type] || icons.info}" aria-hidden="true"></i>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+    </div>
+    <button class="toast-dismiss" onclick="document.getElementById('${id}').remove()">
+      <i class="ti ti-x"></i>
+    </button>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 5000);
+        }
+
+
+        // ---- INIT ----
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadWorkspaces();
+            loadPendingInvitations();
+            initSocket();
+        });
+    </script>
+</body>
+
+</html>
