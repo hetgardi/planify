@@ -16,9 +16,9 @@
 
 import http from "http";
 import { createApp } from "./app";
-// import { env } from './config';
+import { env } from "./config";
 import connectionPool from "./database/mysql/client";
-// import { SocketManager } from './modules/common/socket/socket.manager';
+import { SocketManager } from "./common/socket/socket.manager";
 
 const PORT = process.env.PORT || 3000;
 
@@ -34,8 +34,7 @@ async function bootstrap(): Promise<void> {
     const server = http.createServer(app);
 
     // Step 4: (Optional) Initialize Socket.IO
-    // const socketManager = SocketManager.getInstance();
-    // socketManager.init(server);
+    SocketManager.initialize(server);
 
     // Step 5: Start listening
     server.listen(PORT, () => {
