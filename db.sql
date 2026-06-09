@@ -116,24 +116,6 @@ CREATE TABLE workspaces (
 -- 4. WORKSPACE MEMBER
 -- =============================================================
 CREATE TABLE workspace_members (
-<<<<<<< HEAD
-    id             INT UNSIGNED   NOT NULL AUTO_INCREMENT,
-    workspace_id   INT UNSIGNED   NOT NULL,
-    user_id        INT UNSIGNED   NOT NULL,
-
-    role           varchar(30) NOT NULL DEFAULT 'GUEST',
-    
-    created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at     DATETIME      DEFAULT NULL,
-    permissions    JSON          NULL DEFAULT (JSON_OBJECT())
-    CONSTRAINT pk_workspace_members        PRIMARY KEY (id),
-    CONSTRAINT uq_workspace_members_workspace_id_user_id   UNIQUE (workspace_id, user_id),
-    CONSTRAINT fk_workspace_members_workspaces  FOREIGN KEY (workspace_id) REFERENCES  workspaces(id),
-    CONSTRAINT fk_workspace_members_users  FOREIGN KEY (user_id) REFERENCES users (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-=======
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     workspace_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
@@ -151,7 +133,6 @@ CREATE TABLE workspace_members (
     CONSTRAINT fk_workspace_members_workspaces FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
     CONSTRAINT fk_workspace_members_users FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
 -- =============================================================
 -- 5. WORKSPACE INVITATION
