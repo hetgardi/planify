@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from "../../../common/helpers/response/http-exception";
-import { CreateTaskData, Task, UpdateTaskData,Project, TaskAssignee } from "../interfaces/tasks.interface";
-import TaskRepository, { TaskAssigneeRepository } from "../repository/tasks.repository";
+import { CreateTaskData, Task, UpdateTaskData,Project, TaskAssignee, TaskDependency } from "../interfaces/tasks.interface";
+import TaskRepository, { TaskAssigneeRepository, TaskDependencyRepository } from "../repository/tasks.repository";
 
 export default class TaskService{
     private taskRepository: TaskRepository;
@@ -291,6 +291,117 @@ export class TaskAssigneeService {
             await connection.rollback();
             throw error;
         }finally{
+            connection.release();
+        }
+    }
+}
+
+export class TaskDependencyService {
+
+    private taskDependencyRepository =
+        new TaskDependencyRepository();
+
+    async createDependency(
+        blockingTaskId: number,
+        dependentTaskId: number
+    ): Promise<TaskDependency> {
+
+        const connection =
+            await this.taskDependencyRepository.getConnection();
+
+        try {
+
+            await connection.beginTransaction();
+
+            if (blockingTaskId === dependentTaskId) {
+                throw new Error(
+                    "Task cannot depend on itself"
+                );
+            }
+
+            const existing =
+                await this.taskDependencyRepository.findDependency(
+                    blockingTaskId,
+                    dependentTaskId,
+                    connection
+                );
+
+            if (existing) {
+                throw new Error(
+                    "Dependency already exists"
+                );
+            }
+
+            const dependency =
+                await this.taskDependencyRepository.createDependency(
+                    blockingTaskId,
+                    dependentTaskId,
+                    connection
+                );
+
+            if (!dependency) {
+                throw new Error(
+                    "Failed to create dependency"
+                );
+            }
+
+            await connection.commit();
+
+            return dependency;
+
+        } catch (error) {
+
+            await connection.rollback();
+            throw error;
+
+        } finally {
+
+            connection.release();
+        }
+    }
+
+    async getDependenciesByTaskId(
+        taskId: number
+    ): Promise<TaskDependency[]> {
+
+        return await this.taskDependencyRepository.getDependenciesByTaskId(taskId);
+    }
+
+    async removeDependency(
+        blockingTaskId: number,
+        dependentTaskId: number
+    ): Promise<void> {
+
+        const connection =
+            await this.taskDependencyRepository.getConnection();
+
+        try {
+
+            await connection.beginTransaction();
+
+            const removed =
+                await this.taskDependencyRepository
+                    .removeDependency(
+                        blockingTaskId,
+                        dependentTaskId,
+                        connection
+                    );
+
+            if (!removed) {
+                throw new Error(
+                    "Dependency not found"
+                );
+            }
+
+            await connection.commit();
+
+        } catch (error) {
+
+            await connection.rollback();
+            throw error;
+
+        } finally {
+
             connection.release();
         }
     }
