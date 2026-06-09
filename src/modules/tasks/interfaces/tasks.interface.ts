@@ -67,13 +67,13 @@ export interface UpdateTaskData {
 //     assigned_at: Date;
 // }
 
-export interface TaskDependencies {
-    id: string;
-    blocking_task_id: string;
-    dependent_task_id: string;
-    dependency_type: "blocks" | "is_blocked_by" | "relates_to" | "duplicates";
-    created_at: Date;
-}
+// export interface TaskDependencies {
+//     id: string;
+//     blocking_task_id: string;
+//     dependent_task_id: string;
+//     dependency_type: "blocks" | "is_blocked_by" | "relates_to" | "duplicates";
+//     created_at: Date;
+// }
 
 //Task assignees
 export interface TaskAssignee {
@@ -85,6 +85,22 @@ export interface TaskAssignee {
     created_at: Date;
     updated_at: Date;
     deleted_at: Date | null;
+}
+
+//Task dependency
+export interface TaskDependency {
+    id: number;
+    blocking_task_id: number;
+    dependent_task_id: number;
+    created_at: Date;
+    updated_at: Date;
+    deleted_at: Date | null;
+}
+
+//Task priorities
+export interface TaskPriority {
+    id: number;
+    name:"Low" | "Medium" | "High" | "Urgent";
 }
 
 export interface TaskAttachments {

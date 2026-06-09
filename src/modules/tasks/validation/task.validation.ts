@@ -139,3 +139,17 @@ export class TaskAssigneeValidator {
         .required()
     });
 }
+
+export class TaskDependencyValidator {
+    static createDependency = Joi.object({
+        blocking_task_id: Joi.number()
+        .integer()
+        .positive()
+        .required(),
+
+    dependent_task_id: Joi.number()
+        .integer()
+        .positive()
+        .required()
+    })
+}
