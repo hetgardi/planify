@@ -13,19 +13,20 @@
  */
 
 declare namespace Express {
+  interface User {
+    id: number;
+    email?: string;
+    role: string;
+  }
+
   interface Request {
-    authUser?: {
-      id: string | number;
-      email: string;
-      role: string;
-      [key: string]: any;
-    };
+    user: User;
     listQuery?: {
       pageNo: number;
       limit: number;
       all: boolean;
       sortBy: string;
-      sortOrder: 'ASC' | 'DESC';
+      sortOrder: "ASC" | "DESC";
     };
   }
 }

@@ -98,6 +98,7 @@ CREATE TABLE workspaces (
     user_id INT UNSIGNED NOT NULL,
     name VARCHAR(120) NOT NULL,
     slug VARCHAR(80) NOT NULL,
+    description TEXT NULL,
     plan ENUM(
         'FREE',
         'PRO',
@@ -200,7 +201,7 @@ CREATE INDEX idx_projects_dates ON projects (start_date, end_date);
 -- =============================================================
 CREATE TABLE project_members (
     id CHAR(36) NOT NULL DEFAULT(UUID()),
-    project_id CHAR(36) NOT NULL,
+    project_id INT UNSIGNED,
     user_id CHAR(36) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -220,7 +221,7 @@ CREATE INDEX idx_project_members_user_id ON project_members (user_id);
 -- =============================================================
 CREATE TABLE sections (
     id CHAR(36) NOT NULL DEFAULT(UUID()),
-    project_id CHAR(36) NOT NULL,
+    project_id INT UNSIGNED,
     name VARCHAR(100) NOT NULL,
     display_order SMALLINT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -239,7 +240,7 @@ CREATE INDEX idx_sections_project ON sections (project_id, display_order);
 -- =============================================================
 CREATE TABLE sprints (
     id CHAR(36) NOT NULL DEFAULT(UUID()),
-    project_id CHAR(36) NOT NULL,
+    project_id INT UNSIGNED,
     name VARCHAR(150) NOT NULL,
     goal TEXT NULL,
     status ENUM(
@@ -289,12 +290,12 @@ CREATE INDEX idx_snapshots_sprint_date ON sprint_daily_snapshots (sprint_id, sna
 --     Core entity. Self-referencing FK for subtasks (max 3 levels).
 -- =============================================================
 CREATE TABLE tasks (
-    id CHAR(36) NOT NULL DEFAULT(UUID()),
-    project_id CHAR(36) NOT NULL,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED NOT NULL,
+    project_id INT UNSIGNED,
     section_id CHAR(36) NULL, -- NULL = backlog (no column)
     sprint_id CHAR(36) NULL, -- NULL = not in a sprint
     parent_task_id CHAR(36) NULL, -- NULL = root-level task
-    created_by CHAR(36) NOT NULL,
     title VARCHAR(500) NOT NULL,
     description_md MEDIUMTEXT NULL,
     task_type ENUM(
@@ -327,6 +328,7 @@ CREATE TABLE tasks (
     is_archived TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
     CONSTRAINT pk_tasks PRIMARY KEY (id),
     CONSTRAINT chk_subtask_level CHECK (subtask_level <= 3),
     CONSTRAINT chk_progress CHECK (
@@ -336,7 +338,7 @@ CREATE TABLE tasks (
     CONSTRAINT fk_tasks_section FOREIGN KEY (section_id) REFERENCES sections (id) ON DELETE SET NULL,
     CONSTRAINT fk_tasks_sprint FOREIGN KEY (sprint_id) REFERENCES sprints (id) ON DELETE SET NULL,
     CONSTRAINT fk_tasks_parent FOREIGN KEY (parent_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_creator FOREIGN KEY (created_by) REFERENCES users (id)
+    CONSTRAINT fk_tasks_users FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- Core lookup indexes

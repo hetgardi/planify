@@ -1,0 +1,508 @@
+import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import connectionPool from "../../../database/mysql/client";
+import { CreateTaskData, Project, Task, TaskAssignee, TaskDependency, UpdateTaskData } from "../interfaces/tasks.interface";
+
+export default class TaskRepository {
+    private pool: typeof connectionPool;
+
+    constructor() {
+        this.pool = connectionPool;
+    }
+
+    async getConnection(): Promise<PoolConnection> {
+        return await this.pool.getConnection();
+    }
+    
+    //Get Workspace id by project id
+    async findWorkspaceByProject(projectId: number, connection?: PoolConnection): Promise<Project | null> {
+        const query = `
+            SELECT * FROM projects where id = ?
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [projectId]
+            );
+
+        if (rows.length === 0) {
+            return null;
+        }
+
+        return rows[0] as Project;
+    }
+
+    //Create a new Task
+    async create(
+        data: {project_id: number, user_id: number, workspace_id: number, created_by: number} & CreateTaskData,
+        connection?: PoolConnection
+    ):Promise<Task> {
+
+        const query = `
+            INSERT INTO tasks (
+                workspace_id,
+                project_id,
+                section_id,
+                parent_task_id,
+                title,
+                description,
+                task_type,
+                task_priority_id,
+                estimated_hours,
+                actual_hours,
+                start_date,
+                due_date,
+                created_by
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `;
+
+        const values = [
+            data.workspace_id,
+            data.project_id,
+            data.section_id ?? null,
+            data.parent_task_id ?? null,
+            data.title,
+            data.description ?? null,
+            data.task_type ?? "Start-Start",
+            data.task_priority_id,
+            data.estimated_hours ?? 0,
+            data.actual_hours ?? 0,
+            data.start_date ?? null,
+            data.due_date ?? null,
+            data.created_by
+        ];
+
+        const runner =
+            connection ?? this.pool;
+
+        const [result] =
+            await runner.query<ResultSetHeader>(
+                query,
+                values
+            );
+
+        const task =
+            await this.findById(
+                result.insertId,
+                connection
+            );
+
+        return task!;
+    }
+
+    //Find a task by id
+    async findById(
+        id: number,
+        connection?: PoolConnection
+    ): Promise<Task | null> {
+
+        const query = `
+            SELECT *
+            FROM tasks
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        `;
+
+        const runner =
+            connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [id]
+            );
+
+        if (rows.length === 0) {
+            return null;
+        }
+
+        return rows[0] as Task;
+    }
+
+    //Find task by title
+    async findByTitle(title: string, connection?: PoolConnection): Promise<Task | null>{
+        const query = `
+            SELECT * FROM tasks WHERE title = ? AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(query, [title]);
+
+        if(rows.length === 0){
+            return null;
+        }
+
+        return rows[0] as Task;
+    }
+
+    //Find task by project_id
+    async findByProjectId(
+        projectId: number,
+        connection?: PoolConnection
+    ): Promise<Task[]> {
+
+        const query = `
+            SELECT *
+            FROM tasks
+            WHERE project_id = ?
+              AND deleted_at IS NULL
+            ORDER BY created_at DESC
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(
+            query,
+            [projectId]
+        );
+
+        return rows as Task[];
+    }
+
+    //Delete task by id
+    async delete(
+        id: number,
+        connection?: PoolConnection
+    ): Promise<Boolean> {
+
+        const query = `
+        UPDATE tasks
+        SET deleted_at = NOW()
+        WHERE id = ?
+          AND deleted_at IS NULL
+    `;
+
+    const runner = connection ?? this.pool;
+
+    const [result] =
+        await runner.query<ResultSetHeader>(
+            query,
+            [id]
+        );
+
+    return result.affectedRows > 0;
+    }
+
+    //Update task by id
+    async update(
+        id: number,
+        data: UpdateTaskData,
+        connection?: PoolConnection
+    ): Promise<Task | null> {
+
+        const fields: string[] = [];
+        const values: unknown[] = [];
+
+        Object.entries(data).forEach(([key, value]) => {
+            if (value !== undefined) {
+                fields.push(`${key} = ?`);
+                values.push(value);
+            }
+        });
+
+        if (fields.length === 0) {
+            throw new Error("No fields provided for update");
+        }
+
+        const query = `
+            UPDATE tasks
+            SET ${fields.join(", ")}
+            WHERE id = ?
+              AND deleted_at IS NULL
+        `;
+
+        values.push(id);
+
+        const runner = connection ?? this.pool;
+
+        await runner.query<ResultSetHeader>(
+            query,
+            values
+        );
+
+        return await this.findById(id, connection);
+    }
+}
+
+export class TaskAssigneeRepository {
+    
+    private pool = connectionPool;
+
+    async getConnection(): Promise<PoolConnection> {
+        return await this.pool.getConnection();
+    }
+
+    async findByAsigneeId(asigneeId: number, connection?: PoolConnection): Promise<TaskAssignee | undefined>{
+        const query = `
+            SELECT * FROM task_assignees WHERE id = ?
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [result] = await runner.query<RowDataPacket[]>(
+            query, [asigneeId]
+        );
+
+        return result[0] as TaskAssignee | undefined;
+    }
+
+    async assignUser(
+        taskId: number,
+        userId: number,
+        assignedBy: number,
+        connection?: PoolConnection
+    ): Promise<TaskAssignee | undefined> {
+        const query = `
+            INSERT INTO task_assignees (
+                task_id,
+                user_id,
+                assigned_by
+            )
+            VALUES (?, ?, ?)
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [row] = await runner.query<ResultSetHeader>(
+            query,
+            [
+                taskId,
+                userId,
+                assignedBy
+            ]
+        );
+
+        return await this.findByAsigneeId(row.insertId, connection);
+    }
+
+    async getAssigneesByTaskId(
+        taskId: number,
+        connection?: PoolConnection
+    ): Promise<TaskAssignee[]> {
+
+        const query = `
+            SELECT *
+            FROM task_assignees
+            WHERE task_id = ?
+              AND deleted_at IS NULL
+            ORDER BY assigned_at ASC
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [taskId]
+            );
+
+        return rows as TaskAssignee[];
+    }
+
+    async findByTaskAndUser(
+        taskId: number,
+        userId: number,
+        connection?: PoolConnection
+    ): Promise<TaskAssignee | undefined>{
+
+        const query = `
+            SELECT *
+            FROM task_assignees
+            WHERE task_id = ?
+              AND user_id = ?
+              AND deleted_at IS NULL
+            LIMIT 1
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [result] = await runner.query<RowDataPacket[]>(query, [taskId, userId]);
+    
+        return result[0] as TaskAssignee | undefined;
+    }
+
+    async removeAssignee(
+        taskId: number,
+        userId: number,
+        connection?: PoolConnection
+    ): Promise<boolean> {
+
+        const query = `
+            UPDATE task_assignees
+            SET deleted_at = NOW()
+            WHERE task_id = ?
+              AND user_id = ?
+              AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [result] =
+            await runner.query<ResultSetHeader>(
+                query,
+                [
+                    taskId,
+                    userId
+                ]
+            );
+
+        return result.affectedRows > 0;
+    }
+}
+
+export class TaskDependencyRepository {
+
+    private pool = connectionPool;
+
+    async getConnection(): Promise<PoolConnection> {
+        return await this.pool.getConnection();
+    }
+
+    async findByDependencyId(
+        dependencyId: number,
+        connection?: PoolConnection
+    ): Promise<TaskDependency | undefined> {
+
+        const query = `
+            SELECT *
+            FROM task_dependencies
+            WHERE id = ?
+              AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [dependencyId]
+            );
+
+        return rows[0] as TaskDependency | undefined;
+    }
+
+    async createDependency(
+        blockingTaskId: number,
+        dependentTaskId: number,
+        connection?: PoolConnection
+    ): Promise<TaskDependency | undefined> {
+
+        const query = `
+            INSERT INTO task_dependencies (
+                blocking_task_id,
+                dependent_task_id
+            )
+            VALUES (?, ?)
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [result] =
+            await runner.query<ResultSetHeader>(
+                query,
+                [
+                    blockingTaskId,
+                    dependentTaskId
+                ]
+            );
+
+        return await this.findByDependencyId(
+            result.insertId,
+            connection
+        );
+    }
+
+    async getDependenciesByTaskId(
+        taskId: number,
+        connection?: PoolConnection
+    ): Promise<TaskDependency[]> {
+
+        const query = `
+            SELECT *
+            FROM task_dependencies
+            WHERE (
+                blocking_task_id = ?
+                OR dependent_task_id = ?
+            )
+            AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [
+                    taskId,
+                    taskId
+                ]
+            );
+
+        return rows as TaskDependency[];
+    }
+
+    async findDependency(
+        blockingTaskId: number,
+        dependentTaskId: number,
+        connection?: PoolConnection
+    ): Promise<TaskDependency | undefined> {
+
+        const query = `
+            SELECT *
+            FROM task_dependencies
+            WHERE blocking_task_id = ?
+              AND dependent_task_id = ?
+              AND deleted_at IS NULL
+            LIMIT 1
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [
+                    blockingTaskId,
+                    dependentTaskId
+                ]
+            );
+
+        return rows[0] as TaskDependency | undefined;
+    }
+
+    async removeDependency(
+        blockingTaskId: number,
+        dependentTaskId: number,
+        connection?: PoolConnection
+    ): Promise<boolean> {
+
+        const query = `
+            UPDATE task_dependencies
+            SET deleted_at = NOW()
+            WHERE blocking_task_id = ?
+              AND dependent_task_id = ?
+              AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [result] =
+            await runner.query<ResultSetHeader>(
+                query,
+                [
+                    blockingTaskId,
+                    dependentTaskId
+                ]
+            );
+
+        return result.affectedRows > 0;
+    }
+}
+
+export class TaskPriorityRepository {
+    
+}

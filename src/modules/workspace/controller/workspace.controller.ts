@@ -37,12 +37,13 @@ export class WorkspaceController {
 
       // for testing purpose only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 5;
       // remove above three line after authentication is implemented
 
       const workspace = await this.workspaceService.createWorkspace({
         name: body.name,
         user_id: (req.user as User).id,
+        description: body.description,
       });
 
       generalResponse({
@@ -91,7 +92,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by user id only for superadmin
+  // get workspace by user id only for user
   // GET /workspace/
   //------------------------------------------------------------------
 
@@ -102,7 +103,7 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 1;
       const user_id = (req.user as User).id;
 
       if (!user_id) {
@@ -124,7 +125,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by id
+  // get workspace by workspace id
   // GET /workspace/:id
   //------------------------------------------------------------------
 
@@ -277,8 +278,8 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 6;
-      (req.user as User).role = "SUPERADMIN";
+      (req.user as User).id = 1;
+      (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 
       const workspaceId = parseInt(req.params.id as string, 10);
@@ -321,7 +322,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get pending req of user
+  // get pending req of user who is logged in
   // GET /workspace/invitations/pending
   // ------------------------------------------------------------------
 
@@ -333,7 +334,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
+      (req.user as User).id = 2;
       (req.user as User).role = "USER";
       // remove above lines after authentication is implemented
 
@@ -347,6 +348,137 @@ export class WorkspaceController {
         res,
         data: invitations,
         message: "Pending invitations fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //--------------------------------------------------
+  // GET//:id/invitations
+  //-------------------------------------------------
+  public getWorkspaceInvitations = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // for testing only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 4;
+      (req.user as User).role = "SUPERADMIN";
+      // remove above two lines after authentication is implemented
+
+      const workspaceId = parseInt(req.params.id as string, 10);
+
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      // only superadmin and workspace admin can get workspace invitations
+      if ((req.user as User).role !== "SUPERADMIN") {
+        {
+          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
+            workspaceId,
+            (req.user as User).id,
+          );
+
+          if (!isAdmin) {
+            throw new UnauthorizedException(
+              "You are not an admin of this workspace",
+            );
+          }
+        }
+      }
+
+      const invitations =
+        await this.workspaceService.getWorkspaceInvitations(workspaceId);
+
+      generalResponse({
+        req,
+        res,
+        data: invitations,
+        message: "Workspace invitations fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //--------------------------------------------
+  // accept invitation
+  // POST /workspace/invitations/:invitationId/accept
+  //--------------------------------------------
+
+  public acceptInvitation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // for testing only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 1;
+      (req.user as User).role = "USER";
+      // remove above two lines after authentication is implemented
+
+      const invitationId = parseInt(req.params.invitationId as string, 10);
+
+      if (isNaN(invitationId)) {
+        return next(new BadRequestException("Invalid invitation ID format"));
+      }
+
+      const workspace = await this.workspaceService.acceptInvitation(
+        invitationId,
+        (req.user as User).id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Invitation accepted successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //------------------------------------
+  // decline invitation
+  // POST /workspace/invitations/:invitationId/decline
+  //------------------------------------
+
+  public declineInvitation = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // for testing only
+      req.user = req.user || ({} as User);
+      (req.user as User).id = 6;
+      (req.user as User).role = "USER";
+      // remove above two lines after authentication is implemented
+
+      const invitationId = parseInt(req.params.invitationId as string, 10);
+
+      if (isNaN(invitationId)) {
+        return next(new BadRequestException("Invalid invitation ID format"));
+      }
+
+      const workspace = await this.workspaceService.rejectInvitation(
+        invitationId,
+        (req.user as User).id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Invitation declined successfully",
         statusCode: 200,
       });
     } catch (error) {
