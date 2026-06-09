@@ -81,3 +81,5 @@ declare global {
     }
   }
 }
+
+// this is also defined.

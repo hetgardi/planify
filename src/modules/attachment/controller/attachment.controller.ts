@@ -8,11 +8,18 @@ import {
 } from "../../../common/helpers/response/http-exception";
 import { AttachmentService } from '../services/attachment.service';
 
+import {
+  CreateWorkspaceData,
+  User,
+  Workspace,
+  WorkspaceInvitation,
+} from "../../workspace/dto/workspace.dto";
+
 export class AttachmentController {
     private readonly attachmentService = new AttachmentService();
 
     create = catchAsync(async (req: Request, res: Response): Promise<void> => {
-        const user = req.user;
+        const user = req.user as User | undefined;
         const taskId = Number(req.body.taskId);
         if (!user || !taskId || user.id === undefined) {
             throw new BadRequestException("User authentication and taskId are required");
