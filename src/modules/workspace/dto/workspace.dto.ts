@@ -6,6 +6,7 @@
 // -------------------------------------------------------------------
 export interface CreateWorkspaceBody {
   name: string;
+  description: string;
 }
 
 // -------------------------------------------------------------------
@@ -14,6 +15,7 @@ export interface CreateWorkspaceBody {
 export interface CreateWorkspaceData {
   name: string;
   user_id: number;
+  description: string;
 }
 
 // -------------------------------------------------------------------

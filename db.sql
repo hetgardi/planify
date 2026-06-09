@@ -98,6 +98,7 @@ CREATE TABLE workspaces (
     user_id INT UNSIGNED NOT NULL,
     name VARCHAR(120) NOT NULL,
     slug VARCHAR(80) NOT NULL,
+    description TEXT NULL,
     plan ENUM(
         'FREE',
         'PRO',
@@ -290,7 +291,7 @@ CREATE INDEX idx_snapshots_sprint_date ON sprint_daily_snapshots (sprint_id, sna
 -- =============================================================
 CREATE TABLE tasks (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL, 
+    user_id INT UNSIGNED NOT NULL,
     project_id INT UNSIGNED,
     section_id CHAR(36) NULL, -- NULL = backlog (no column)
     sprint_id CHAR(36) NULL, -- NULL = not in a sprint
