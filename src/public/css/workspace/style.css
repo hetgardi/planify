@@ -830,6 +830,34 @@ body {
   padding: 0;
 }
 
+.invitation-stats-list {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invitation-stats-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.invitation-stats-item-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.invitation-stats-item-status {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 /* ---- LOADING ---- */
 .skeleton {
   background: linear-gradient(
