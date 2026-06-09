@@ -5,10 +5,6 @@
 import { NextFunction, Request, Response } from "express";
 import WorkspaceService from "../service/workspace.service";
 import { generalResponse } from "../../../common/helpers/response/general-response";
-<<<<<<< HEAD
-import { CreateWorkspaceBody } from "../dto/workspace.dto";
-import { BadRequestException } from "../../../common/helpers/response/http-exception";
-=======
 import {
   CreateWorkspaceBody,
   User,
@@ -18,7 +14,6 @@ import {
   BadRequestException,
   UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
 export class WorkspaceController {
   private workspaceService: WorkspaceService;
@@ -39,12 +34,6 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateWorkspaceBody;
-<<<<<<< HEAD
-      const workspace = await this.workspaceService.createWorkspace({
-        name: body.name,
-        //for testing take user_id as 0 until authentication module is ready
-        user_id: 1,
-=======
 
       // for testing purpose only
       req.user = req.user || ({} as User);
@@ -54,7 +43,6 @@ export class WorkspaceController {
       const workspace = await this.workspaceService.createWorkspace({
         name: body.name,
         user_id: (req.user as User).id,
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
       });
 
       generalResponse({
@@ -69,21 +57,16 @@ export class WorkspaceController {
     }
   };
 
-<<<<<<< HEAD
-=======
   //------------------------------------------------------------------
   // get all workspace only for superadmin
   // GET /workspace/all
   //------------------------------------------------------------------
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   public getAllWorkspace = async (
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
-<<<<<<< HEAD
-=======
       //only super admin can access
 
       // for testing purpose only
@@ -94,7 +77,6 @@ export class WorkspaceController {
       if ((req.user as User).role !== "SUPERADMIN") {
         throw new UnauthorizedException("Unauthorized");
       }
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
       const workspace = await this.workspaceService.getAllWorkspace();
       generalResponse({
         req,
@@ -108,8 +90,6 @@ export class WorkspaceController {
     }
   };
 
-<<<<<<< HEAD
-=======
   //------------------------------------------------------------------
   // get workspace by user id only for superadmin
   // GET /workspace/
@@ -148,7 +128,6 @@ export class WorkspaceController {
   // GET /workspace/:id
   //------------------------------------------------------------------
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   public getWorkspaceById = async (
     req: Request,
     res: Response,
@@ -176,37 +155,28 @@ export class WorkspaceController {
     }
   };
 
-<<<<<<< HEAD
-=======
   //------------------------------------------------------------------
   // update workspace (only superadmin and workspace admin)
   // PUT /workspace/:id
   //------------------------------------------------------------------
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   public updateWorkspace = async (
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
-<<<<<<< HEAD
-      // Will verify req.user.id has ADMIN role in this workspace
-=======
       // Will verify req.user.id has ADMIN role in this workspace_member
       req.user = req.user || ({} as User);
       (req.user as User).id = 4;
       (req.user as User).role = "SUPERADMIN";
       // remove above two lines after authentication is implemented
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
       const workspaceId = parseInt(req.params.id as string, 10);
 
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
-<<<<<<< HEAD
-=======
       // only superadmin and workspace admin can update workspace
       if ((req.user as User).role !== "SUPERADMIN") {
         {
@@ -222,7 +192,6 @@ export class WorkspaceController {
           }
         }
       }
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
       const workspace = await this.workspaceService.updateWorkspace(
         workspaceId,
@@ -241,36 +210,28 @@ export class WorkspaceController {
     }
   };
 
-<<<<<<< HEAD
-=======
   //------------------------------------------------------------------
   // delete workspace (only superadmin and workspace admin)
   // DELETE /workspace/:id
   //------------------------------------------------------------------
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   public deleteWorkspace = async (
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
-<<<<<<< HEAD
-=======
       req.user = req.user || ({} as User);
       (req.user as User).id = 4;
       (req.user as User).role = "SUPERADMIN";
       // remove above two lines after authentication is implemented
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
       // Soft delete — sets deleted_at, only ADMIN can do this
       const workspaceId = parseInt(req.params.id as string, 10);
 
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
-<<<<<<< HEAD
-=======
       // only superadmin and workspace admin can delete workspace
       if ((req.user as User).role !== "SUPERADMIN") {
         {
@@ -286,7 +247,6 @@ export class WorkspaceController {
           }
         }
       }
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
       const workspace =
         await this.workspaceService.deleteWorkspace(workspaceId);
@@ -298,8 +258,6 @@ export class WorkspaceController {
         message: "Workspace deleted successfully",
         statusCode: 200,
       });
-<<<<<<< HEAD
-=======
     } catch (error) {
       next(error);
     }
@@ -522,7 +480,6 @@ export class WorkspaceController {
         message: "Invitation declined successfully",
         statusCode: 200,
       });
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
     } catch (error) {
       next(error);
     }

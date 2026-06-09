@@ -3,10 +3,6 @@
 
 import connectionPool from "../../../database/mysql/client";
 import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
-<<<<<<< HEAD
-import { CreateWorkspaceData, Workspace } from "../dto/workspace.dto";
-import {
-=======
 import {
   CreateWorkspaceData,
   UserData,
@@ -15,7 +11,6 @@ import {
   WorkspaceMember,
 } from "../dto/workspace.dto";
 import {
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   BadRequestException,
   NotFoundException,
 } from "../../../common/helpers/response/http-exception";
@@ -110,8 +105,6 @@ export default class WorkspaceRepository {
   }
 
   //--------------------------------------------
-<<<<<<< HEAD
-=======
   // find workspaces by user id
   //--------------------------------------------
   async findWorkspaceByUserId(
@@ -129,7 +122,6 @@ export default class WorkspaceRepository {
   }
 
   //--------------------------------------------
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   // get all workspaces (soft deleted)
   //--------------------------------------------
   async findAll(): Promise<Workspace[]> {
@@ -192,8 +184,6 @@ export default class WorkspaceRepository {
     }
     const workspace = await this.findById(id);
     return workspace!;
-<<<<<<< HEAD
-=======
   }
 
   //-------------------------------------------
@@ -414,6 +404,5 @@ export default class WorkspaceRepository {
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
     return rows as WorkspaceInvitation[] | [];
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   }
 }
