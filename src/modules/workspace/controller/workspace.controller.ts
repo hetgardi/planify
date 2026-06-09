@@ -91,7 +91,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by user id only for superadmin
+  // get workspace by user id only for user
   // GET /workspace/
   //------------------------------------------------------------------
 
@@ -124,7 +124,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by id
+  // get workspace by workspace id
   // GET /workspace/:id
   //------------------------------------------------------------------
 
