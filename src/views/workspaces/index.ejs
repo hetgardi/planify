@@ -150,6 +150,23 @@
         </div>
     </div>
 
+    <!-- INVITATION STATS MODAL -->
+    <div class="modal-backdrop" id="invitation-stats-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Invitation stats</h2>
+                <button class="modal-close" onclick="closeModal('invitation-stats-modal')">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Invitation stats for this workspace.
+            </p>
+            <div class="invitation-stats-list" id="invitation-stats-list">
+
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST CONTAINER -->
     <div class="toast-container" id="toast-container"></div>
     <script src="http://localhost:3000/socket.io/socket.io.js"></script>
@@ -335,6 +352,9 @@
                         '<button class="btn btn-xs btn-danger" title="Delete workspace" onclick="deleteWorkspace(' + ws.id + ')">' +
                         '<i class="ti ti-trash"></i>' +
                         '</button>' +
+                        '<button class="btn btn-xs" title="Sent Invitation" onclick="openInvitationStatsModal(' + ws.id + ')">' +
+                        '<i class="ti ti-progress-bolt"></i>' +
+                        '</button>' +
                         '</div>'
                         : ''}
         </div>
@@ -452,6 +472,35 @@
             }
         }
 
+        async function showInvitationsStats() {
+            try {
+                const res = await fetch(`${API_BASE}/${activeWorkspaceId}/invitations/stats`);
+                const data = await res.json();
+                const status = data.data;
+                console.log(status);
+                const statsList = document.getElementById('invitation-stats-list');
+                statsList.innerHTML = '';
+                if (status.length === 0) {
+                    statsList.innerHTML = `
+                        <div class="invitation-stats-item">
+                            <div class="invitation-stats-item-title">No invitations found</div>
+                        </div>
+                    `;
+                }
+                status.forEach(invitation => {
+                    statsList.innerHTML += `
+                        <div class="invitation-stats-item">
+                            <div class="invitation-stats-item-title">${invitation.email}</div>
+                            <div class="invitation-stats-item-status">${invitation.status}</div>
+                        </div>
+                    `;
+                });
+            }
+            catch (err) {
+                console.error('Failed to load invitations stats', err);
+            }
+        }
+
 
         // ---- MODALS ----
 
@@ -464,6 +513,12 @@
             activeWorkspaceId = wsId;
             document.getElementById('invite-modal').classList.add('open');
             setTimeout(() => document.getElementById('invite-email').focus(), 50);
+        }
+
+        function openInvitationStatsModal(id) {
+            activeWorkspaceId = id;
+            document.getElementById('invitation-stats-modal').classList.add('open');
+            setTimeout(() => showInvitationsStats(id), 50);
         }
 
         function closeModal(id) {
@@ -486,6 +541,7 @@
                 if (document.getElementById('invite-modal').classList.contains('open')) sendInvite();
             }
         });
+
 
 
         // ---- TOASTS ----
