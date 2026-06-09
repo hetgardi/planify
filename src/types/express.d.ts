@@ -15,15 +15,12 @@
 declare namespace Express {
   interface User {
     id: number;
-    email: string;
+    email?: string;
     role: string;
   }
 
   interface Request {
-    user?: {
-      id: string | number;
-      role: string;
-    };
+    user: User;
     listQuery?: {
       pageNo: number;
       limit: number;

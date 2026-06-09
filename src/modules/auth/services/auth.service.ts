@@ -19,7 +19,6 @@
 
 import bcrypt from "bcrypt";
 import { UserRepository } from "../../user/repository/user.repository";
-import { AuthRepository } from "../repository/auth.repository";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../../config";
 import {
