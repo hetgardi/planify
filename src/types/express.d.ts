@@ -21,7 +21,7 @@ declare namespace Express {
 
   interface Request {
     user?: {
-      id: string | number;
+      id: number;
       role: string;
     };
     listQuery?: {
