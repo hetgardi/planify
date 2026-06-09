@@ -33,6 +33,7 @@ export class WorkspaceRoutes implements Routes {
 
     // Workspace Invitations
     this.router.post("/:id/invite", this.workspaceController.inviteToWorkspace);
+
     // Get all sent invitations for a specific workspace (To see status: pending, accepted, declined)
     this.router.get(
       "/:id/invitations",

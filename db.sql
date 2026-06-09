@@ -98,6 +98,7 @@ CREATE TABLE workspaces (
     user_id INT UNSIGNED NOT NULL,
     name VARCHAR(120) NOT NULL,
     slug VARCHAR(80) NOT NULL,
+    description TEXT NULL,
     plan ENUM(
         'FREE',
         'PRO',
@@ -315,24 +316,27 @@ CREATE TABLE tasks (
     parent_task_id int unsigned null,
     title VARCHAR(255) NOT NULL,
     description LONGTEXT,
-    task_type ENUM('Finish-Finish', 'Finish-Start', 'Start-Finish', 'Start-Start') NOT NULL default 'Start-Start',
+    task_type ENUM(
+        'Finish-Finish',
+        'Finish-Start',
+        'Start-Finish',
+        'Start-Start'
+    ) NOT NULL default 'Start-Start',
     task_priority_id int unsigned NOT NULL,
-    estimated_hours DECIMAL(10,2) NOT NULL DEFAULT 0,
-    actual_hours DECIMAL(10,2) default 0,
+    estimated_hours DECIMAL(10, 2) NOT NULL DEFAULT 0,
+    actual_hours DECIMAL(10, 2) default 0,
     start_date DATETIME,
     due_date DATETIME NULL,
     completed_at DATETIME null,
     created_by INT UNSIGNED,
-    
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP NULL,
-    
-    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),  
-    FOREIGN KEY(project_id) REFERENCES projects(id),  
-    FOREIGN KEY(section_id) REFERENCES sections(id),  
-    FOREIGN KEY(parent_task_id) REFERENCES tasks(id),  
-    FOREIGN KEY(task_priority_id) REFERENCES task_priorities(id)
+    FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
+    FOREIGN KEY (project_id) REFERENCES projects (id),
+    FOREIGN KEY (section_id) REFERENCES sections (id),
+    FOREIGN KEY (parent_task_id) REFERENCES tasks (id),
+    FOREIGN KEY (task_priority_id) REFERENCES task_priorities (id)
 );
 
 -- Core lookup indexes
@@ -377,14 +381,12 @@ CREATE TABLE task_assignees (
     user_id int unsigned NOT NULL,
     assigned_by int unsigned not null,
     assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP NULL,
-
-    FOREIGN KEY(task_id) REFERENCES tasks(id),  
-    FOREIGN KEY(user_id) REFERENCES users(id),
-    FOREIGN KEY(assigned_by) REFERENCES users(id)
+    FOREIGN KEY (task_id) REFERENCES tasks (id),
+    FOREIGN KEY (user_id) REFERENCES users (id),
+    FOREIGN KEY (assigned_by) REFERENCES users (id)
 );
 
 CREATE INDEX idx_ta_user ON task_assignees (user_id);
@@ -398,13 +400,11 @@ CREATE TABLE task_dependencies (
     id int unsigned PRIMARY KEY,
     blocking_task_id int unsigned NOT NULL,
     dependent_task_id int unsigned NOT NULL,
-
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP NULL,
-
-    FOREIGN KEY(blocking_task_id) REFERENCES tasks(id),
-    FOREIGN KEY(dependent_task_id) REFERENCES tasks(id)
+    FOREIGN KEY (blocking_task_id) REFERENCES tasks (id),
+    FOREIGN KEY (dependent_task_id) REFERENCES tasks (id)
 );
 
 CREATE INDEX idx_deps_blocking ON task_dependencies (blocking_task_id);
@@ -424,12 +424,10 @@ CREATE TABLE attachments (
     storage_key VARCHAR(500),
     uploaded_by int unsigned,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY(task_id) REFERENCES tasks(id),
-    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
-    FOREIGN KEY(uploaded_by) REFERENCES users(id)
+    FOREIGN KEY (task_id) REFERENCES tasks (id),
+    FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
+    FOREIGN KEY (uploaded_by) REFERENCES users (id)
 );
-
 
 -- =============================================================
 -- 13. TASK_PRIORITIES
@@ -448,14 +446,12 @@ CREATE TABLE task_comments (
     task_id int unsigned NOT NULL,
     user_id int unsigned NOT NULL,
     comment LONGTEXT NOT NULL,
-
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     deleted_at DATETIME,
-
-    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
-    FOREIGN KEY(task_id) REFERENCES tasks(id),  
-    FOREIGN KEY(user_id) REFERENCES users(id)
+    FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
+    FOREIGN KEY (task_id) REFERENCES tasks (id),
+    FOREIGN KEY (user_id) REFERENCES users (id)
 );
 
 CREATE INDEX idx_attachments_task ON task_attachments (task_id);
@@ -556,9 +552,8 @@ CREATE TABLE activity_logs (
     old_values JSON,
     new_values JSON,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
-    FOREIGN KEY(actor_user_id) REFERENCES users(id)
+    FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
+    FOREIGN KEY (actor_user_id) REFERENCES users (id)
 );
 
 CREATE INDEX idx_al_task ON activity_logs (task_id, occurred_at);
@@ -578,9 +573,8 @@ CREATE TABLE notifications (
     payload_json JSON,
     read_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
-    FOREIGN KEY(recipient_user_id) REFERENCES users(id)
+    FOREIGN KEY (workspace_id) REFERENCES workspaces (id),
+    FOREIGN KEY (recipient_user_id) REFERENCES users (id)
 );
 
 CREATE INDEX idx_notif_user_unread ON notifications (user_id, is_read, created_at);
