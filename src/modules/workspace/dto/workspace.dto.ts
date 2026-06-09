@@ -56,6 +56,7 @@ export interface WorkspaceInvitation {
   workspace_id: number;
   email: string;
   role?: string;
+  invited_by?: number;
   status?: "PENDING" | "ACCEPTED" | "DECLINED";
   created_at?: Date;
   updated_at?: Date;
@@ -63,7 +64,15 @@ export interface WorkspaceInvitation {
 }
 
 //------------------------------------------------------------
-//
+// UserData
+//---------------------------------------------
+
+export interface UserData {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+}
 
 declare global {
   namespace Express {
@@ -72,3 +81,5 @@ declare global {
     }
   }
 }
+
+// this is also defined.

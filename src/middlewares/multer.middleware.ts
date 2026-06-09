@@ -17,33 +17,41 @@
  *   );
  */
 
-// import multer from 'multer';
-// import path from 'path';
-// import { env } from '../config';
+import multer from 'multer';
+import path from 'path';
+import { env } from '../config';
 
-// const localStorage = multer.diskStorage({
-//   destination: (_req, _file, cb) => {
-//     cb(null, env.LOCAL_UPLOAD_DIR);
-//   },
-//   filename: (_req, file, cb) => {
-//     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-//     cb(null, uniqueSuffix + path.extname(file.originalname));
-//   },
-// });
+const localStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => {
+        cb(null, env.LOCAL_UPLOAD_DIR);
+    },
+    filename: (_req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        cb(null, uniqueSuffix + path.extname(file.originalname));
+    },
+});
 
 // For S3 storage, install and use multer-s3:
 // import multerS3 from 'multer-s3';
 // import { S3Client } from '@aws-sdk/client-s3';
 
-// export const upload = multer({
-//   storage: localStorage,
-//   limits: { fileSize: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024 },
-//   fileFilter: (_req, file, cb) => {
-//     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
-//     if (allowedTypes.includes(file.mimetype)) {
-//       cb(null, true);
-//     } else {
-//       cb(new Error('Invalid file type'));
-//     }
-//   },
-// });
+export const uploadTaskAttachment = multer({
+    storage: localStorage,
+    limits: { fileSize: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+        const allowedTypes = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'text/csv'
+        ];
+        if (allowedTypes.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error('Invalid file type'));
+        }
+    },
+});

@@ -1,0 +1,188 @@
+import { ConflictException, NotFoundException } from "../../../common/helpers/response/http-exception";
+import { CreateTaskData, Task, UpdateTaskData } from "../interfaces/tasks.interface";
+import TaskRepository from "../repository/tasks.repository";
+
+export default class TaskService{
+    private taskRepository: TaskRepository;
+
+    constructor() {
+        this.taskRepository = new TaskRepository();
+    }
+
+    async getTaskById(id: number): Promise<Task> {
+
+        try{
+            const task = await this.taskRepository.findById(id);
+
+            if (!task) {
+                throw new ConflictException(
+                        `Task not found`,
+                );
+            }
+
+            return task;
+        }catch(error){
+            throw error;
+        }
+    }
+
+    async getTaskByTitle(title: string): Promise<Task> {
+
+        try{
+            const task = await this.taskRepository.findByTitle(title);
+
+            if(!task) {
+                throw new ConflictException(
+                        `Task with Title: ${title} not found`,
+                );
+            }
+
+            return task;
+        }catch(error){
+            throw error;
+        }
+    }
+
+    async getTaskByProjectId(id: number): Promise<Task[]> {
+
+        try{
+            const task = await this.taskRepository.findByProjectId(id);
+
+            if (!task) {
+                throw new ConflictException(
+                        `Task not found`,
+                );
+            }
+
+            return task;
+        }catch(error){
+            throw error;
+        }
+    }
+
+    async createTask(
+        projectId: number,
+        userId: number,
+        taskData: CreateTaskData
+    ): Promise<Task> {
+        const existing = await this.taskRepository.findByTitle(taskData.title);
+
+        const connection = await this.taskRepository.getConnection();
+        try{
+            await connection.beginTransaction();
+
+            if(existing){
+                throw new ConflictException(
+                        `Task Title: "${taskData.title}" is already taken. Please choose a different Title.`,
+                );
+            }
+
+            const task = await this.taskRepository.create({
+                project_id: projectId,
+                user_id: userId,
+                ...taskData
+            }, connection);
+
+            await connection.commit();
+
+            return task;
+        }catch(error){
+            await connection.rollback();
+            throw error;
+        }finally{
+            connection.release();
+        }
+    }
+
+    async updateTask(
+        taskId: number,
+        data: UpdateTaskData
+    ): Promise<Task> {
+        if(data.title){
+            const existing = await this.taskRepository.findByTitle(data.title);
+
+            if(existing){
+                throw new ConflictException(
+                        `Task Title: "${data.title}" is already taken. Please choose a different Title.`,
+                );
+            }
+        }
+
+        const connection = await this.taskRepository.getConnection();
+
+        try{
+            
+            await connection.beginTransaction();
+
+            const task =await this.taskRepository.update(taskId, data, connection);
+
+            await connection.commit();
+
+            if (!task) {
+                throw new ConflictException(
+                            `Task not found`,
+                    );
+            }
+
+            return task;
+        }catch(error){
+            await connection.rollback();
+            throw error;
+        }finally{
+            connection.release();
+        }
+    }
+
+    async deleteTask(
+        taskId: number
+    ): Promise<void> {
+
+        const connection = await this.taskRepository.getConnection();
+
+        try{
+            await connection.beginTransaction();
+
+            const deleted = await this.taskRepository.delete(taskId);
+
+            await connection.commit();
+
+            if (!deleted) {
+                throw new ConflictException(
+                            `Task not deleted`,
+                    );
+            }
+        }catch(error){
+            await connection.rollback();
+            throw error;
+        }finally{
+            connection.release();
+        }
+    }
+
+    // async isDeveloper(
+    //     taskId: number,
+    //     userId: number,
+    // ): Promise<boolean>{
+    //     try{
+    //         const task = await this.taskRepository.findById(taskId);
+
+    //         if(!task){
+    //             throw new NotFoundException(
+    //                 `Task not found`
+    //             );
+    //         }
+
+    //         const taskMember = await this.taskRepository.findTaskMember(taskId, userId);
+
+    //         if(!taskMember){
+    //             throw new NotFoundException(
+    //               `Task member not found`,
+    //             );
+    //         }
+
+    //         return taskMem 
+    //     }catch(error){
+
+    //     }
+    // }
+}
