@@ -20,6 +20,10 @@ declare namespace Express {
   }
 
   interface Request {
+    user?: {
+      id: string | number;
+      role: string;
+    };
     listQuery?: {
       pageNo: number;
       limit: number;

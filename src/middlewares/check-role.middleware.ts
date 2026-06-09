@@ -18,7 +18,7 @@ import { ForbiddenException } from '../common/helpers/response/http-exception';
 
 export function checkRole(allowedRoles: string[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
-    const userRole = req.authUser?.role; // Adjust based on your authUser shape
+    const userRole = req.user?.role; // Adjust based on your authUser shape
 
     if (!userRole || !allowedRoles.includes(userRole)) {
       throw new ForbiddenException('Access denied. Insufficient permissions.');
