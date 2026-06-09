@@ -12,11 +12,13 @@ import { Router } from "express";
 import { Routes } from "../common/interfaces/routes.interface";
 // Import your route classes here:
 // import { UserRoutes } from '../modules/user/routes/user.routes';
+
 import { AuthRoutes } from "../modules/auth/routes/auth.routes";
 import { HealthRoutes } from "../modules/health/routes/health.routes";
 import { WorkspaceRoutes } from "../modules/workspace/routes/workspace.route";
 import { AuthViewRoutes } from "../modules/auth-view/routes/auth-view.route";
 import { ProjectRoutes } from "../modules/project/routes/project.routes";
+import { AttachmentRoutes } from '../modules/attachment/routes/attachment.routes';
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -29,6 +31,7 @@ export function buildApiRouter(): Router {
     new WorkspaceRoutes(),
     new AuthViewRoutes(),
     new ProjectRoutes(),
+    new AttachmentRoutes(),
   ];
 
   // Mount each route class on the router

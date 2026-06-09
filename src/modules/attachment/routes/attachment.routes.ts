@@ -1,14 +1,35 @@
-// import { Router } from 'express';
-// import { requireAuth } from '../../../middlewares/auth.middleware';
-// import { uploadTaskAttachment } from '../../../middlewares/upload.middleware';
-// import { AttachmentController } from '../controller/attachment.controller';
+/**
+ * modules/attachment/routes/attachment.routes.ts — Attachment Routes
+ *
+ * Attachment-related endpoints.
+ *
+ * Remember to register this in src/routes/index.ts:
+ *   import { AttachmentRoutes } from '../modules/attachment/routes/attachment.routes';
+ *   const routes: Routes[] = [new AttachmentRoutes()];
 
-// export class AttachmentRoutes {
-//   public readonly router = Router();
+ * to prevent brute-force attacks (see config/rate-limit.config.ts).
+ *
+ * Remember to register this in src/routes/index.ts:
+ *   import { AuthRoutes } from '../modules/auth/routes/auth.routes';
+ *   const routes: Routes[] = [new AuthRoutes()];
+ */
 
-//   private readonly controller = new AttachmentController();
+import { Router } from 'express';
+import { AuthMiddleware } from "../../../middlewares/auth.middleware";
+import { uploadTaskAttachment } from '../../../middlewares/multer.middleware';
+import { AttachmentController } from '../controller/attachment.controller';
 
-//   constructor() {
-//     this.router.post('/', requireAuth, uploadTaskAttachment.single('file'), this.controller.create);
-//   }
-// }
+export class AttachmentRoutes {
+    path = '/attachments';
+    router = Router();
+
+    AttachmentController = new AttachmentController();
+
+    constructor() {
+        this.initializeRoutes();
+    }
+
+    private initializeRoutes(): void {
+        this.router.post('/', AuthMiddleware.authenticateAccessToken(), uploadTaskAttachment.single('file'), this.AttachmentController.create);
+    }
+}
