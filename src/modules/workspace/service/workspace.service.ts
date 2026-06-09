@@ -2,12 +2,27 @@
 // It decides WHAT to do. The repository decides HOW to query.
 
 import {
+<<<<<<< HEAD
+=======
+  BadRequestException,
+>>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   ConflictException,
   NotFoundException,
 } from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
+<<<<<<< HEAD
 import { CreateWorkspaceData, Workspace } from "../dto/workspace.dto";
 import slugify from "slug";
+=======
+import {
+  CreateWorkspaceData,
+  User,
+  Workspace,
+  WorkspaceInvitation,
+} from "../dto/workspace.dto";
+import slugify from "slug";
+import { SocketManager } from "../../../common/socket/socket.manager";
+>>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
 export default class WorkspaceService {
   private workspaceRepo: WorkspaceRepository;
@@ -71,6 +86,24 @@ export default class WorkspaceService {
     }
   }
 
+<<<<<<< HEAD
+=======
+  //----------------------------------------
+  // get workspace by user id
+  //----------------------------------------
+  async getWorkspaceByUserId(id: number): Promise<Workspace[]> {
+    try {
+      const workspace = await this.workspaceRepo.findWorkspaceByUserId(id);
+      if (!workspace) {
+        throw new NotFoundException(`Workspace not found with id ${id}`);
+      }
+      return workspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+>>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   // ------------------------------------------------------------------
   // get workspace by id
   // ------------------------------------------------------------------
@@ -133,5 +166,251 @@ export default class WorkspaceService {
     } catch (error) {
       throw error;
     }
+<<<<<<< HEAD
+=======
+  }
+
+  //---------------------------------------
+  // check user is admin of workspace or not
+  //--------------------------------------
+  async isWorkspaceAdmin(
+    workspaceId: number,
+    userId: number,
+  ): Promise<boolean> {
+    try {
+      const workspace = await this.workspaceRepo.findById(workspaceId);
+      if (!workspace) {
+        throw new NotFoundException(
+          `Workspace not found with id ${workspaceId}`,
+        );
+      }
+      const workspaceMember = await this.workspaceRepo.findWorkspaceMember(
+        workspaceId,
+        userId,
+      );
+      if (!workspaceMember) {
+        throw new NotFoundException(`User is not a member of this workspace`);
+      }
+      return workspaceMember.role === "ADMIN";
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //-----------------------
+  //invite user to workspace
+  //-----------------------
+  async inviteToWorkspace(
+    workspaceId: number,
+    data: { email: string },
+    invited_by: number,
+  ): Promise<WorkspaceInvitation> {
+    try {
+      //current user id is coming from the auth middleware is used for invited_by
+      const workspace = await this.workspaceRepo.findById(workspaceId);
+      if (!workspace) {
+        throw new NotFoundException(
+          `Workspace not found with id ${workspaceId}`,
+        );
+      }
+
+      const workspaceMember =
+        await this.workspaceRepo.findWorkspaceMemberByEmail(
+          workspaceId,
+          data.email,
+        );
+
+      if (workspaceMember) {
+        throw new ConflictException(
+          `User already invited to workspace with id ${workspaceId}`,
+        );
+      }
+      const invitedWorkspace = await this.workspaceRepo.inviteToWorkspace(
+        workspaceId,
+        data.email,
+        invited_by,
+      );
+
+      const targetUser = await this.workspaceRepo.findUserByEmail(data.email);
+
+      if (targetUser && targetUser.id) {
+        SocketManager.sendNotification(targetUser.id, "new_invitation", {
+          message: `You have been invited to join the workspace: "${workspace.name}"`,
+          invitationId: invitedWorkspace.id,
+          workspaceId: invitedWorkspace.workspace_id,
+          invitedBy: invitedWorkspace.invited_by,
+        });
+      }
+
+      return invitedWorkspace;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //--------------------------------
+  //get pending invitations of logged in user
+  //--------------------------------
+  async getPendingInvitationsForUser(
+    userId: number,
+  ): Promise<WorkspaceInvitation[]> {
+    try {
+      const pendingInvitations =
+        await this.workspaceRepo.getPendingInvitations(userId);
+      return pendingInvitations || [];
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //------------------------------------------------
+  // get all invitation of workspace
+  //--------------------------------------------
+  async getWorkspaceInvitations(
+    workspaceId: number,
+  ): Promise<WorkspaceInvitation[]> {
+    try {
+      const invitations =
+        await this.workspaceRepo.getWorkspaceInvitations(workspaceId);
+      return invitations || [];
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //------------------------------------------------------------
+  // Accept invitation: Adds user to workspace_members and updates invitation status
+  //------------------------------------------------------------
+  async acceptInvitation(
+    invitationId: number,
+    userId: number,
+  ): Promise<WorkspaceInvitation> {
+    try {
+      const invitation =
+        await this.workspaceRepo.getInvitationById(invitationId);
+      if (!invitation) {
+        throw new NotFoundException(
+          `Invitation not found with id ${invitationId}`,
+        );
+      }
+
+      if (invitation.status !== "PENDING") {
+        throw new BadRequestException(
+          `This invitation has already been ${invitation.status?.toLowerCase()}`,
+        );
+      }
+
+      const workspace = await this.workspaceRepo.findById(
+        invitation.workspace_id,
+      );
+      if (!workspace) {
+        throw new NotFoundException(
+          `Workspace not found with id ${invitation.workspace_id}`,
+        );
+      }
+
+      const existingMember = await this.workspaceRepo.findWorkspaceMember(
+        invitation.workspace_id,
+        userId,
+      );
+      if (existingMember) {
+        throw new ConflictException(
+          `User is already a member of workspace with id ${invitation.workspace_id}`,
+        );
+      }
+
+      const connection = await this.workspaceRepo.getConnection();
+      try {
+        await connection.beginTransaction();
+
+        const acceptedInvitation = await this.workspaceRepo.acceptInvitation(
+          invitationId,
+          connection,
+        );
+
+        await this.workspaceRepo.addMember(
+          {
+            workspace_id: invitation.workspace_id,
+            user_id: userId,
+            role: "MEMBER",
+          },
+          connection,
+        );
+
+        await connection.commit();
+        return acceptedInvitation;
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally {
+        connection.release();
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //------------------------------------------------------------
+  // reject invitation
+  //------------------------------------------------------------
+  async rejectInvitation(
+    invitationId: number,
+    userId: number,
+  ): Promise<WorkspaceInvitation> {
+    try {
+      const invitation =
+        await this.workspaceRepo.getInvitationById(invitationId);
+      if (!invitation) {
+        throw new NotFoundException(
+          `Invitation not found with id ${invitationId}`,
+        );
+      }
+
+      if (invitation.status !== "PENDING") {
+        throw new BadRequestException(
+          `This invitation has already been ${invitation.status?.toLowerCase()}`,
+        );
+      }
+
+      const workspace = await this.workspaceRepo.findById(
+        invitation.workspace_id,
+      );
+      if (!workspace) {
+        throw new NotFoundException(
+          `Workspace not found with id ${invitation.workspace_id}`,
+        );
+      }
+
+      const existingMember = await this.workspaceRepo.findWorkspaceMember(
+        invitation.workspace_id,
+        userId,
+      );
+      if (existingMember) {
+        throw new ConflictException(
+          `User is already a member of workspace with id ${invitation.workspace_id}`,
+        );
+      }
+
+      const connection = await this.workspaceRepo.getConnection();
+      try {
+        await connection.beginTransaction();
+
+        const rejectedInvitation = await this.workspaceRepo.rejectInvitation(
+          invitationId,
+          connection,
+        );
+
+        await connection.commit();
+        return rejectedInvitation;
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally {
+        connection.release();
+      }
+    } catch (error) {
+      throw error;
+    }
+>>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   }
 }
