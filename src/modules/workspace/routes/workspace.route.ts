@@ -1,3 +1,6 @@
+// Route layer — maps HTTP verbs + paths to controller methods.
+// Nothing else lives here.
+
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
 import { WorkspaceController } from "../controller/workspace.controller";
