@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
-import { TaskController } from "../../tasks/controller/tasks.controller";
-import { AuthMiddleware } from "../../../middlewares/auth.middleware";
+import { TaskAssigneeController, TaskController } from "../../tasks/controller/tasks.controller";
+import { AuthMiddleware, ValidationMiddleware } from "../../../middlewares/auth.middleware";
 import { checkRole } from "../../../middlewares/check-role.middleware";
+import { TaskAssigneeValidator, TaskValidator } from "../validation/task.validation";
 
 export class TaskRoutes implements Routes {
     public path: string = "/task";
@@ -10,15 +11,21 @@ export class TaskRoutes implements Routes {
 
     private taskController = new TaskController();
 
+    private taskAssigneeController = new TaskAssigneeController();
+
     constructor() {
         this.initializeRoutes();
     }
 
     private initializeRoutes(): void {
         this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskById);
-        this.router.get("/", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskByProjectId)
+        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskByProjectId);
         this.router.post("/",AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.createTask);
-        this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.updateTask);
+        this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
         this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER']), this.taskController.deleteTask);
+        
+        this.router.post("/:taskId/assignees",AuthMiddleware.authenticateAccessToken(),ValidationMiddleware.validate(TaskAssigneeValidator.taskAssignee), this.taskAssigneeController.assignUser);
+        this.router.get("/:taskId/assignees",AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskAssigneeController.getAssigneesByTaskId);
+        this.router.delete("/:taskId/assignees/:userId", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']),this.taskAssigneeController.removeAssignee);
     }
 }

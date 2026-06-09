@@ -289,56 +289,32 @@ CREATE INDEX idx_snapshots_sprint_date ON sprint_daily_snapshots (sprint_id, sna
 --     Core entity. Self-referencing FK for subtasks (max 3 levels).
 -- =============================================================
 CREATE TABLE tasks (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL, 
-    project_id INT UNSIGNED,
-    section_id CHAR(36) NULL, -- NULL = backlog (no column)
-    sprint_id CHAR(36) NULL, -- NULL = not in a sprint
-    parent_task_id CHAR(36) NULL, -- NULL = root-level task
-    title VARCHAR(500) NOT NULL,
-    description_md MEDIUMTEXT NULL,
-    task_type ENUM(
-        'story',
-        'bug',
-        'task',
-        'epic',
-        'subtask'
-    ) NOT NULL DEFAULT 'task',
-    priority ENUM(
-        'low',
-        'medium',
-        'high',
-        'urgent'
-    ) NOT NULL DEFAULT 'medium',
-    status ENUM(
-        'todo',
-        'in_progress',
-        'in_review',
-        'done',
-        'cancelled'
-    ) NOT NULL DEFAULT 'todo',
-    story_points TINYINT UNSIGNED NULL, -- agile estimation
-    subtask_level TINYINT UNSIGNED NOT NULL DEFAULT 0, -- 0=root, 1, 2, 3 max
-    start_date DATE NULL, -- Gantt bar start
-    due_date DATE NULL, -- Gantt bar end
-    estimated_hours SMALLINT UNSIGNED NULL,
-    logged_hours SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-    progress_pct DECIMAL(5, 2) NOT NULL DEFAULT 0.00, -- 0.00–100.00
-    is_archived TINYINT(1) NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME DEFAULT NULL,
-    CONSTRAINT pk_tasks PRIMARY KEY (id),
-    CONSTRAINT chk_subtask_level CHECK (subtask_level <= 3),
-    CONSTRAINT chk_progress CHECK (
-        progress_pct BETWEEN 0 AND 100
-    ),
-    CONSTRAINT fk_tasks_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_section FOREIGN KEY (section_id) REFERENCES sections (id) ON DELETE SET NULL,
-    CONSTRAINT fk_tasks_sprint FOREIGN KEY (sprint_id) REFERENCES sprints (id) ON DELETE SET NULL,
-    CONSTRAINT fk_tasks_parent FOREIGN KEY (parent_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_users FOREIGN KEY (user_id) REFERENCES users (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+    id int unsigned PRIMARY KEY,
+    workspace_id int unsigned NOT NULL,
+    project_id int unsigned NOT NULL,
+    section_id int unsigned,
+    parent_task_id int unsigned null,
+    title VARCHAR(255) NOT NULL,
+    description LONGTEXT,
+    task_type ENUM('Finish-Finish', 'Finish-Start', 'Start-Finish', 'Start-Start') NOT NULL default 'Start-Start',
+    task_priority_id int unsigned NOT NULL,
+    estimated_hours DECIMAL(10,2) NOT NULL DEFAULT 0,
+    actual_hours DECIMAL(10,2) default 0,
+    start_date DATETIME,
+    due_date DATETIME NULL,
+    completed_at DATETIME null,
+    created_by INT UNSIGNED,
+    
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL,
+    
+    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),  
+    FOREIGN KEY(project_id) REFERENCES projects(id),  
+    FOREIGN KEY(section_id) REFERENCES sections(id),  
+    FOREIGN KEY(parent_task_id) REFERENCES tasks(id),  
+    FOREIGN KEY(task_priority_id) REFERENCES task_priorities(id)
+);
 
 -- Core lookup indexes
 CREATE INDEX idx_tasks_project ON tasks (project_id);
@@ -377,13 +353,20 @@ CREATE FULLTEXT INDEX idx_tasks_fulltext ON tasks (title, description_md);
 -- 11. TASK_ASSIGNEES  (Many-to-many: tasks ↔ users)
 -- =============================================================
 CREATE TABLE task_assignees (
-    task_id CHAR(36) NOT NULL,
-    user_id CHAR(36) NOT NULL,
-    assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_task_assignees PRIMARY KEY (task_id, user_id),
-    CONSTRAINT fk_ta_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_ta_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+    id int unsigned PRIMARY KEY,
+    task_id int unsigned NOT NULL,
+    user_id int unsigned NOT NULL,
+    assigned_by int unsigned not null,
+    assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL,
+
+    FOREIGN KEY(task_id) REFERENCES tasks(id),  
+    FOREIGN KEY(user_id) REFERENCES users(id),
+    FOREIGN KEY(assigned_by) REFERENCES users(id)
+);
 
 CREATE INDEX idx_ta_user ON task_assignees (user_id);
 -- "tasks assigned to me"
@@ -393,50 +376,68 @@ CREATE INDEX idx_ta_task ON task_assignees (task_id);
 -- 12. TASK_DEPENDENCIES needs improvement
 -- =============================================================
 CREATE TABLE task_dependencies (
-    id CHAR(36) NOT NULL DEFAULT(UUID()),
-    blocking_task_id CHAR(36) NOT NULL,
-    dependent_task_id CHAR(36) NOT NULL,
-    dependency_type ENUM(
-        'blocks',
-        'is_blocked_by',
-        'relates_to',
-        'duplicates'
-    ) NOT NULL DEFAULT 'blocks',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_task_deps PRIMARY KEY (id),
-    CONSTRAINT uq_task_deps UNIQUE (
-        blocking_task_id,
-        dependent_task_id,
-        dependency_type
-    ),
-    CONSTRAINT chk_no_self_dep CHECK (
-        blocking_task_id <> dependent_task_id
-    ),
-    CONSTRAINT fk_dep_blocker FOREIGN KEY (blocking_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_dep_dependent FOREIGN KEY (dependent_task_id) REFERENCES tasks (id) ON DELETE CASCADE
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+    id int unsigned PRIMARY KEY,
+    blocking_task_id int unsigned NOT NULL,
+    dependent_task_id int unsigned NOT NULL,
+
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL,
+
+    FOREIGN KEY(blocking_task_id) REFERENCES tasks(id),
+    FOREIGN KEY(dependent_task_id) REFERENCES tasks(id)
+);
 
 CREATE INDEX idx_deps_blocking ON task_dependencies (blocking_task_id);
 
 CREATE INDEX idx_deps_dependent ON task_dependencies (dependent_task_id);
 
 -- =============================================================
+-- 13. ATTACHMENTS IN TASKS
+-- =============================================================
+CREATE TABLE attachments (
+    id int unsigned PRIMARY KEY,
+    workspace_id int unsigned NOT NULL,
+    task_id int unsigned,
+    file_name VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(255),
+    file_size BIGINT,
+    storage_key VARCHAR(500),
+    uploaded_by int unsigned,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY(task_id) REFERENCES tasks(id),
+    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
+    FOREIGN KEY(uploaded_by) REFERENCES users(id)
+);
+
+
+-- =============================================================
+-- 13. TASK_PRIORITIES
+-- =============================================================
+CREATE TABLE task_priorities (
+    id int unsigned PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL
+);
+
+-- =============================================================
 -- 13. TASK_ATTACHMENTS
 -- =============================================================
-CREATE TABLE task_attachments (
-    id CHAR(36) NOT NULL DEFAULT(UUID()),
-    task_id CHAR(36) NOT NULL,
-    uploaded_by CHAR(36) NOT NULL,
-    file_name VARCHAR(255) NOT NULL,
-    file_url VARCHAR(1000) NOT NULL,
-    file_size_bytes INT UNSIGNED NOT NULL,
-    mime_type VARCHAR(100) NOT NULL,
-    uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_attachments PRIMARY KEY (id),
-    CONSTRAINT chk_file_size CHECK (file_size_bytes <= 26214400), -- 25 MB max
-    CONSTRAINT fk_attach_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_attach_user FOREIGN KEY (uploaded_by) REFERENCES users (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+CREATE TABLE task_comments (
+    id int unsigned PRIMARY KEY,
+    workspace_id int unsigned NOT NULL,
+    task_id int unsigned NOT NULL,
+    user_id int unsigned NOT NULL,
+    comment LONGTEXT NOT NULL,
+
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME,
+
+    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
+    FOREIGN KEY(task_id) REFERENCES tasks(id),  
+    FOREIGN KEY(user_id) REFERENCES users(id)
+);
 
 CREATE INDEX idx_attachments_task ON task_attachments (task_id);
 
@@ -527,17 +528,19 @@ CREATE INDEX idx_mentions_comment ON comment_mentions (comment_id);
 --     old_value_json / new_value_json capture state diff.
 -- =============================================================
 CREATE TABLE activity_logs (
-    id CHAR(36) NOT NULL DEFAULT(UUID()),
-    task_id CHAR(36) NOT NULL,
-    actor_id CHAR(36) NOT NULL,
-    event_type VARCHAR(60) NOT NULL, -- e.g. 'status_changed', 'assignee_added'
-    old_value_json JSON NULL,
-    new_value_json JSON NULL,
-    occurred_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    CONSTRAINT pk_activity_logs PRIMARY KEY (id),
-    CONSTRAINT fk_al_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_al_actor FOREIGN KEY (actor_id) REFERENCES users (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+    id CHAR(36) PRIMARY KEY,
+    workspace_id CHAR(36) NOT NULL,
+    actor_user_id CHAR(36),
+    entity_type VARCHAR(100) NOT NULL,
+    entity_id CHAR(36) NOT NULL,
+    action VARCHAR(100) NOT NULL,
+    old_values JSON,
+    new_values JSON,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
+    FOREIGN KEY(actor_user_id) REFERENCES users(id)
+);
 
 CREATE INDEX idx_al_task ON activity_logs (task_id, occurred_at);
 
@@ -549,20 +552,17 @@ CREATE INDEX idx_al_event ON activity_logs (event_type, occurred_at);
 -- 19. NOTIFICATIONS
 -- =============================================================
 CREATE TABLE notifications (
-    id CHAR(36) NOT NULL DEFAULT(UUID()),
-    user_id CHAR(36) NOT NULL, -- recipient
-    triggered_by CHAR(36) NULL, -- actor user (NULL = system)
-    task_id CHAR(36) NULL,
-    type VARCHAR(80) NOT NULL, -- 'assigned','mentioned','status_changed',...
-    channel ENUM('inapp', 'email', 'slack') NOT NULL DEFAULT 'inapp',
-    message VARCHAR(500) NOT NULL,
-    is_read TINYINT(1) NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_notifications PRIMARY KEY (id),
-    CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT fk_notif_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE SET NULL,
-    CONSTRAINT fk_notif_trigger FOREIGN KEY (triggered_by) REFERENCES users (id) ON DELETE SET NULL
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+    id CHAR(36) PRIMARY KEY,
+    workspace_id CHAR(36) NOT NULL,
+    recipient_user_id CHAR(36) NOT NULL,
+    type VARCHAR(100) NOT NULL,
+    payload_json JSON,
+    read_at DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY(workspace_id) REFERENCES workspaces(id),
+    FOREIGN KEY(recipient_user_id) REFERENCES users(id)
+);
 
 CREATE INDEX idx_notif_user_unread ON notifications (user_id, is_read, created_at);
 
