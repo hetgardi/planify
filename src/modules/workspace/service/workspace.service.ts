@@ -2,18 +2,11 @@
 // It decides WHAT to do. The repository decides HOW to query.
 
 import {
-<<<<<<< HEAD
-=======
   BadRequestException,
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   ConflictException,
   NotFoundException,
 } from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
-<<<<<<< HEAD
-import { CreateWorkspaceData, Workspace } from "../dto/workspace.dto";
-import slugify from "slug";
-=======
 import {
   CreateWorkspaceData,
   User,
@@ -22,7 +15,6 @@ import {
 } from "../dto/workspace.dto";
 import slugify from "slug";
 import { SocketManager } from "../../../common/socket/socket.manager";
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
 
 export default class WorkspaceService {
   private workspaceRepo: WorkspaceRepository;
@@ -86,8 +78,6 @@ export default class WorkspaceService {
     }
   }
 
-<<<<<<< HEAD
-=======
   //----------------------------------------
   // get workspace by user id
   //----------------------------------------
@@ -103,7 +93,6 @@ export default class WorkspaceService {
     }
   }
 
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   // ------------------------------------------------------------------
   // get workspace by id
   // ------------------------------------------------------------------
@@ -166,8 +155,6 @@ export default class WorkspaceService {
     } catch (error) {
       throw error;
     }
-<<<<<<< HEAD
-=======
   }
 
   //---------------------------------------
@@ -411,6 +398,5 @@ export default class WorkspaceService {
     } catch (error) {
       throw error;
     }
->>>>>>> 62c2c64301b7830251f21fc65bee06e4c5de1433
   }
 }
