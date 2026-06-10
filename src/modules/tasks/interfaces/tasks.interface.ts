@@ -1,12 +1,25 @@
 export interface Project {
     id: number;
     workspace_id: number;
+    user_id: number;
     name: string;
     description: string | null;
-    visibility: string;
+    template_type_id: number;
+    visibility_type_id: number;
+    status_id: number;
     start_date: Date | null;
     end_date: Date | null;
-    created_by: number;
+    created_at: Date;
+    updated_at: Date;
+    deleted_at: Date | null;
+}
+
+export interface Section {
+    id: number;
+    project_id: number;
+    name: string;
+    display_order: number;
+    color: string | null;
     created_at: Date;
     updated_at: Date;
     deleted_at: Date | null;
@@ -16,18 +29,24 @@ export interface Task {
     id: number;
     workspace_id: number;
     project_id: number;
+    user_id: number;
     section_id: number | null;
+    sprint_id: number | null;
     parent_task_id: number | null;
     title: string;
-    description: string | null;
-    task_type:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
-    task_priority_id: number;
-    estimated_hours: number;
-    actual_hours: number;
+    description_md: string | null;
+    task_type_id: number;
+    priority_id: number;
+    status_id: number;
+    story_points: number| null;
+    subtask_level: number;
     start_date: Date | null;
     due_date: Date | null;
     completed_at: Date | null;
-    created_by: number | null;
+    estimated_hours: number | null;
+    logged_hours: number;
+    progress_pct: number;
+    is_archived: number;
     created_at: Date;
     updated_at: Date;
     deleted_at: Date | null;
@@ -35,29 +54,34 @@ export interface Task {
 
 export interface CreateTaskData {
     title: string;
-    description?: string;
-    section_id?: number;
+    description_md?: string;
+    sprint_id?: number;
     parent_task_id?: number;
-    task_type?:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
-    task_priority_id: number;
-    estimated_hours?: number;
-    actual_hours?: number;
+    task_type_id?: number;
+    priority_id?: number;
+    status_id?: number;
+    story_points?: number;
     start_date?: Date;
     due_date?: Date;
+    estimated_hours?: number;
 }
 
 export interface UpdateTaskData {
     title?: string;
-    description?: string | null;
-    section_id?: number | null;
+    description_md?: string | null;
+    sprint_id?: number | null;
     parent_task_id?: number | null;
-    task_type?:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
-    task_priority_id?: number;
-    estimated_hours?: number;
-    actual_hours?: number;
+    task_type_id?: number;
+    priority_id?: number;
+    status_id?: number;
+    story_points?: number | null;
     start_date?: Date | null;
     due_date?: Date | null;
     completed_at?: Date | null;
+    estimated_hours?: number | null;
+    logged_hours?: number;
+    progress_pct?: number;
+    is_archived?: boolean;
 }
 
 // export interface TaskAssignees {
@@ -100,31 +124,32 @@ export interface TaskDependency {
 //Task priorities
 export interface TaskPriority {
     id: number;
-    name:"Low" | "Medium" | "High" | "Urgent";
+    name:"LOW" | "MEDIUM" | "HIGH" | "URGENT";
+    display_order: 1 | 2 | 3 | 4;
 }
 
-export interface TaskAttachments {
-    id: string;
-    task_id: string;
-    uploaded_by: string;
-    file_name: string;
-    file_url: string;
-    file_size_bytes: number;
-    mime_type: string;
-    uploaded_at: Date;
-}
+// export interface TaskAttachments {
+//     id: string;
+//     task_id: string;
+//     uploaded_by: string;
+//     file_name: string;
+//     file_url: string;
+//     file_size_bytes: number;
+//     mime_type: string;
+//     uploaded_at: Date;
+// }
 
-export interface Comments {
-    id: string;
-    task_id: string;
-    user_id: string;
-    body_markdown: string;
-    created_by: Date;
-    updated_by: Date;
-}
+// export interface Comments {
+//     id: string;
+//     task_id: string;
+//     user_id: string;
+//     body_markdown: string;
+//     created_by: Date;
+//     updated_by: Date;
+// }
 
-export interface CommentMentions {
-    id: string;
-    comment_id: string;
-    mentioned_user_id: string;
-}
+// export interface CommentMentions {
+//     id: string;
+//     comment_id: string;
+//     mentioned_user_id: string;
+// }

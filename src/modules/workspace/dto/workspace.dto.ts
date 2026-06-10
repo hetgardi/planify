@@ -34,6 +34,7 @@ export interface Workspace {
 //req.user
 export interface User {
   id: number;
+  email: string;
   role: string;
 }
 
