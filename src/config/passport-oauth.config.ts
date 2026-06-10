@@ -1,6 +1,13 @@
 import passport from "passport";
-import { Profile, VerifyCallback } from "passport-google-oauth20";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+// import {
+//   AuthProvider,
+//   IAuthGoogleRegisterUser,
+//   IUser
+// } from "../modules/auth/interfaces/auth.interface";
+import { Profile } from "passport-google-oauth20";
+import { NextFunction } from "express";
+import { OtpRepository } from "../modules/auth/repository/otp.repository";
 
 export const configureGooglePassport = (): void => {
   passport.use(
@@ -14,42 +21,36 @@ export const configureGooglePassport = (): void => {
         accessToken: string,
         refreshToken: string,
         profile: Profile,
-        done: VerifyCallback,
+        done: NextFunction,
       ) => {
         try {
-          /* const authRepository = new AuthRepository();
+          console.log("Google Profile:", profile);
           const email = profile.emails?.[0]?.value;
 
           if (!email) {
             return done(new Error("Email not provided by Google"));
-          } */
+          }
 
           // Find existing user
-          /* const existingUser: IPrismaUser | null = await authRepository.findByEmail(email); */
+          /* const authRepository = new AuthRepository(); */
+          /* const user: IUser | null = await authRepository.findByEmail(email); */
 
-          // Case 1 : If User Not Exists Then Register It
-          /* if (!existingUser) {
+          /* 
+          if (!user) {
             const user: IAuthGoogleRegisterUser = {
               first_name: profile.name?.givenName ?? "",
               last_name: profile.name?.familyName ?? "",
               avatar_url: profile.photos?.[0]?.value ?? null,
               email: profile.emails?.[0]?.value ?? "",
               authProvider: AuthProvider.GOOGLE,
-              authProviderId: profile.id,
+              authProviderId: profile.id
             };
 
-            const newUser: IPrismaUser | null = await authRepository.registerByGoogle(user);
+            console.log("REGISTERED");
+          }
+          */
 
-            if (newUser == null) {
-              return done(null);
-            }
-
-            return done(null, newUser);
-          } */
-
-          // Case 2 : If User Exists Then Login It
-          /*           console.log("existing User", existingUser);  */
-          return done(null, profile);
+          return done(null);
         } catch (error) {
           return done(error as Error);
         }

@@ -22,6 +22,8 @@ import {
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
+import cookieParser from 'cookie-parser';
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 export function createApp(): Application {
   const app = express();
@@ -29,6 +31,8 @@ export function createApp(): Application {
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
+
+  app.use(cookieParser());
 
   // --- Default View Engine As ejs ---
   app.set("view engine", "ejs");
