@@ -31,13 +31,17 @@ SET
 --     Seed: EMAIL, GOOGLE, MICROSOFT
 -- -------------------------------------------------------------
 CREATE TABLE auth_providers (
-    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50)      NOT NULL,
+    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
     CONSTRAINT pk_auth_providers PRIMARY KEY (id),
     CONSTRAINT uq_auth_providers_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO auth_providers (name) VALUES ('EMAIL'), ('GOOGLE'), ('MICROSOFT');
+INSERT INTO
+    auth_providers (name)
+VALUES ('EMAIL'),
+    ('GOOGLE'),
+    ('MICROSOFT');
 
 -- -------------------------------------------------------------
 -- L2. USER_ROLES  (global platform roles only)
@@ -45,8 +49,8 @@ INSERT INTO auth_providers (name) VALUES ('EMAIL'), ('GOOGLE'), ('MICROSOFT');
 --     Seed: SUPERADMIN, USER
 -- -------------------------------------------------------------
 CREATE TABLE user_roles (
-    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50)      NOT NULL,
+    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
     CONSTRAINT pk_user_roles PRIMARY KEY (id),
     CONSTRAINT uq_user_roles_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -59,8 +63,8 @@ INSERT INTO user_roles (name) VALUES ('SUPERADMIN'), ('USER');
 --     Seed: GLOBAL, WORKSPACE, PROJECT
 -- -------------------------------------------------------------
 CREATE TABLE permission_scopes (
-    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50)      NOT NULL,
+    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
     CONSTRAINT pk_permission_scopes PRIMARY KEY (id),
     CONSTRAINT uq_permission_scopes_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -285,6 +289,13 @@ CREATE INDEX idx_users_email    ON users (email);
 CREATE INDEX idx_users_active   ON users (is_active);
 CREATE INDEX idx_users_provider ON users (auth_provider_id, auth_provider_uid);
 
+CREATE INDEX idx_users_active ON users (is_active);
+
+CREATE INDEX idx_users_provider ON users (
+    auth_provider_id,
+    auth_provider_uid
+);
+
 -- -------------------------------------------------------------
 -- 2. FORGET_PASSWORD
 --    Stores OTP for email-based password reset flow.
@@ -418,29 +429,31 @@ CREATE INDEX idx_wm_role      ON workspace_members (role_id);
 --    deleted_at added for soft-delete (cancel accidental invites)
 -- -------------------------------------------------------------
 CREATE TABLE workspace_invitations (
-    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    workspace_id INT UNSIGNED     NOT NULL,
-    invited_by   INT UNSIGNED     NOT NULL,
-    email        VARCHAR(255)     NOT NULL,
-    role_id      INT UNSIGNED     NOT NULL,
-    token        VARCHAR(255)     NOT NULL,
-    expires_at   DATETIME         NOT NULL,
-    status_id    TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → invitation_statuses (1=PENDING)
-    created_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at   DATETIME         NULL,               -- soft-delete: cancel accidental invites
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    workspace_id INT UNSIGNED NOT NULL,
+    invited_by INT UNSIGNED NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    role_id INT UNSIGNED NOT NULL,
+    token VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    status_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → invitation_statuses (1=PENDING)
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL, -- soft-delete: cancel accidental invites
     CONSTRAINT pk_workspace_invitations PRIMARY KEY (id),
-    CONSTRAINT uq_invite_token   UNIQUE (token),
+    CONSTRAINT uq_invite_token UNIQUE (token),
     CONSTRAINT uq_invite_pending UNIQUE (workspace_id, email),
-    CONSTRAINT fk_wi_workspace   FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
-    CONSTRAINT fk_wi_invited_by  FOREIGN KEY (invited_by)   REFERENCES users (id),
-    CONSTRAINT fk_wi_role        FOREIGN KEY (role_id)      REFERENCES roles (id),
-    CONSTRAINT fk_wi_status      FOREIGN KEY (status_id)    REFERENCES invitation_statuses (id)
+    CONSTRAINT fk_wi_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
+    CONSTRAINT fk_wi_invited_by FOREIGN KEY (invited_by) REFERENCES users (id),
+    CONSTRAINT fk_wi_role FOREIGN KEY (role_id) REFERENCES roles (id),
+    CONSTRAINT fk_wi_status FOREIGN KEY (status_id) REFERENCES invitation_statuses (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_wi_email     ON workspace_invitations (email);
+CREATE INDEX idx_wi_email ON workspace_invitations (email);
+
 CREATE INDEX idx_wi_workspace ON workspace_invitations (workspace_id);
-CREATE INDEX idx_wi_status    ON workspace_invitations (status_id, expires_at);
+
+CREATE INDEX idx_wi_status ON workspace_invitations (status_id, expires_at);
 
 -- =============================================================
 --  SECTION 4 — PROJECTS
@@ -480,27 +493,38 @@ CREATE INDEX idx_projects_status     ON projects (workspace_id, status_id);
 CREATE INDEX idx_projects_visibility ON projects (workspace_id, visibility_type_id);
 CREATE INDEX idx_projects_dates      ON projects (start_date, end_date);
 
+CREATE INDEX idx_projects_status ON projects (workspace_id, status_id);
+
+CREATE INDEX idx_projects_visibility ON projects (
+    workspace_id,
+    visibility_type_id
+);
+
+CREATE INDEX idx_projects_dates ON projects (start_date, end_date);
+
 -- -------------------------------------------------------------
 -- 10. PROJECT_MEMBERS
 -- -------------------------------------------------------------
 CREATE TABLE project_members (
-    id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     project_id INT UNSIGNED NOT NULL,
-    user_id    INT UNSIGNED NOT NULL,
-    role_id    INT UNSIGNED NOT NULL,
-    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME     NULL,
+    user_id INT UNSIGNED NOT NULL,
+    role_id INT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
     CONSTRAINT pk_project_members PRIMARY KEY (id),
     CONSTRAINT uq_project_member UNIQUE (project_id, user_id),
     CONSTRAINT fk_pm_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
-    CONSTRAINT fk_pm_user    FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE,
-    CONSTRAINT fk_pm_role    FOREIGN KEY (role_id)    REFERENCES roles (id)
+    CONSTRAINT fk_pm_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pm_role FOREIGN KEY (role_id) REFERENCES roles (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_pm_project ON project_members (project_id);
-CREATE INDEX idx_pm_user    ON project_members (user_id);
-CREATE INDEX idx_pm_role    ON project_members (role_id);
+
+CREATE INDEX idx_pm_user ON project_members (user_id);
+
+CREATE INDEX idx_pm_role ON project_members (role_id);
 
 -- -------------------------------------------------------------
 -- 11. PROJECT_INVITATIONS
@@ -508,27 +532,29 @@ CREATE INDEX idx_pm_role    ON project_members (role_id);
 --     deleted_at added for soft-delete (cancel accidental invites)
 -- -------------------------------------------------------------
 CREATE TABLE project_invitations (
-    id         INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    project_id INT UNSIGNED     NOT NULL,
-    invited_by INT UNSIGNED     NOT NULL,
-    user_id    INT UNSIGNED     NOT NULL,
-    role_id    INT UNSIGNED     NOT NULL,
-    status_id  TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → invitation_statuses (1=PENDING)
-    created_at DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME         NULL,               -- soft-delete: cancel accidental invites
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id INT UNSIGNED NOT NULL,
+    invited_by INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    role_id INT UNSIGNED NOT NULL,
+    status_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → invitation_statuses (1=PENDING)
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL, -- soft-delete: cancel accidental invites
     CONSTRAINT pk_project_invitations PRIMARY KEY (id),
     CONSTRAINT uq_project_invitation UNIQUE (project_id, user_id),
-    CONSTRAINT fk_pi_project    FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pi_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
     CONSTRAINT fk_pi_invited_by FOREIGN KEY (invited_by) REFERENCES users (id),
-    CONSTRAINT fk_pi_user       FOREIGN KEY (user_id)    REFERENCES users (id)    ON DELETE CASCADE,
-    CONSTRAINT fk_pi_role       FOREIGN KEY (role_id)    REFERENCES roles (id),
-    CONSTRAINT fk_pi_status     FOREIGN KEY (status_id)  REFERENCES invitation_statuses (id)
+    CONSTRAINT fk_pi_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pi_role FOREIGN KEY (role_id) REFERENCES roles (id),
+    CONSTRAINT fk_pi_status FOREIGN KEY (status_id) REFERENCES invitation_statuses (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_pi_project ON project_invitations (project_id);
-CREATE INDEX idx_pi_user    ON project_invitations (user_id);
-CREATE INDEX idx_pi_status  ON project_invitations (project_id, status_id);
+
+CREATE INDEX idx_pi_user ON project_invitations (user_id);
+
+CREATE INDEX idx_pi_status ON project_invitations (project_id, status_id);
 
 -- =============================================================
 --  SECTION 5 — SECTIONS & TAGS
@@ -544,14 +570,14 @@ CREATE INDEX idx_pi_status  ON project_invitations (project_id, status_id);
 -- 12. SECTIONS (Kanban columns — fully dynamic, PM-defined)
 -- -------------------------------------------------------------
 CREATE TABLE sections (
-    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    project_id    INT UNSIGNED NOT NULL,
-    name          VARCHAR(100) NOT NULL,
-    display_order SMALLINT     NOT NULL DEFAULT 1,
-    color         VARCHAR(7)   NULL,
-    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at    DATETIME     NULL,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id INT UNSIGNED NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    display_order SMALLINT NOT NULL DEFAULT 1,
+    color VARCHAR(7) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
     CONSTRAINT pk_sections PRIMARY KEY (id),
     CONSTRAINT uq_section_name UNIQUE (project_id, name),
     CONSTRAINT fk_sections_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE
@@ -563,11 +589,11 @@ CREATE INDEX idx_sections_project ON sections (project_id, display_order);
 -- 13. TAGS
 -- -------------------------------------------------------------
 CREATE TABLE tags (
-    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     workspace_id INT UNSIGNED NOT NULL,
-    name         VARCHAR(50)  NOT NULL,
-    color        VARCHAR(7)   NULL,
-    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    name VARCHAR(50) NOT NULL,
+    color VARCHAR(7) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_tags PRIMARY KEY (id),
     CONSTRAINT uq_tag_name UNIQUE (workspace_id, name),
     CONSTRAINT fk_tags_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE
@@ -580,10 +606,10 @@ CREATE INDEX idx_tags_workspace ON tags (workspace_id);
 -- -------------------------------------------------------------
 CREATE TABLE task_tags (
     task_id INT UNSIGNED NOT NULL,
-    tag_id  INT UNSIGNED NOT NULL,
+    tag_id INT UNSIGNED NOT NULL,
     CONSTRAINT pk_task_tags PRIMARY KEY (task_id, tag_id),
     CONSTRAINT fk_tt_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_tt_tag  FOREIGN KEY (tag_id)  REFERENCES tags (id)  ON DELETE CASCADE
+    CONSTRAINT fk_tt_tag FOREIGN KEY (tag_id) REFERENCES tags (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_tt_tag ON task_tags (tag_id);
@@ -598,39 +624,43 @@ CREATE INDEX idx_tt_tag ON task_tags (tag_id);
 --     status_id → sprint_statuses lookup table
 -- -------------------------------------------------------------
 CREATE TABLE sprints (
-    id               INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    project_id       INT UNSIGNED     NOT NULL,
-    name             VARCHAR(150)     NOT NULL,
-    goal             TEXT             NULL,
-    status_id        TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → sprint_statuses (1=PLANNED)
-    start_date       DATE             NOT NULL,
-    end_date         DATE             NOT NULL,
-    planned_points   SMALLINT         NOT NULL DEFAULT 0,
-    completed_points SMALLINT         NOT NULL DEFAULT 0,
-    created_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at       DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    project_id INT UNSIGNED NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    goal TEXT NULL,
+    status_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → sprint_statuses (1=PLANNED)
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    planned_points SMALLINT NOT NULL DEFAULT 0,
+    completed_points SMALLINT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT pk_sprints PRIMARY KEY (id),
     CONSTRAINT fk_sprints_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
-    CONSTRAINT fk_sprints_status  FOREIGN KEY (status_id)  REFERENCES sprint_statuses (id)
+    CONSTRAINT fk_sprints_status FOREIGN KEY (status_id) REFERENCES sprint_statuses (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_sprints_project ON sprints (project_id);
 CREATE INDEX idx_sprints_status  ON sprints (project_id, status_id);
 CREATE INDEX idx_sprints_dates   ON sprints (start_date, end_date);
 
+CREATE INDEX idx_sprints_status ON sprints (project_id, status_id);
+
+CREATE INDEX idx_sprints_dates ON sprints (start_date, end_date);
+
 -- -------------------------------------------------------------
 -- 16. SPRINT_DAILY_SNAPSHOTS
 -- -------------------------------------------------------------
 CREATE TABLE sprint_daily_snapshots (
-    id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    sprint_id        INT UNSIGNED NOT NULL,
-    snapshot_date    DATE         NOT NULL,
-    total_points     SMALLINT     NOT NULL DEFAULT 0,
-    completed_points SMALLINT     NOT NULL DEFAULT 0,
-    remaining_points SMALLINT     NOT NULL DEFAULT 0,
-    added_points     SMALLINT     NOT NULL DEFAULT 0,
-    total_tasks      SMALLINT     NOT NULL DEFAULT 0,
-    completed_tasks  SMALLINT     NOT NULL DEFAULT 0,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    sprint_id INT UNSIGNED NOT NULL,
+    snapshot_date DATE NOT NULL,
+    total_points SMALLINT NOT NULL DEFAULT 0,
+    completed_points SMALLINT NOT NULL DEFAULT 0,
+    remaining_points SMALLINT NOT NULL DEFAULT 0,
+    added_points SMALLINT NOT NULL DEFAULT 0,
+    total_tasks SMALLINT NOT NULL DEFAULT 0,
+    completed_tasks SMALLINT NOT NULL DEFAULT 0,
     CONSTRAINT pk_sprint_snapshots PRIMARY KEY (id),
     CONSTRAINT uq_sprint_snapshot UNIQUE (sprint_id, snapshot_date),
     CONSTRAINT fk_snapshot_sprint FOREIGN KEY (sprint_id) REFERENCES sprints (id) ON DELETE CASCADE
@@ -651,56 +681,82 @@ CREATE INDEX idx_snapshots_sprint_date ON sprint_daily_snapshots (sprint_id, sna
 --     workspace_id is present directly (avoid joins for tenancy checks)
 -- -------------------------------------------------------------
 CREATE TABLE tasks (
-    id             INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    workspace_id   INT UNSIGNED     NOT NULL, -- denormalized for fast tenancy checks (no join needed)
-    project_id     INT UNSIGNED     NOT NULL,
-    user_id        INT UNSIGNED     NOT NULL, -- creator
-    section_id     INT UNSIGNED     NULL,     -- NULL = backlog
-    sprint_id      INT UNSIGNED     NULL,     -- NULL = not in sprint
-    parent_task_id INT UNSIGNED     NULL,     -- NULL = root task
-    title          VARCHAR(500)     NOT NULL,
-    description_md MEDIUMTEXT       NULL,
-    task_type_id   TINYINT UNSIGNED NOT NULL DEFAULT 3, -- FK → task_types (3=TASK)
-    priority_id    TINYINT UNSIGNED NOT NULL DEFAULT 2, -- FK → task_priorities (2=MEDIUM)
-    status_id      TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → task_statuses (1=TODO)
-    story_points   TINYINT UNSIGNED NULL,
-    subtask_level  TINYINT UNSIGNED NOT NULL DEFAULT 0,
-    start_date     DATE             NULL,
-    due_date       DATE             NULL,
-    completed_at   DATETIME         NULL,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    workspace_id INT UNSIGNED NOT NULL, -- denormalized for fast tenancy checks (no join needed)
+    project_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL, -- creator
+    section_id INT UNSIGNED NULL, -- NULL = backlog
+    sprint_id INT UNSIGNED NULL, -- NULL = not in sprint
+    parent_task_id INT UNSIGNED NULL, -- NULL = root task
+    title VARCHAR(500) NOT NULL,
+    description_md MEDIUMTEXT NULL,
+    task_type_id TINYINT UNSIGNED NOT NULL DEFAULT 3, -- FK → task_types (3=TASK)
+    priority_id TINYINT UNSIGNED NOT NULL DEFAULT 2, -- FK → task_priorities (2=MEDIUM)
+    status_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → task_statuses (1=TODO)
+    story_points TINYINT UNSIGNED NULL,
+    subtask_level TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    start_date DATE NULL,
+    due_date DATE NULL,
+    completed_at DATETIME NULL,
     estimated_hours SMALLINT UNSIGNED NULL,
-    logged_hours   SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-    progress_pct   DECIMAL(5, 2)    NOT NULL DEFAULT 0.00,
-    is_archived    TINYINT(1)       NOT NULL DEFAULT 0,
-    created_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at     DATETIME         NULL,
+    logged_hours SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    progress_pct DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+    is_archived TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
     CONSTRAINT pk_tasks PRIMARY KEY (id),
     CONSTRAINT chk_subtask_level CHECK (subtask_level <= 3),
-    CONSTRAINT chk_progress      CHECK (progress_pct BETWEEN 0 AND 100),
-    CONSTRAINT fk_tasks_workspace  FOREIGN KEY (workspace_id)   REFERENCES workspaces (id)     ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_project    FOREIGN KEY (project_id)     REFERENCES projects (id)       ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_user       FOREIGN KEY (user_id)        REFERENCES users (id),
-    CONSTRAINT fk_tasks_section    FOREIGN KEY (section_id)     REFERENCES sections (id)       ON DELETE SET NULL,
-    CONSTRAINT fk_tasks_sprint     FOREIGN KEY (sprint_id)      REFERENCES sprints (id)        ON DELETE SET NULL,
-    CONSTRAINT fk_tasks_parent     FOREIGN KEY (parent_task_id) REFERENCES tasks (id)          ON DELETE CASCADE,
-    CONSTRAINT fk_tasks_type       FOREIGN KEY (task_type_id)   REFERENCES task_types (id),
-    CONSTRAINT fk_tasks_priority   FOREIGN KEY (priority_id)    REFERENCES task_priorities (id),
-    CONSTRAINT fk_tasks_status     FOREIGN KEY (status_id)      REFERENCES task_statuses (id)
+    CONSTRAINT chk_progress CHECK (
+        progress_pct BETWEEN 0 AND 100
+    ),
+    CONSTRAINT fk_tasks_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tasks_project FOREIGN KEY (project_id) REFERENCES projects (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tasks_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_tasks_section FOREIGN KEY (section_id) REFERENCES sections (id) ON DELETE SET NULL,
+    CONSTRAINT fk_tasks_sprint FOREIGN KEY (sprint_id) REFERENCES sprints (id) ON DELETE SET NULL,
+    CONSTRAINT fk_tasks_parent FOREIGN KEY (parent_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_tasks_type FOREIGN KEY (task_type_id) REFERENCES task_types (id),
+    CONSTRAINT fk_tasks_priority FOREIGN KEY (priority_id) REFERENCES task_priorities (id),
+    CONSTRAINT fk_tasks_status FOREIGN KEY (status_id) REFERENCES task_statuses (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_tasks_project   ON tasks (project_id);
+CREATE INDEX idx_tasks_project ON tasks (project_id);
+
 CREATE INDEX idx_tasks_workspace ON tasks (workspace_id);
-CREATE INDEX idx_tasks_section   ON tasks (section_id);
-CREATE INDEX idx_tasks_sprint    ON tasks (sprint_id);
-CREATE INDEX idx_tasks_parent    ON tasks (parent_task_id);
-CREATE INDEX idx_tasks_status    ON tasks (project_id, status_id);
-CREATE INDEX idx_tasks_priority  ON tasks (project_id, priority_id);
-CREATE INDEX idx_tasks_archived  ON tasks (project_id, is_archived);
-CREATE INDEX idx_tasks_gantt     ON tasks (project_id, start_date, due_date);
-CREATE INDEX idx_tasks_burndown  ON tasks (sprint_id, status_id, story_points);
-CREATE INDEX idx_tasks_hours     ON tasks (project_id, estimated_hours, logged_hours);
-CREATE INDEX idx_tasks_updated   ON tasks (project_id, updated_at);
+
+CREATE INDEX idx_tasks_section ON tasks (section_id);
+
+CREATE INDEX idx_tasks_sprint ON tasks (sprint_id);
+
+CREATE INDEX idx_tasks_parent ON tasks (parent_task_id);
+
+CREATE INDEX idx_tasks_status ON tasks (project_id, status_id);
+
+CREATE INDEX idx_tasks_priority ON tasks (project_id, priority_id);
+
+CREATE INDEX idx_tasks_archived ON tasks (project_id, is_archived);
+
+CREATE INDEX idx_tasks_gantt ON tasks (
+    project_id,
+    start_date,
+    due_date
+);
+
+CREATE INDEX idx_tasks_burndown ON tasks (
+    sprint_id,
+    status_id,
+    story_points
+);
+
+CREATE INDEX idx_tasks_hours ON tasks (
+    project_id,
+    estimated_hours,
+    logged_hours
+);
+
+CREATE INDEX idx_tasks_updated ON tasks (project_id, updated_at);
+
 CREATE FULLTEXT INDEX idx_tasks_fulltext ON tasks (title, description_md);
 
 -- -------------------------------------------------------------
@@ -708,19 +764,20 @@ CREATE FULLTEXT INDEX idx_tasks_fulltext ON tasks (title, description_md);
 --     assigned_by = who assigned this task to the user
 -- -------------------------------------------------------------
 CREATE TABLE task_assignees (
-    task_id     INT UNSIGNED NOT NULL,
-    user_id     INT UNSIGNED NOT NULL,
+    task_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
     assigned_by INT UNSIGNED NOT NULL, -- who did the assigning
-    assigned_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at  DATETIME     NULL,
+    assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
     CONSTRAINT pk_task_assignees PRIMARY KEY (task_id, user_id),
-    CONSTRAINT fk_ta_task     FOREIGN KEY (task_id)     REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_ta_user     FOREIGN KEY (user_id)     REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_ta_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_ta_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT fk_ta_assigner FOREIGN KEY (assigned_by) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_ta_user ON task_assignees (user_id);
+
 CREATE INDEX idx_ta_task ON task_assignees (task_id);
 
 -- -------------------------------------------------------------
@@ -730,38 +787,46 @@ CREATE INDEX idx_ta_task ON task_assignees (task_id);
 --     (CLONES, FIXES, etc.) without any ALTER TABLE.
 -- -------------------------------------------------------------
 CREATE TABLE task_dependencies (
-    id                 INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    blocking_task_id   INT UNSIGNED     NOT NULL,
-    dependent_task_id  INT UNSIGNED     NOT NULL,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    blocking_task_id INT UNSIGNED NOT NULL,
+    dependent_task_id INT UNSIGNED NOT NULL,
     dependency_type_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → dependency_types (1=BLOCKS)
-    created_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_task_deps   PRIMARY KEY (id),
-    CONSTRAINT uq_task_deps   UNIQUE (blocking_task_id, dependent_task_id, dependency_type_id),
-    CONSTRAINT chk_no_self_dep CHECK (blocking_task_id <> dependent_task_id),
-    CONSTRAINT fk_dep_blocker   FOREIGN KEY (blocking_task_id)   REFERENCES tasks (id)            ON DELETE CASCADE,
-    CONSTRAINT fk_dep_dependent FOREIGN KEY (dependent_task_id)  REFERENCES tasks (id)            ON DELETE CASCADE,
-    CONSTRAINT fk_dep_type      FOREIGN KEY (dependency_type_id) REFERENCES dependency_types (id)
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_task_deps PRIMARY KEY (id),
+    CONSTRAINT uq_task_deps UNIQUE (
+        blocking_task_id,
+        dependent_task_id,
+        dependency_type_id
+    ),
+    CONSTRAINT chk_no_self_dep CHECK (
+        blocking_task_id <> dependent_task_id
+    ),
+    CONSTRAINT fk_dep_blocker FOREIGN KEY (blocking_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_dep_dependent FOREIGN KEY (dependent_task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_dep_type FOREIGN KEY (dependency_type_id) REFERENCES dependency_types (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_deps_blocking   ON task_dependencies (blocking_task_id);
 CREATE INDEX idx_deps_dependent  ON task_dependencies (dependent_task_id);
 
+CREATE INDEX idx_deps_dependent ON task_dependencies (dependent_task_id);
+
 -- -------------------------------------------------------------
 -- 20. TASK_ATTACHMENTS
 -- -------------------------------------------------------------
 CREATE TABLE task_attachments (
-    id              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
-    task_id         INT UNSIGNED  NOT NULL,
-    uploaded_by     INT UNSIGNED  NOT NULL,
-    file_name       VARCHAR(255)  NOT NULL,
-    file_url        VARCHAR(1000) NOT NULL,
-    file_size_bytes INT UNSIGNED  NOT NULL,
-    mime_type       VARCHAR(100)  NOT NULL,
-    uploaded_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_attachments   PRIMARY KEY (id),
-    CONSTRAINT chk_file_size    CHECK (file_size_bytes <= 26214400),
-    CONSTRAINT fk_attach_task   FOREIGN KEY (task_id)     REFERENCES tasks (id) ON DELETE CASCADE,
-    CONSTRAINT fk_attach_user   FOREIGN KEY (uploaded_by) REFERENCES users (id)
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    task_id INT UNSIGNED NOT NULL,
+    uploaded_by INT UNSIGNED NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_url VARCHAR(1000) NOT NULL,
+    file_size_bytes INT UNSIGNED NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_attachments PRIMARY KEY (id),
+    CONSTRAINT chk_file_size CHECK (file_size_bytes <= 26214400),
+    CONSTRAINT fk_attach_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_attach_user FOREIGN KEY (uploaded_by) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_attachments_task ON task_attachments (task_id);
@@ -775,13 +840,13 @@ CREATE INDEX idx_attachments_task ON task_attachments (task_id);
 -- 21. COMMENTS
 -- -------------------------------------------------------------
 CREATE TABLE comments (
-    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    task_id       INT UNSIGNED NOT NULL,
-    user_id       INT UNSIGNED NOT NULL,
-    body_markdown MEDIUMTEXT   NOT NULL,
-    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT pk_comments      PRIMARY KEY (id),
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    task_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    body_markdown MEDIUMTEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT pk_comments PRIMARY KEY (id),
     CONSTRAINT fk_comments_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
     CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -794,18 +859,19 @@ CREATE FULLTEXT INDEX idx_comments_fulltext ON comments (body_markdown);
 -- 22. COMMENT_MENTIONS
 -- -------------------------------------------------------------
 CREATE TABLE comment_mentions (
-    id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    comment_id        INT UNSIGNED NOT NULL,
-    task_id           INT UNSIGNED NOT NULL,
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    comment_id INT UNSIGNED NOT NULL,
+    task_id INT UNSIGNED NOT NULL,
     mentioned_user_id INT UNSIGNED NOT NULL,
-    CONSTRAINT pk_mentions        PRIMARY KEY (id),
-    CONSTRAINT uq_mentions        UNIQUE (comment_id, mentioned_user_id),
-    CONSTRAINT fk_mention_comment FOREIGN KEY (comment_id)        REFERENCES comments (id) ON DELETE CASCADE,
-    CONSTRAINT fk_mention_user    FOREIGN KEY (mentioned_user_id) REFERENCES users (id)    ON DELETE CASCADE,
-    CONSTRAINT fk_mention_task    FOREIGN KEY (task_id)           REFERENCES tasks (id)    ON DELETE CASCADE
+    CONSTRAINT pk_mentions PRIMARY KEY (id),
+    CONSTRAINT uq_mentions UNIQUE (comment_id, mentioned_user_id),
+    CONSTRAINT fk_mention_comment FOREIGN KEY (comment_id) REFERENCES comments (id) ON DELETE CASCADE,
+    CONSTRAINT fk_mention_user FOREIGN KEY (mentioned_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_mention_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_mentions_user ON comment_mentions (mentioned_user_id);
+
 CREATE INDEX idx_mentions_task ON comment_mentions (task_id);
 
 -- =============================================================
@@ -817,13 +883,13 @@ CREATE INDEX idx_mentions_task ON comment_mentions (task_id);
 -- 23. ACTIVITY_LOGS
 -- -------------------------------------------------------------
 CREATE TABLE activity_logs (
-    id             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
-    task_id        INT UNSIGNED  NOT NULL,
-    actor_id       INT UNSIGNED  NOT NULL,
-    event_type     VARCHAR(60)   NOT NULL,
-    old_value_json JSON          NULL,
-    new_value_json JSON          NULL,
-    occurred_at    DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    task_id INT UNSIGNED NOT NULL,
+    actor_id INT UNSIGNED NOT NULL,
+    event_type VARCHAR(60) NOT NULL,
+    old_value_json JSON NULL,
+    new_value_json JSON NULL,
+    occurred_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT pk_activity_logs PRIMARY KEY (id),
     CONSTRAINT fk_al_task  FOREIGN KEY (task_id)  REFERENCES tasks (id) ON DELETE CASCADE,
     CONSTRAINT fk_al_actor FOREIGN KEY (actor_id) REFERENCES users (id)
@@ -838,25 +904,29 @@ CREATE INDEX idx_al_event ON activity_logs (event_type, occurred_at);
 --     channel_id → notification_channels lookup table
 -- -------------------------------------------------------------
 CREATE TABLE notifications (
-    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    user_id      INT UNSIGNED     NOT NULL,
-    triggered_by INT UNSIGNED     NULL,
-    task_id      INT UNSIGNED     NULL,
-    type         VARCHAR(80)      NOT NULL,
-    channel_id   TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → notification_channels (1=INAPP)
-    message      VARCHAR(500)     NOT NULL,
-    is_read      TINYINT(1)       NOT NULL DEFAULT 0,
-    created_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pk_notifications   PRIMARY KEY (id),
-    CONSTRAINT fk_notif_user      FOREIGN KEY (user_id)      REFERENCES users (id)                ON DELETE CASCADE,
-    CONSTRAINT fk_notif_trigger   FOREIGN KEY (triggered_by) REFERENCES users (id)                ON DELETE SET NULL,
-    CONSTRAINT fk_notif_task      FOREIGN KEY (task_id)      REFERENCES tasks (id)                ON DELETE SET NULL,
-    CONSTRAINT fk_notif_channel   FOREIGN KEY (channel_id)   REFERENCES notification_channels (id)
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED NOT NULL,
+    triggered_by INT UNSIGNED NULL,
+    task_id INT UNSIGNED NULL,
+    type VARCHAR(80) NOT NULL,
+    channel_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → notification_channels (1=INAPP)
+    message VARCHAR(500) NOT NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_notifications PRIMARY KEY (id),
+    CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_notif_trigger FOREIGN KEY (triggered_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_notif_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE SET NULL,
+    CONSTRAINT fk_notif_channel FOREIGN KEY (channel_id) REFERENCES notification_channels (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_notif_user_unread ON notifications (user_id, is_read, created_at);
 CREATE INDEX idx_notif_task        ON notifications (task_id);
 CREATE INDEX idx_notif_channel     ON notifications (channel_id, is_read);
+
+CREATE INDEX idx_notif_task ON notifications (task_id);
+
+CREATE INDEX idx_notif_channel ON notifications (channel_id, is_read);
 
 -- =============================================================
 SET FOREIGN_KEY_CHECKS = 1;

@@ -83,6 +83,7 @@ export default class WorkspaceRepository {
     await runner.query<ResultSetHeader>(query, values);
   }
 
+
   // ------------------------------------------------------------------
   // Check if a slug is already taken (global uniqueness).
   // ------------------------------------------------------------------
