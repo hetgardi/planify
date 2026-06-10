@@ -14,12 +14,11 @@ export class OtpRepository {
 
   async create(user_id: number, otp: string): Promise<void> {
     const query = `
-      INSERT INTO userotp
-      (user_id, otp, verified, expires_at)
+      INSERT INTO forget_password
+      (user_id, otp, expiration_time)
       VALUES (
         ?, 
         ?, 
-        false,
         DATE_ADD(NOW(), INTERVAL 5 MINUTE)
       )
     `;
