@@ -37,6 +37,7 @@ export class AuthRoutes implements Routes {
     this.router.post('/forgot-password', ValidationMiddleware.validate(AuthValidator.forgetPassword), this.controller.forgotPassword);
     this.router.get('/getRemainsOtpTime/:email',this.controller.getRemainTime);
     this.router.get('/reset-password/:token',this.controller.showResetPassword);
+    this.router.post('/reset-password/:token', ValidationMiddleware.validate(AuthValidator.changePassword), this.controller.reset_password);
     this.router.get('/logout',AuthMiddleware.authenticateAccessToken(), this.controller.logout);
   }
 }

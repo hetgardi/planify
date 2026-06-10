@@ -22,6 +22,9 @@ import {
   BadRequestException,
   UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
+import {
+  User,
+} from "../../workspace/dto/workspace.dto";
 
 export class AuthController {
   private authService = new AuthService();
@@ -49,8 +52,8 @@ export class AuthController {
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
     // res.cookie('refreshToken', result.refreshToken, {
     //   httpOnly: true,
     //   secure: process.env.NODE_ENV === 'production',
@@ -78,8 +81,8 @@ export class AuthController {
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
     //   res.cookie('refreshToken', result.refreshToken, {
     //   httpOnly: true,
     //   secure: process.env.NODE_ENV === 'production',
@@ -102,8 +105,11 @@ export class AuthController {
   });
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
-    const refreshToken = req.cookies.refreshToken;
-
+    const refreshToken = req.cookies.refresh_token;
+    // console.log("refresh token is", refreshToken);
+    if (!refreshToken) {
+      throw new UnauthorizedException("Refresh token not found");
+    }
     const result = await this.authService.refreshToken(refreshToken);
 
     // res.cookie('refreshToken', result.refreshToken, {
@@ -112,8 +118,8 @@ export class AuthController {
     //     sameSite: 'strict',
     //     maxAge: 7 * 24 * 60 * 60 * 1000, 
     //   });
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
 
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
@@ -136,7 +142,7 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
   });
 
-  showResetPassword(req: Request, res: Response): void {
+  showResetPassword = catchAsync(async (req: Request, res: Response): Promise<void> => {
     // if (req.authUser) {
     //   res.redirect('/dashboard');
     //   return;
@@ -144,10 +150,10 @@ export class AuthController {
     const token = req.params.token as string
     console.log("token is", token);
 
-    const result = this.authService.showResetPassword(token)
+    const result = await this.authService.showResetPassword(token)
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
 
-  }
+  });
 
   reset_password = catchAsync(async (req: Request, res: Response) => {
     // if (req.authUser) {
@@ -158,26 +164,30 @@ export class AuthController {
     const { newPassword, otp } = req.body;
     console.log("token is", token);
 
-    const result = this.authService.resetPassword(token, newPassword, otp)
+    const result = await this.authService.resetPassword(token, newPassword, otp)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });
 
   getRemainTime = catchAsync(async (req: Request, res: Response) => {
     const email = req.params.email as string;
-    const result = this.authService.getRemainTime(email)
+    const result = await this.authService.getRemainTime(email)
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
   });
 
   logout = catchAsync(async (req: Request, res: Response) => {
-    const user = req.user;
+    const user = req.user as User | undefined;
+    const user_id = user?.id;
+    if (!user_id) {
+      throw new BadRequestException("User ID not found in request");
+    }
     if (!user) {
-      res.clearCookie('accessToken');
-      res.clearCookie('refreshToken');
+      res.clearCookie('access_token');
+      res.clearCookie('refresh_token');
       throw new UnauthorizedException("Unauthorized access");
     }
     await this.authService.logout(user.id);
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
+    res.clearCookie('access_token');
+    res.clearCookie('refresh_token');
     generalResponse({ req, res, message: 'Logout successful' });
   });
 }
