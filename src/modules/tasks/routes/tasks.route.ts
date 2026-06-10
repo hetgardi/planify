@@ -20,7 +20,7 @@ export class TaskRoutes implements Routes {
     private initializeRoutes(): void {
         //Tasks routes
         this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskById);
-        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskByProjectId);
+        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskBySectionId);
         this.router.post("/",AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.createTask);
         this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
         this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER']), this.taskController.deleteTask);
@@ -34,8 +34,5 @@ export class TaskRoutes implements Routes {
         this.router.post("/dependencies", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskDependencyValidator.createDependency), this.taskDependencyController.createDependency);
         this.router.get("/tasks/:taskId/dependencies", AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.getDependenciesByTaskId);
         this.router.delete("/dependencies/:blockingTaskId/:dependentTaskId",AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.removeDependency);
-
-        //Task priorities routes
-        
     }
 }
