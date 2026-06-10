@@ -1,4 +1,4 @@
-import { InternalServerException } from "../../../common/helpers/response/http-exception";
+/* import { InternalServerException } from "../../../common/helpers/response/http-exception";
 import { prisma } from "../../../database/prisma/client";
 import { IAuthGoogleRegisterUser, IPrismaUser } from "../interfaces/auth.interface";
 
@@ -42,3 +42,4 @@ export class AuthRepository {
     }
   };
 }
+ */
