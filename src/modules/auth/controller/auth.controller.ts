@@ -13,12 +13,15 @@
  *   POST /auth/logout — invalidate tokens (if using token blacklisting)
  */
 
-import type{ Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
-
+import {
+  BadRequestException,
+  UnauthorizedException,
+} from "../../../common/helpers/response/http-exception";
 
 export class AuthController {
   private authService = new AuthService();
@@ -48,12 +51,12 @@ export class AuthController {
     const result = await this.authService.register(req.body);
     res.cookie("accessToken", result.accessToken)
     res.cookie("refreshToken", result.refreshToken)
-      // res.cookie('refreshToken', result.refreshToken, {
-      //   httpOnly: true,
-      //   secure: process.env.NODE_ENV === 'production',
-      //   sameSite: 'strict',
-      //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-      // });
+    // res.cookie('refreshToken', result.refreshToken, {
+    //   httpOnly: true,
+    //   secure: process.env.NODE_ENV === 'production',
+    //   sameSite: 'strict',
+    //   maxAge: 7 * 24 * 60 * 60 * 1000, 
+    // });
     generalResponse({
       req,
       res,
@@ -70,7 +73,7 @@ export class AuthController {
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
     });
-    
+
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
@@ -83,7 +86,8 @@ export class AuthController {
     //   sameSite: 'strict',
     //   maxAge: 7 * 24 * 60 * 60 * 1000, 
     // });
-    generalResponse({ req, res, data: {
+    generalResponse({
+      req, res, data: {
         user: {
           id: result.user.id,
           first_name: result.user.first_name,
@@ -93,12 +97,13 @@ export class AuthController {
         },
         accessToken: result.accessToken,
       },
-      message: 'Login successful'});
+      message: 'Login successful'
+    });
   });
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refreshToken;
-    
+
     const result = await this.authService.refreshToken(refreshToken);
 
     // res.cookie('refreshToken', result.refreshToken, {
@@ -127,7 +132,7 @@ export class AuthController {
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
 
     const result = await this.authService.forgotEmailValidate(req.body)
-    
+
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
   });
 
@@ -153,7 +158,7 @@ export class AuthController {
     const { newPassword, otp } = req.body;
     console.log("token is", token);
 
-    const result = this.authService.resetPassword(token,newPassword,otp)
+    const result = this.authService.resetPassword(token, newPassword, otp)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });
 
@@ -161,6 +166,19 @@ export class AuthController {
     const email = req.params.email as string;
     const result = this.authService.getRemainTime(email)
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  });
+
+  logout = catchAsync(async (req: Request, res: Response) => {
+    const user = req.user;
+    if (!user) {
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken');
+      throw new UnauthorizedException("Unauthorized access");
+    }
+    await this.authService.logout(user.id);
+    res.clearCookie('accessToken');
+    res.clearCookie('refreshToken');
+    generalResponse({ req, res, message: 'Logout successful' });
   });
 }
 

@@ -104,4 +104,11 @@ export class UserRepository {
     // console.log(rows);
     return rows[0] ?? null;
   }
+
+  // logout user by setting refresh token to null in db
+  async logout(userId: number) {
+    const query = "update users set refresh_token = null where id = ?;"
+    const [rows] = await pool.execute<RowDataPacket[]>(query, [userId])
+    return rows;
+  }
 }

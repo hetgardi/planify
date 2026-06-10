@@ -244,4 +244,9 @@ export class AuthService {
       message: "password updated successfully",
     };
   }
+
+  async logout(userId: number) {
+    await this.userRepo.logout(userId);
+    return { message: "Logged out successfully" };
+  }
 }
