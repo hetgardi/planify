@@ -37,12 +37,13 @@ export class WorkspaceController {
 
       // for testing purpose only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 5;
       // remove above three line after authentication is implemented
 
       const workspace = await this.workspaceService.createWorkspace({
         name: body.name,
         user_id: (req.user as User).id,
+        description: body.description,
       });
 
       generalResponse({
@@ -91,7 +92,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by user id only for superadmin
+  // get workspace by user id only for user
   // GET /workspace/
   //------------------------------------------------------------------
 
@@ -102,7 +103,7 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 1;
       const user_id = (req.user as User).id;
 
       if (!user_id) {
@@ -124,7 +125,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // get workspace by id
+  // get workspace by workspace id
   // GET /workspace/:id
   //------------------------------------------------------------------
 
@@ -277,7 +278,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 1;
       (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 
@@ -333,7 +334,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 6;
+      (req.user as User).id = 2;
       (req.user as User).role = "USER";
       // remove above lines after authentication is implemented
 
@@ -418,7 +419,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 5;
+      (req.user as User).id = 1;
       (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 

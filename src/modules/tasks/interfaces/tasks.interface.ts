@@ -1,23 +1,33 @@
+export interface Project {
+    id: number;
+    workspace_id: number;
+    name: string;
+    description: string | null;
+    visibility: string;
+    start_date: Date | null;
+    end_date: Date | null;
+    created_by: number;
+    created_at: Date;
+    updated_at: Date;
+    deleted_at: Date | null;
+}
+
 export interface Task {
     id: number;
-    user_id: number;
+    workspace_id: number;
     project_id: number;
-    section_id: string | null;
-    sprint_id: string | null;
-    parent_task_id: string | null;
+    section_id: number | null;
+    parent_task_id: number | null;
     title: string;
-    description_md: string| null;
-    task_type: "story" | "bug" | "epic" | "task" | "subtask";
-    priority: "low" | "medium" | "high" | "urgent";
-    status: "todo" | "in_progress" | "in_review" | "done" | "cancelled";
-    story_points: number | null;
-    subtask_level: number | null;
+    description: string | null;
+    task_type:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
+    task_priority_id: number;
+    estimated_hours: number;
+    actual_hours: number;
     start_date: Date | null;
     due_date: Date | null;
-    estimated_hours: number | null;
-    logged_hours: number | null;
-    progress_pct: number;
-    is_archived: number;
+    completed_at: Date | null;
+    created_by: number | null;
     created_at: Date;
     updated_at: Date;
     deleted_at: Date | null;
@@ -25,46 +35,72 @@ export interface Task {
 
 export interface CreateTaskData {
     title: string;
-    description_md?: string| null;
-    task_type?: "story" | "bug" | "epic" | "task" | "subtask";
-    priority?: "low" | "medium" | "high" | "urgent";
-    status?: "todo" | "in_progress" | "in_review" | "done" | "cancelled";
-    section_id?: string | null;
-    sprint_id?: string | null;
-    parent_task_id?: string | null;
-    story_points?: number | null;
-    start_date?: Date | null;
-    due_date?: Date | null;
-    estimated_hours?: number | null;
+    description?: string;
+    section_id?: number;
+    parent_task_id?: number;
+    task_type?:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
+    task_priority_id: number;
+    estimated_hours?: number;
+    actual_hours?: number;
+    start_date?: Date;
+    due_date?: Date;
 }
 
 export interface UpdateTaskData {
     title?: string;
-    description_md?: string | null;
-    task_type?: "story" | "bug" | "epic" | "task" | "subtask";
-    priority?: "low" | "medium" | "high" | "urgent";
-    status?: "todo" | "in_progress" | "in_review" | "done" | "cancelled";
-    section_id?: string | null;
-    sprint_id?: string | null;
-    parent_task_id?: string | null;
-    story_points?: number | null;
+    description?: string | null;
+    section_id?: number | null;
+    parent_task_id?: number | null;
+    task_type?:"Finish-Finish" | "Finish-Start" | "Start-Finish" | "Start-Start";
+    task_priority_id?: number;
+    estimated_hours?: number;
+    actual_hours?: number;
     start_date?: Date | null;
     due_date?: Date | null;
-    estimated_hours?: number | null;
+    completed_at?: Date | null;
 }
 
-export interface TaskAssignees {
-    task_id: string;
-    user_id: string;
+// export interface TaskAssignees {
+//     task_id: string;
+//     user_id: string;
+//     assigned_by: number;
+//     assigned_at: Date;
+// }
+
+// export interface TaskDependencies {
+//     id: string;
+//     blocking_task_id: string;
+//     dependent_task_id: string;
+//     dependency_type: "blocks" | "is_blocked_by" | "relates_to" | "duplicates";
+//     created_at: Date;
+// }
+
+//Task assignees
+export interface TaskAssignee {
+    id: number;
+    task_id: number;
+    user_id: number;
+    assigned_by: number;
     assigned_at: Date;
+    created_at: Date;
+    updated_at: Date;
+    deleted_at: Date | null;
 }
 
-export interface TaskDependencies {
-    id: string;
-    blocking_task_id: string;
-    dependent_task_id: string;
-    dependency_type: "blocks" | "is_blocked_by" | "relates_to" | "duplicates";
+//Task dependency
+export interface TaskDependency {
+    id: number;
+    blocking_task_id: number;
+    dependent_task_id: number;
     created_at: Date;
+    updated_at: Date;
+    deleted_at: Date | null;
+}
+
+//Task priorities
+export interface TaskPriority {
+    id: number;
+    name:"Low" | "Medium" | "High" | "Urgent";
 }
 
 export interface TaskAttachments {

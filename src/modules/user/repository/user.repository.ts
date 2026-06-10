@@ -62,10 +62,12 @@ export class UserRepository {
 
   async update(user_id: number, hashedRefreshToken: string) {
     const query = `update users set refresh_token = ? where id = ?;`
-    const [rows] = await pool.execute<RowDataPacket[]>(
+    const [rows] = await pool.execute<ResultSetHeader>(
       query, [hashedRefreshToken, user_id]
     )
-    return rows[0] ?? null;
+    console.log("update result:", rows);
+
+    return rows;
   }
 
   async updatePassword(userPassword: string, email: string) {
@@ -75,7 +77,7 @@ export class UserRepository {
   }
 
   async findById(id: number): Promise<IUser | null> {
-    const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at
+    const query = `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
        FROM users
        WHERE id = ?
        LIMIT 1`
@@ -86,9 +88,18 @@ export class UserRepository {
     return rows[0] ?? null;
   }
 
+  // async findRefreshToken(userId: number): Promise<string | null> {
+  //   const query = `SELECT refresh_token FROM users WHERE id = ? LIMIT 1`
+  //   const [rows] = await pool.execute<RowDataPacket[]>(
+  //     query, [userId]
+  //   );
+
+  //   return rows[0]?.refresh_token ?? null;
+  // }
+
   async findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at
+      `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
        FROM users
        WHERE email = ?
        LIMIT 1`,
@@ -103,5 +114,12 @@ export class UserRepository {
     const [rows] = await pool.execute<RowDataPacket[]>(query, [id])
     // console.log(rows);
     return rows[0] ?? null;
+  }
+
+  // logout user by setting refresh token to null in db
+  async logout(userId: number) {
+    const query = "update users set refresh_token = null where id = ?;"
+    const [rows] = await pool.execute<RowDataPacket[]>(query, [userId])
+    return rows;
   }
 }

@@ -19,7 +19,6 @@
 
 import bcrypt from "bcrypt";
 import { UserRepository } from "../../user/repository/user.repository";
-import { AuthRepository } from "../repository/auth.repository";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../../config";
 import {
@@ -52,8 +51,8 @@ export class AuthService {
       role: user.role,
     });
 
-    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-    await this.userRepo.update(user.id, hashedRefreshToken);
+    // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+    await this.userRepo.update(user.id, tokens.refreshToken);
 
     return { user, ...tokens };
   }
@@ -71,8 +70,8 @@ export class AuthService {
       role: user.role,
     });
 
-    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-    await this.userRepo.update(user.id, hashedRefreshToken);
+    // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12); it removed bcz more research needed..
+    await this.userRepo.update(user.id, tokens.refreshToken);
 
     return { user, ...tokens };
   }
@@ -88,12 +87,9 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  async refreshToken(data: { refreshToken: string }) {
-    const { refreshToken } = data;
-    if (!refreshToken) {
-      throw new UnauthorizedException("can not get refresh token");
-    }
-    console.log("refresh token get", refreshToken);
+  async refreshToken(refreshToken: string) {
+
+    console.log("incoming refresh token get", refreshToken);
 
     let payload: JwtPayload;
     try {
@@ -101,24 +97,38 @@ export class AuthService {
       console.log("refresh token verified", refreshToken);
     } catch (err) {
       console.log("refresh token not verified", refreshToken);
-
       throw new UnauthorizedException("Invalid refresh token");
     }
 
     const user = await this.userRepo.findById(payload.id);
     if (!user) throw new UnauthorizedException("User not found");
+    if (!user.refresh_token) {
+      throw new UnauthorizedException("No refresh token found for user");
+    }
+    console.log("stored refresh token is", user.refresh_token);
 
-    const isValid = await bcrypt.compare(refreshToken, user.refresh_token);
-    if (!isValid)
+    // const hashedIncomingRefreshToken = await bcrypt.hash(refreshToken, 12);
+    if (refreshToken !== user.refresh_token) {
+      console.log("refresh token does not match stored hash");
       throw new UnauthorizedException("Refresh token invalid or expired");
-
+    }
+    // const isValid = await bcrypt.compare(
+    //   refreshToken,
+    //   user.refresh_token
+    // );
+    // console.log("bcrypt result:", isValid);
+    // if (!isValid) {
+    //   throw new UnauthorizedException("Refresh token invalid or expired");
+    // }
     const tokens = this.generateTokens({
       id: user.id,
       email: user.email,
       role: user.role,
     });
-    const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
-    await this.userRepo.update(user.id, hashedRefreshToken);
+    // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
+    // console.log("before refresh token is------ " + user.refresh_token + "given token is---- " + refreshToken + "new refresh token is---- " + hashedRefreshToken + "new token is------" + tokens.refreshToken);
+
+    await this.userRepo.update(user.id, tokens.refreshToken);
 
     return {
       accessToken: tokens.accessToken,
@@ -244,5 +254,10 @@ export class AuthService {
     return {
       message: "password updated successfully",
     };
+  }
+
+  async logout(userId: number) {
+    await this.userRepo.logout(userId);
+    return { message: "Logged out successfully" };
   }
 }

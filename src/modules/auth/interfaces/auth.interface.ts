@@ -10,18 +10,18 @@
 
 import { type ResultSetHeader, type RowDataPacket } from "mysql2";
 
-export interface IUser extends RowDataPacket{
+export interface IUser extends RowDataPacket {
   id: number;
   email: string;
   first_name: string;
   last_name: string;
   avatar_url?: string;
-  auth_provider?: 'EMAIL'|'GOOGLE'|'MICROSOFT'
+  auth_provider?: "EMAIL" | "GOOGLE" | "MICROSOFT";
   password_hash: string;
-  role: 'SUPERADMIN' | 'USER';
+  role: "SUPERADMIN" | "USER";
   weekly_capacity_hours: number;
   is_active: boolean;
-  last_login_at:Date;
+  last_login_at: Date;
   createdAt: Date;
   updatedAt: Date;
   deleted_at: Date;
@@ -31,7 +31,7 @@ export interface ICreateUser {
   name: string;
   email: string;
   password: string;
-  role?: 'user' | 'admin';
+  role?: "user" | "admin";
 }
 
 // export interface IUpdateUser {
@@ -51,12 +51,12 @@ export interface ICreateUser {
 export enum AuthProvider {
   EMAIL,
   GOOGLE,
-  MICROSOFT
+  MICROSOFT,
 }
 
 export enum Role {
   SUPERADMIN,
-  USER
+  USER,
 }
 
 export interface IAuthGoogleRegisterUser {

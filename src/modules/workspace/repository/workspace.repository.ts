@@ -40,14 +40,21 @@ export default class WorkspaceRepository {
     data: { user_id: number } & Omit<CreateWorkspaceData, "user_id"> & {
         slug: string;
         plan: string;
+        description: string;
       },
     connection?: PoolConnection,
   ): Promise<Workspace> {
     const query = `
-      INSERT INTO workspaces (user_id ,name, slug, plan)
-      VALUES (? , ?, ?, ?)
+      INSERT INTO workspaces (user_id ,name, slug, plan , description)
+      VALUES (? , ?, ?, ? , ?)
     `;
-    const values = [data.user_id, data.name, data.slug, data.plan];
+    const values = [
+      data.user_id,
+      data.name,
+      data.slug,
+      data.plan,
+      data.description,
+    ];
 
     const runner = connection ?? this.pool;
     const [result] = await runner.query<ResultSetHeader>(query, values);
@@ -75,6 +82,7 @@ export default class WorkspaceRepository {
     const runner = connection ?? this.pool;
     await runner.query<ResultSetHeader>(query, values);
   }
+
 
   // ------------------------------------------------------------------
   // Check if a slug is already taken (global uniqueness).
@@ -112,7 +120,7 @@ export default class WorkspaceRepository {
     connection?: PoolConnection,
   ): Promise<Workspace[] | undefined> {
     const query = `
-      SELECT w.* FROM workspaces w
+      SELECT w.* , wm.role as user_role FROM workspaces w
       JOIN workspace_members wm ON w.id = wm.workspace_id
       WHERE wm.user_id = ? AND w.deleted_at IS NULL
     `;
@@ -262,23 +270,40 @@ export default class WorkspaceRepository {
     return rows[0] as WorkspaceInvitation | null;
   }
 
-  //---------------------------------
-  // get pending invitations of logged in user
-  //---------------------------------
+  //------------------------------------------------------------------------------
+  // get pending invitations of logged in user also get workspace name and member count
+  //-----------------------------------------------------------------------------
   async getPendingInvitations(
     userId: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceInvitation[] | []> {
     const query = `
-     SELECT wi.*, CONCAT(u.first_name, ' ', u.last_name) AS invited_by_name
-  FROM workspace_invitations wi
-  JOIN users u ON u.id = wi.invited_by
-  WHERE wi.email = (
-      SELECT email FROM users WHERE id = ?
-  )
-  AND wi.invited_by != ?       
-  AND wi.status = 'PENDING'
-  AND wi.deleted_at IS NULL
+    SELECT 
+    wi.id,
+    wi.workspace_id,
+    wi.invited_by,
+    wi.status,
+    wi.created_at,
+    wi.updated_at,
+    w.name as workspace_name,
+    COUNT(wm.user_id) as member_count
+FROM 
+    workspace_invitations wi
+JOIN 
+    workspaces w ON wi.workspace_id = w.id
+LEFT JOIN 
+    workspace_members wm ON wi.workspace_id = wm.workspace_id
+WHERE 
+    wi.email = (
+        SELECT email 
+        FROM users 
+        WHERE id = ?
+    )
+    AND wi.invited_by != ?
+    AND wi.status = 'PENDING'
+    AND wi.deleted_at IS NULL
+GROUP BY 
+    wi.id, wi.workspace_id, wi.invited_by, wi.status, wi.created_at, wi.updated_at, w.name;
     `;
     const params: (number | string)[] = [userId, userId];
 
@@ -400,6 +425,25 @@ export default class WorkspaceRepository {
       ORDER BY wi.created_at DESC
     `;
     const params: (number | string)[] = [workspaceId];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows as WorkspaceInvitation[] | [];
+  }
+
+  //------------------------------------------------------
+  // check if user alredy has pending req
+  //--------------------------------------------------
+  async findWorkspaceRequest(
+    workspaceId: number,
+    email: string,
+    connection?: PoolConnection,
+  ): Promise<WorkspaceInvitation[] | []> {
+    const query = `
+      SELECT * FROM workspace_invitations
+      WHERE workspace_id = ? AND email = ? AND status = 'PENDING' AND deleted_at IS NULL
+    `;
+    const params: (number | string)[] = [workspaceId, email];
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);

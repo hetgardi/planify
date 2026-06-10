@@ -42,7 +42,13 @@ export default class WorkspaceService {
       await connection.beginTransaction();
 
       const workspace = await this.workspaceRepo.create(
-        { user_id: data.user_id, name: data.name, slug, plan: "FREE" },
+        {
+          user_id: data.user_id,
+          name: data.name,
+          slug,
+          plan: "FREE",
+          description: data.description,
+        },
         connection,
       );
 
@@ -208,10 +214,18 @@ export default class WorkspaceService {
         );
 
       if (workspaceMember) {
-        throw new ConflictException(
-          `User already invited to workspace with id ${workspaceId}`,
-        );
+        throw new ConflictException(`User already a member of workspace`);
       }
+
+      const inviteRequests = await this.workspaceRepo.findWorkspaceRequest(
+        workspaceId,
+        data.email,
+      );
+
+      if (inviteRequests.length > 0) {
+        throw new ConflictException(`User already invited to this workspace`);
+      }
+
       const invitedWorkspace = await this.workspaceRepo.inviteToWorkspace(
         workspaceId,
         data.email,
