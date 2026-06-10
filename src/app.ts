@@ -18,11 +18,11 @@ import express, { Application } from "express";
 import { buildApiRouter } from "./routes";
 import {
   notFoundMiddleware,
-  errorMiddleware
+  errorMiddleware,
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
-import cookieParser from 'cookie-parser';
+import cookieParser from "cookie-parser";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 export function createApp(): Application {

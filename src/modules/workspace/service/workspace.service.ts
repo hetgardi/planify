@@ -8,6 +8,7 @@ import {
 } from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
 import {
+  CreateWorkspaceBody,
   CreateWorkspaceData,
   User,
   Workspace,
@@ -27,7 +28,7 @@ export default class WorkspaceService {
   // Create a workspace and immediately make the creator its ADMIN.
   // ------------------------------------------------------------------
 
-  async createWorkspace(data: CreateWorkspaceData): Promise<Workspace> {
+  async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
     const slug: string = slugify(data.name);
     const existing = await this.workspaceRepo.findBySlug(slug);
     if (existing) {
@@ -41,22 +42,60 @@ export default class WorkspaceService {
     try {
       await connection.beginTransaction();
 
+      // 1. create workspace
       const workspace = await this.workspaceRepo.create(
         {
           user_id: data.user_id,
           name: data.name,
-          slug,
-          plan: "FREE",
+          slug: slug,
+          plan_id: data.plan_id || 1,
           description: data.description,
         },
         connection,
       );
 
+      // 2. get scope id
+      const scopeId: number = (await this.workspaceRepo.getScopeIdByName(
+        "WORKSPACE",
+        connection,
+      )) as number;
+
+      // 3. insert default roles for workspace admin member viewer
+      const defaultRoles = ["Owner", "Admin", "Member", "Viewer"];
+      const roleIds: { [key: string]: number } = {};
+
+      // insert roles in roles table
+      for (const role of defaultRoles) {
+        const roleId = await this.workspaceRepo.insertRole(
+          {
+            workspaceId: workspace.id,
+            name: role,
+            scopeId: scopeId,
+          },
+          connection,
+        );
+        roleIds[role] = roleId;
+      }
+
+      // insert permissions in role_permissions table for owner role
+      const allPerms = await this.workspaceRepo.getAllPermissions();
+      const rolePermissions: [number, number][] = allPerms.map((perm) => [
+        roleIds["Owner"],
+        perm.id,
+      ]);
+
+      // insert permissions in role_permissions table for owner role
+      await this.workspaceRepo.insertRolePermissions(
+        rolePermissions,
+        connection,
+      );
+
+      // insert workspace member for owner
       await this.workspaceRepo.addMember(
         {
           workspace_id: workspace.id,
           user_id: data.user_id,
-          role: "ADMIN",
+          role_id: roleIds["Owner"],
         },
         connection,
       );
@@ -66,6 +105,12 @@ export default class WorkspaceService {
       return workspace;
     } catch (error) {
       await connection.rollback();
+      if (
+        (error as { code: string; message: string }).code === "ER_DUP_ENTRY" &&
+        (error as { code: string; message: string }).message.includes("slug")
+      ) {
+        throw new ConflictException("Workspace with this name already exists");
+      }
       throw error;
     } finally {
       connection.release();
@@ -333,7 +378,7 @@ export default class WorkspaceService {
           {
             workspace_id: invitation.workspace_id,
             user_id: userId,
-            role: "MEMBER",
+            role_id: 2,
           },
           connection,
         );

@@ -5,17 +5,31 @@
 // What we expect in req.body when creating a workspace
 // -------------------------------------------------------------------
 export interface CreateWorkspaceBody {
+  role_id?: number;
+  user_id: number;
   name: string;
   description: string;
+  plan_id?: number;
 }
 
 // -------------------------------------------------------------------
 // What the service receives (body + user_id from auth middleware)
 // -------------------------------------------------------------------
 export interface CreateWorkspaceData {
-  name: string;
   user_id: number;
+  name: string;
+  slug: string;
+  plan_id: number;
   description: string;
+}
+
+//-----------------------------------
+// permission interface
+//-----------------------------------
+export interface PermissionData {
+  id: number;
+  name: string;
+  scope_id: number;
 }
 
 // -------------------------------------------------------------------
