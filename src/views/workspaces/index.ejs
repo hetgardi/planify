@@ -344,7 +344,7 @@
             <i class="ti ti-users" aria-hidden="true"></i>
             ${ws.member_count ?? '—'} members
           </div>
-          ${ws.user_role == "ADMIN" ?
+          ${(ws.role_name == "ADMIN" || ws.role_name == "OWNER") ?
                         '<div class="ws-actions">' +
                         '<button class="btn btn-xs" title="Invite member" onclick="openInviteModal(' + ws.id + ')">' +
                         '<i class="ti ti-user-plus"></i>' +
@@ -571,7 +571,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             loadWorkspaces();
-            loadPendingInvitations();
+            // loadPendingInvitations();
             initSocket();
         });
     </script>

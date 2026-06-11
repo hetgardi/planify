@@ -49,8 +49,8 @@ export function createApp(): Application {
   app.use("/", buildApiRouter());
 
   // --- Error Handling (MUST be last) ---
-  app.use(notFoundMiddleware);
-  app.use(errorMiddleware);
+  // app.use(notFoundMiddleware);
+  // app.use(errorMiddleware);
 
   return app;
 }
