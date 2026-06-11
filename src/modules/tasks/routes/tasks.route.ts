@@ -33,6 +33,6 @@ export class TaskRoutes implements Routes {
         //Task dependences routes
         this.router.post("/dependencies", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskDependencyValidator.createDependency), this.taskDependencyController.createDependency);
         this.router.get("/tasks/:taskId/dependencies", AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.getDependenciesByTaskId);
-        this.router.delete("/dependencies/:blockingTaskId/:dependentTaskId",AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.removeDependency);
+        this.router.delete("/dependencies/:blockingTaskId/:dependentTaskId/:dependencyTypeId",AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.removeDependency);
     }
 }

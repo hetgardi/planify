@@ -319,7 +319,8 @@ export class TaskDependencyService {
 
     async createDependency(
         blockingTaskId: number,
-        dependentTaskId: number
+        dependentTaskId: number,
+        dependencyTypeId: number
     ): Promise<TaskDependency> {
 
         const connection =
@@ -339,6 +340,7 @@ export class TaskDependencyService {
                 await this.taskDependencyRepository.findDependency(
                     blockingTaskId,
                     dependentTaskId,
+                    dependencyTypeId,
                     connection
                 );
 
@@ -352,6 +354,7 @@ export class TaskDependencyService {
                 await this.taskDependencyRepository.createDependency(
                     blockingTaskId,
                     dependentTaskId,
+                    dependencyTypeId,
                     connection
                 );
 
@@ -385,7 +388,8 @@ export class TaskDependencyService {
 
     async removeDependency(
         blockingTaskId: number,
-        dependentTaskId: number
+        dependentTaskId: number,
+        dependencyTypeId: number
     ): Promise<void> {
 
         const connection =
@@ -400,6 +404,7 @@ export class TaskDependencyService {
                     .removeDependency(
                         blockingTaskId,
                         dependentTaskId,
+                        dependencyTypeId,
                         connection
                     );
 
