@@ -21,9 +21,11 @@ export class ProjectController {
       // testing only (remove later)
       req.user = req.user || ({} as User);
       (req.user as User).id = 1;
-
+      console.log("form controller", body);
+      
       const project = await this.projectService.createProject({
         ...body,
+        // workspace_id: Number(req.params.workspaceId),  //get workspace id from params
         user_id: (req.user as User).id,
       });
 
@@ -38,4 +40,38 @@ export class ProjectController {
       next(error);
     }
   };
+
+
+
+// ----------------------------------------
+// GET /workspace/:workspaceId/projects/:projectId
+// ----------------------------------------
+public getProjectById = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+): Promise<void> => {
+    try {
+        // temporary testing user
+        req.user = req.user || ({} as User);
+        (req.user as User).id = 1;
+
+        const projectId = Number(req.params.projectId);
+
+        const project = await this.projectService.getProjectById(
+            projectId,
+            (req.user as User).id,
+        );
+
+        generalResponse({
+            req,
+            res,
+            data: project,
+            message: "Project fetched successfully",
+            statusCode: 200,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 }
