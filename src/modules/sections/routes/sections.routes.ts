@@ -28,15 +28,10 @@ export class SectionsRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.post('/create', ValidationMiddleware.validate(AuthValidator.registerUser),this.controller.register);
-    this.router.get('/login', this.controller.showLogin);
-    this.router.post('/login', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.login);
-    this.router.post('/refresh', this.controller.refreshToken);
-    this.router.get('/forget-password', this.controller.showForgetPassword);
-    this.router.post('/forgot-password', ValidationMiddleware.validate(AuthValidator.forgetPassword), this.controller.forgotPassword);
-    this.router.get('/getRemainsOtpTime/:email',this.controller.getRemainTime);
-    this.router.get('/reset-password/:token',this.controller.showResetPassword);
-    this.router.post('/reset-password/:token', ValidationMiddleware.validate(AuthValidator.changePassword), this.controller.reset_password);
-    this.router.get('/logout',AuthMiddleware.authenticateAccessToken(), this.controller.logout);
+    this.router.post('/create', ValidationMiddleware.validate(AuthValidator.registerUser),this.controller.createSection);
+    this.router.get('/:id', this.controller.getSectionById);
+    this.router.get('/project/:id', this.controller.getSectionsByProjectId);
+    this.router.put('/update/:id', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.updateSection);
+    this.router.post('/delete/:id', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.deleteSection);
   }
 }

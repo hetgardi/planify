@@ -13,6 +13,7 @@ export interface Section {
 
 export interface CreateSection {
     project_id: number;
+    workspace_id: number;
     name: string;
     display_order?: number;
     color?: string;
@@ -21,15 +22,17 @@ export interface CreateSection {
 export interface UpdateSection {
     name?: string;
     display_order?: number;
-    color?: string | null;
+    color?: string ;
 }
 
-type SectionRow = RowDataPacket & {
-    id: number;
+export type SectionRow = RowDataPacket & {
+   id: number;
     project_id: number;
+    workspace_id: number;
     name: string;
     display_order: number;
     color: string;
-    created_at: Date;
-    updated_at: Date;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string;
 };
