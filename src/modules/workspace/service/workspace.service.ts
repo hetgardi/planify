@@ -237,33 +237,6 @@ export default class WorkspaceService {
     }
   }
 
-  //---------------------------------------
-  // check user is admin of workspace or not
-  //--------------------------------------
-  async isWorkspaceAdmin(
-    workspaceId: number,
-    userId: number,
-  ): Promise<boolean> {
-    try {
-      const workspace = await this.workspaceRepo.findById(workspaceId);
-      if (!workspace) {
-        throw new NotFoundException(
-          `Workspace not found with id ${workspaceId}`,
-        );
-      }
-      const workspaceMember = await this.workspaceRepo.findWorkspaceMember(
-        workspaceId,
-        userId,
-      );
-      if (!workspaceMember) {
-        throw new NotFoundException(`User is not a member of this workspace`);
-      }
-      return workspaceMember.role === "ADMIN";
-    } catch (error) {
-      throw error;
-    }
-  }
-
   //-----------------------
   //invite user to workspace
   //-----------------------
