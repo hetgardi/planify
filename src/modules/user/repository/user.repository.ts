@@ -110,7 +110,7 @@ export class UserRepository {
   }
 
   async otpdetails(id: number) {
-    const query = "select * from userotp where user_id = ?;"
+    const query = "select * from forget_password where user_id = ?;"
     const [rows] = await pool.execute<RowDataPacket[]>(query, [id])
     // console.log(rows);
     return rows[0] ?? null;
