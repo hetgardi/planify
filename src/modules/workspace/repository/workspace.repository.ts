@@ -6,6 +6,7 @@ import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
   CreateWorkspaceData,
   PermissionData,
+  UpdateWorkspaceData,
   UserData,
   Workspace,
   WorkspaceInvitation,
@@ -118,7 +119,7 @@ export default class WorkspaceRepository {
     connection?: PoolConnection,
   ): Promise<Workspace[] | undefined> {
     const query = `
-      SELECT w.* , wm.role as user_role FROM workspaces w
+      SELECT w.* , wm.role_id as user_role_id FROM workspaces w
       JOIN workspace_members wm ON w.id = wm.workspace_id
       WHERE wm.user_id = ? AND w.deleted_at IS NULL
     `;
@@ -144,11 +145,7 @@ export default class WorkspaceRepository {
   //-------------------------------------------
   async update(
     id: number,
-    data: Partial<CreateWorkspaceData> & {
-      slug: string;
-      plan: string;
-      deleted_at?: Date;
-    },
+    data: UpdateWorkspaceData,
   ): Promise<Workspace | null> {
     const fields = [];
     const values = [];
@@ -161,9 +158,13 @@ export default class WorkspaceRepository {
       fields.push("slug = ?");
       values.push(data.slug);
     }
-    if (data.plan) {
-      fields.push("plan = ?");
-      values.push(data.plan);
+    if (data.plan_id) {
+      fields.push("plan_id = ?");
+      values.push(data.plan_id);
+    }
+    if (data.description) {
+      fields.push("description = ?");
+      values.push(data.description);
     }
 
     if (fields.length === 0) {
@@ -501,5 +502,48 @@ GROUP BY
     const query = `INSERT INTO role_permissions (role_id, permission_id) VALUES ?`;
     const runner = connection ?? this.pool;
     await runner.query(query, [values]);
+  }
+
+  //---------------------------
+  // get all permissions with workspace id
+  async getWorkspacePermissions(
+    userId: number,
+    workspaceId: number,
+  ): Promise<string[]> {
+    const query = `
+      SELECT p.name
+      FROM workspace_members wm
+      JOIN roles r ON wm.role_id = r.id
+      JOIN role_permissions rp ON r.id = rp.role_id
+      JOIN permissions p ON rp.permission_id = p.id
+      WHERE wm.workspace_id = ? AND wm.user_id = ?
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      workspaceId,
+      userId,
+    ]);
+    return rows.map((row) => row.name);
+  }
+
+  //---------------------------
+  // get project permissions
+  //---------------------------
+  async getProjectPermissions(
+    userId: number,
+    projectId: number,
+  ): Promise<string[]> {
+    const query = `
+      SELECT p.name
+      FROM project_members pm
+      JOIN roles r ON pm.role_id = r.id
+      JOIN role_permissions rp ON r.id = rp.role_id
+      JOIN permissions p ON rp.permission_id = p.id
+      WHERE pm.project_id = ? AND pm.user_id = ?
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
+    return rows.map((row) => row.name);
   }
 }
