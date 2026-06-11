@@ -1,4 +1,5 @@
-export interface Section{
+import { RowDataPacket } from 'mysql2';
+export interface Section {
     id: number;
     project_id: number;
     name: string;
@@ -9,15 +10,24 @@ export interface Section{
     deleted_at: string;
 }
 
-export interface CreateSection{
+export interface CreateSection {
     project_id: number;
     name: string;
     display_order?: number;
     color?: string;
 }
 
-export interface UpdateSection{
+export interface UpdateSection {
     name?: string;
     display_order?: number;
     color?: string | null;
 }
+
+type SectionRow = RowDataPacket & {
+    id: number;
+    project_id: number;
+    name: string;
+    position: number;
+    created_at: Date;
+    updated_at: Date;
+};
