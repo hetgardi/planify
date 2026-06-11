@@ -330,15 +330,19 @@
                 inviteRole.innerHTML = "";
 
 
-                const roles = workspaces[0].roles;
-
-                roles.forEach((role) => {
-                    if (role.name !== "Owner") {
-                        inviteRole.innerHTML += `
+                try {
+                    const roles = workspaces[0]?.roles;
+                    roles.forEach((role) => {
+                        if (role.name !== "Owner") {
+                            inviteRole.innerHTML += `
                             <option value="${role.id}">${role.name}</option>
                         `;
-                    }
-                });
+                        }
+                    });
+                } catch (error) {
+                    console.log(error);
+                    pushError("Something went wrong. Please try again.");
+                }
 
                 if (workspaces.length === 0) {
                     grid.innerHTML = `
@@ -611,7 +615,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             loadWorkspaces();
-            // loadPendingInvitations();
+            loadPendingInvitations();
             initSocket();
         });
     </script>

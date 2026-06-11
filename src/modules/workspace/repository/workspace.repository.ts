@@ -120,17 +120,18 @@ export default class WorkspaceRepository {
   ): Promise<Workspace[] | []> {
     const query = `
       select 
-        w.id , 
-        w.name , 
-        w.slug , 
-        w.plan_id , 
-        w.description , 
-        wm.role_id as user_role_id , 
-        COUNT(wm.id) as member_count
+        w.id, 
+        w.name, 
+        w.slug, 
+        w.plan_id, 
+        w.description, 
+        wm.role_id as user_role_id, 
+        COUNT(DISTINCT all_members.user_id) AS member_count
       from workspaces w
       join workspace_members wm on w.id = wm.workspace_id
+      join workspace_members all_members on w.id = all_members.workspace_id
       where wm.user_id = ?
-      group by w.id
+      group by w.id, wm.role_id 
     `;
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
@@ -175,8 +176,9 @@ export default class WorkspaceRepository {
   //--------------------------------------------
   async getPlanName(planId: number): Promise<string> {
     const query = `
-      SELECT name FROM plans
-      WHERE id = ? 
+      SELECT wp.name FROM workspace_plans wp
+      JOIN workspaces w ON w.plan_id = wp.id
+      WHERE wp.id = ? 
     `;
     const [rows] = await this.pool.query<RowDataPacket[]>(query, [planId]);
     return rows[0].name as string;
