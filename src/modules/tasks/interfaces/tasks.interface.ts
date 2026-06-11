@@ -101,12 +101,10 @@ export interface UpdateTaskData {
 
 //Task assignees
 export interface TaskAssignee {
-    id: number;
     task_id: number;
     user_id: number;
     assigned_by: number;
     assigned_at: Date;
-    created_at: Date;
     updated_at: Date;
     deleted_at: Date | null;
 }
@@ -116,9 +114,7 @@ export interface TaskDependency {
     id: number;
     blocking_task_id: number;
     dependent_task_id: number;
-    created_at: Date;
-    updated_at: Date;
-    deleted_at: Date | null;
+    dependency_type_id: 1 | 2 | 3 | 4;
 }
 
 //Task priorities

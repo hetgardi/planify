@@ -135,23 +135,38 @@ export class TaskValidator {
 export class TaskAssigneeValidator {
 
     static taskAssignee = Joi.object({ 
+        task_id: Joi.number()
+            .integer()
+            .positive()
+            .required(),
+
         user_id: Joi.number()
-        .integer()
-        .positive()
-        .required()
+            .integer()
+            .positive()
+            .required(),
+        
+        assigned_by: Joi.number()
+            .integer()
+            .positive()
+            .required()
     });
 }
 
 export class TaskDependencyValidator {
     static createDependency = Joi.object({
         blocking_task_id: Joi.number()
-        .integer()
-        .positive()
-        .required(),
+            .integer()
+            .positive()
+            .required(),
 
-    dependent_task_id: Joi.number()
-        .integer()
-        .positive()
-        .required()
+        dependent_task_id: Joi.number()
+            .integer()
+            .positive()
+            .required(),
+        
+        dependency_type_id: Joi.number()
+            .integer()
+            .positive()
+            .required()
     })
 }

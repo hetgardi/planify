@@ -254,7 +254,8 @@ export class TaskDependencyController {
             const dependency =
                 await this.taskDependencyService.createDependency(
                     Number(req.body.blocking_task_id),
-                    Number(req.body.dependent_task_id)
+                    Number(req.body.dependent_task_id),
+                    Number(req.body.dependency_type_id)
                 );
 
             generalResponse({
@@ -306,7 +307,8 @@ export class TaskDependencyController {
 
             await this.taskDependencyService.removeDependency(
                 Number(req.params.blockingTaskId),
-                Number(req.params.dependentTaskId)
+                Number(req.params.dependentTaskId),
+                Number(req.params.dependencyTypeId)
             );
 
             generalResponse({
