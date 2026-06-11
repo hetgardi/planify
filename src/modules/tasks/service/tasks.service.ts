@@ -135,7 +135,7 @@ export default class TaskService{
                     );
                 }
 
-                subtaskLevel = parentTask.subtask_level + 1;
+                subtaskLevel =parentTask.subtask_level + 1;
             }
 
             const task =
