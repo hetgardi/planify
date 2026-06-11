@@ -20,8 +20,6 @@ import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
 import { cookieExtractor } from '../../../utils/helpers';
 import { BadRequestException, UnauthorizedException } from '../../../common/helpers/response/http-exception';
-import { User } from '../../workspace/dto/workspace.dto';
-
 
 export class AuthController {
   private authService = new AuthService();
@@ -108,7 +106,7 @@ export class AuthController {
   });
 
   logout = catchAsync(async (req: Request, res: Response) => {
-    const user = req.user as User | undefined;
+    const user = req.user;
     const user_id = user?.id;
     if (!user_id) {
       throw new BadRequestException("User ID not found in request");

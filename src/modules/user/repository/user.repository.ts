@@ -76,7 +76,7 @@ export class UserRepository {
   }
 
   async findById(id: number): Promise<IUser | null> {
-    const query = `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
+    const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token
        FROM users
        WHERE id = ?
        LIMIT 1`
@@ -98,7 +98,7 @@ export class UserRepository {
 
   async findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
+      `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token
        FROM users
        WHERE email = ?
        LIMIT 1`,

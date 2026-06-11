@@ -21,7 +21,7 @@ export class TaskRoutes implements Routes {
         //Tasks routes
         this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
         this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskBySectionId);
-        this.router.post("/", AuthMiddleware.authenticateAccessToken(), this.taskController.createTask);
+        this.router.post("/create", AuthMiddleware.authenticateAccessToken(), this.taskController.createTask);
         this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
         this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.deleteTask);
 
