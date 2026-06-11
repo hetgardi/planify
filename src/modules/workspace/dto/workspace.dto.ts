@@ -47,6 +47,7 @@ export interface PermissionData {
 // Shape of a workspace row coming back from DB
 // -------------------------------------------------------------------
 export interface Workspace {
+  workspace_id: number;
   id: number;
   name: string;
   slug: string;
