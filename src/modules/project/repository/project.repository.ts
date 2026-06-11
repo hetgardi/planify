@@ -168,6 +168,56 @@ export default class ProjectRepository {
 
 
 
+    // ----------------------------------------
+    // get projects where user is member
+    // ----------------------------------------
+
+    //for Frontend get names instead of ids 
+
+    async getMyProjects(
+        workspaceId: number,
+        userId: number,
+    ): Promise<Project[]> {
+        
+        const [rows] = await this.pool.query<RowDataPacket[]>(
+            `
+            SELECT
+                p.*,
+
+                ptt.name AS template_type,
+                pvt.name AS visibility_type,
+                ps.name AS status
+
+            FROM projects p
+
+            INNER JOIN project_members pm
+                ON pm.project_id = p.id
+
+            INNER JOIN project_template_types ptt
+                ON ptt.id = p.template_type_id
+
+            INNER JOIN project_visibility_types pvt
+                ON pvt.id = p.visibility_type_id
+
+            INNER JOIN project_statuses ps
+                ON ps.id = p.status_id
+
+            WHERE pm.user_id = ?
+            AND p.workspace_id = ?
+            AND pm.deleted_at IS NULL
+            AND p.deleted_at IS NULL
+
+            ORDER BY p.created_at DESC
+            `,
+            [userId, workspaceId],
+        );
+
+        return rows as Project[];
+    }
+
+
+
+
 
 }
 

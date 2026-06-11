@@ -142,4 +142,20 @@ export default class ProjectService {
 
     return project;
   }
+
+
+
+  // ----------------------------------------
+  // get my projects
+  // ----------------------------------------
+  async getMyProjects(
+      workspaceId: number,
+      userId: number,
+  ): Promise<Project[]> {
+
+      return await this.projectRepo.getMyProjects(
+          workspaceId,
+          userId,
+      );
+  }
 }
