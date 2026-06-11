@@ -17,6 +17,7 @@ import { Routes } from '../../../common/interfaces/routes.interface';
 import { SectionController } from '../controller/sections.controller';
 import { ValidationMiddleware, AuthMiddleware } from '../../../middlewares/auth.middleware';
 import { AuthValidator } from '../../auth/validation/auth.validation';
+import { SectionValidation } from '../validation/sections.validation';
 
 export class SectionsRoutes implements Routes {
   path = '/sections';
@@ -28,10 +29,10 @@ export class SectionsRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.post('/create', ValidationMiddleware.validate(AuthValidator.registerUser),this.controller.createSection);
+    this.router.post('/create', ValidationMiddleware.validate(AuthValidator.registerUser), ValidationMiddleware.validate(SectionValidation.createSection), this.controller.createSection);
     this.router.get('/:id', this.controller.getSectionById);
     this.router.get('/project/:id', this.controller.getSectionsByProjectId);
-    this.router.put('/update/:id', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.updateSection);
+    this.router.put('/update/:id', ValidationMiddleware.validate(AuthValidator.loginUser), ValidationMiddleware.validate(SectionValidation.updateSection), this.controller.updateSection);
     this.router.post('/delete/:id', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.deleteSection);
   }
 }

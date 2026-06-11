@@ -26,7 +26,7 @@ export interface UpdateSection {
 }
 
 export type SectionRow = RowDataPacket & {
-   id: number;
+    id: number;
     project_id: number;
     workspace_id: number;
     name: string;
