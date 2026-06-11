@@ -99,33 +99,69 @@ export default class TaskService{
         userId: number,
         taskData: CreateTaskData
     ): Promise<Task> {
-        const existing = await this.taskRepository.findByTitle(taskData.title);
 
-        const connection = await this.taskRepository.getConnection();
-        try{
+        const connection =
+            await this.taskRepository.getConnection();
+
+        try {
+
             await connection.beginTransaction();
 
-            if(existing){
-                throw new ConflictException(
-                        `Task Title: "${taskData.title}" is already taken. Please choose a different Title.`,
-                );
+            let subtaskLevel = 0;
+
+            if (taskData.parent_task_id) {
+
+                const parentTask =
+                    await this.taskRepository.findById(
+                        taskData.parent_task_id,
+                        connection
+                    );
+
+                if (!parentTask) {
+                    throw new Error(
+                        "Parent task not found"
+                    );
+                }
+
+                if (parentTask.project_id !== projectId) {
+                    throw new Error(
+                        "Parent task must belong to the same project"
+                    );
+                }
+
+                if (parentTask.subtask_level >= 3) {
+                    throw new Error(
+                        "Maximum subtask depth reached"
+                    );
+                }
+
+                subtaskLevel = parentTask.subtask_level + 1;
             }
 
-            const task = await this.taskRepository.create({
-                section_id: sectionId,
-                project_id: projectId,
-                workspace_id: workspaceId,
-                user_id: userId,
-                ...taskData
-            }, connection);
+            const task =
+                await this.taskRepository.create(
+                    {
+                        section_id: sectionId,
+                        project_id: projectId,
+                        workspace_id: workspaceId,
+                        user_id: userId,
+                        subtask_level: subtaskLevel,
+                        ...taskData
+                    },
+                    connection
+                );
 
             await connection.commit();
 
             return task;
-        }catch(error){
+
+        } catch (error) {
+
             await connection.rollback();
             throw error;
-        }finally{
+
+        } finally {
+
             connection.release();
         }
     }
@@ -194,33 +230,6 @@ export default class TaskService{
             connection.release();
         }
     }
-
-    // async isDeveloper(
-    //     taskId: number,
-    //     userId: number,
-    // ): Promise<boolean>{
-    //     try{
-    //         const task = await this.taskRepository.findById(taskId);
-
-    //         if(!task){
-    //             throw new NotFoundException(
-    //                 `Task not found`
-    //             );
-    //         }
-
-    //         const taskMember = await this.taskRepository.findTaskMember(taskId, userId);
-
-    //         if(!taskMember){
-    //             throw new NotFoundException(
-    //               `Task member not found`,
-    //             );
-    //         }
-
-    //         return taskMem 
-    //     }catch(error){
-
-    //     }
-    // }
 }
 
 export class TaskAssigneeService {
