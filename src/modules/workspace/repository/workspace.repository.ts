@@ -7,7 +7,6 @@ import {
   CreateWorkspaceData,
   PermissionData,
   UpdateWorkspaceData,
-  UserData,
   Workspace,
   WorkspaceInvitation,
   WorkspaceMember,
@@ -495,7 +494,7 @@ GROUP BY
   async findUserByEmail(
     email: string,
     connection?: PoolConnection,
-  ): Promise<UserData | null> {
+  ): Promise<any | null> {
     const query = `
       SELECT * FROM users
       WHERE email = ? AND deleted_at IS NULL
@@ -504,7 +503,7 @@ GROUP BY
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
-    return rows[0] as UserData | null;
+    return rows[0] as any | null;
   }
 
   //-------------------------------------------------------

@@ -94,13 +94,13 @@ export interface WorkspaceInvitation {
   deleted_at?: Date | null;
 }
 
-//------------------------------------------------------------
-// UserData
-//---------------------------------------------
+// //------------------------------------------------------------
+// // UserData
+// //---------------------------------------------
 
-export interface UserData {
-  id: number;
-  email: string;
-  first_name: string;
-  last_name: string;
-}
+// export interface UserData {
+//   id: number;
+//   email: string;
+//   first_name: string;
+//   last_name: string;
+// }
