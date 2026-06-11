@@ -77,8 +77,8 @@ export interface UpdateTaskData {
     story_points?: number | null;
     start_date?: Date | null;
     due_date?: Date | null;
-    completed_at?: Date | null;
     estimated_hours?: number | null;
+    completed_at?: Date | null;
     logged_hours?: number;
     progress_pct?: number;
     is_archived?: boolean;

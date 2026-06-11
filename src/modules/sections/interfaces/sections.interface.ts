@@ -2,6 +2,7 @@ import { RowDataPacket } from 'mysql2';
 export interface Section {
     id: number;
     project_id: number;
+    workspace_id: number;
     name: string;
     display_order: number;
     color: string;
@@ -27,7 +28,8 @@ type SectionRow = RowDataPacket & {
     id: number;
     project_id: number;
     name: string;
-    position: number;
+    display_order: number;
+    color: string;
     created_at: Date;
     updated_at: Date;
 };

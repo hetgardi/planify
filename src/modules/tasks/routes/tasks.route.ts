@@ -19,20 +19,21 @@ export class TaskRoutes implements Routes {
 
     private initializeRoutes(): void {
         //Tasks routes
-        this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskById);
-        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.getTaskBySectionId);
-        this.router.post("/",AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskController.createTask);
-        this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
-        this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER']), this.taskController.deleteTask);
-        
+        this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
+        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskBySectionId);
+        this.router.post("/", AuthMiddleware.authenticateAccessToken(), this.taskController.createTask);
+        this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
+        this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.deleteTask);
+
         //Task assignees routes
-        this.router.post("/:taskId/assignees",AuthMiddleware.authenticateAccessToken(),ValidationMiddleware.validate(TaskAssigneeValidator.taskAssignee), this.taskAssigneeController.assignUser);
-        this.router.get("/:taskId/assignees",AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskAssigneeController.getAssigneesByTaskId);
-        this.router.delete("/:taskId/assignees/:userId", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']),this.taskAssigneeController.removeAssignee);
-    
+        this.router.post("/:taskId/assignees", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskAssigneeValidator.taskAssignee), this.taskAssigneeController.assignUser);
+        this.router.get("/:taskId/assignees", AuthMiddleware.authenticateAccessToken(), this.taskAssigneeController.getAssigneesByTaskId);
+        this.router.delete("/:taskId/assignees/:userId", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskAssigneeController.removeAssignee);
+
         //Task dependences routes
-        this.router.post("/dependencies", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), ValidationMiddleware.validate(TaskDependencyValidator.createDependency), this.taskDependencyController.createDependency);
-        this.router.get("/tasks/:taskId/dependencies", AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.getDependenciesByTaskId);
-        this.router.delete("/dependencies/:blockingTaskId/:dependentTaskId",AuthMiddleware.authenticateAccessToken(),checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskDependencyController.removeDependency);
+        this.router.post("/dependencies", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskDependencyValidator.createDependency), this.taskDependencyController.createDependency);
+        // this.router.get("/tasks/:taskId/dependencies", AuthMiddleware.authenticateAccessToken(), this.taskDependencyController.getDependenciesByTaskId);
+        this.router.get("/dependencies/:taskId", AuthMiddleware.authenticateAccessToken(), this.taskDependencyController.getDependenciesByTaskId);
+        this.router.delete("/dependencies/:blockingTaskId/:dependentTaskId", AuthMiddleware.authenticateAccessToken(), this.taskDependencyController.removeDependency);
     }
 }
