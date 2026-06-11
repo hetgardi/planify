@@ -10,6 +10,7 @@ import WorkspaceRepository from "../repository/workspace.repository";
 import {
   CreateWorkspaceBody,
   CreateWorkspaceData,
+  UpdateWorkspaceData,
   User,
   Workspace,
   WorkspaceInvitation,
@@ -164,7 +165,7 @@ export default class WorkspaceService {
   // ------------------------------------------------------------------
   async updateWorkspace(
     id: number,
-    data: Partial<CreateWorkspaceData> & { slug: string; plan: string },
+    data: Partial<CreateWorkspaceData>,
   ): Promise<Workspace> {
     try {
       const slug: string = slugify(data.name as string);
@@ -177,7 +178,15 @@ export default class WorkspaceService {
           );
         }
       }
-      const workspace = await this.workspaceRepo.update(id, { ...data, slug });
+
+      const updatePayload: UpdateWorkspaceData = {
+        name: data.name,
+        slug: slug,
+        plan_id: data.plan_id as number,
+        description: data.description as string,
+      };
+
+      const workspace = await this.workspaceRepo.update(id, updatePayload);
       if (!workspace) {
         throw new NotFoundException(`Workspace not found with id ${id}`);
       }
@@ -199,7 +208,8 @@ export default class WorkspaceService {
       const deletedWorkspace = await this.workspaceRepo.update(id, {
         name: workspace.name,
         slug: workspace.slug,
-        plan: workspace.plan,
+        plan_id: workspace.plan_id,
+        description: workspace.description,
         deleted_at: new Date(),
       });
       return deletedWorkspace;
@@ -457,5 +467,33 @@ export default class WorkspaceService {
     } catch (error) {
       throw error;
     }
+  }
+
+  //-----------------------------------------
+  // has permission
+  //-----------------------------------------
+  async hasPermission(
+    userId: number,
+    workspaceId: number,
+    permission: string,
+    projectId?: number, // optional — only passed for project-level operations
+  ): Promise<boolean> {
+    // always check workspace permissions
+    const workspacePerms = await this.workspaceRepo.getWorkspacePermissions(
+      userId,
+      workspaceId,
+    );
+    if (workspacePerms.includes(permission)) return true;
+
+    // if projectId provided, also check project-level permissions
+    if (projectId) {
+      const projectPerms = await this.workspaceRepo.getProjectPermissions(
+        userId,
+        projectId,
+      );
+      if (projectPerms.includes(permission)) return true;
+    }
+
+    return false;
   }
 }
