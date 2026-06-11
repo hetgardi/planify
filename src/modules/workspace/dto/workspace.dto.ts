@@ -82,12 +82,13 @@ export interface WorkspaceMember {
 // WorkSpace Invitation
 //--------------------------------------------
 export interface WorkspaceInvitation {
+  role_id: number;
   id?: number;
   workspace_id: number;
   email: string;
   role?: string;
   invited_by: number;
-  status?: "PENDING" | "ACCEPTED" | "DECLINED";
+  status_id: number;
   created_at?: Date;
   updated_at?: Date;
   deleted_at?: Date | null;

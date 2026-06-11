@@ -6,7 +6,7 @@ export class WorkspaceViewController {
   public index = (req: Request, res: Response, next: NextFunction) => {
     //send user id with render so dashboard can send request to backend using this id
     try {
-      res.render("./workspaces/index", { userId: 5 });
+      res.render("./workspaces/index", { userId: 2 });
     } catch (error) {
       next(error);
     }

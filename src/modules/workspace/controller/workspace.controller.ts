@@ -295,7 +295,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
+      (req.user as User).id = 2;
       (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 
@@ -307,14 +307,14 @@ export class WorkspaceController {
       // only superadmin and workspace admin can invite to workspace
       if ((req.user as User).role !== "SUPERADMIN") {
         {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
+          const hasPermission = await this.workspaceService.hasPermission(
             (req.user as User).id,
+            workspaceId,
+            "workspace.invite",
           );
-
-          if (!isAdmin) {
+          if (!hasPermission) {
             throw new UnauthorizedException(
-              "You are not an admin of this workspace",
+              "You are not authorized to invite someone to this workspace",
             );
           }
         }
@@ -351,7 +351,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
+      (req.user as User).id = 28;
       (req.user as User).role = "USER";
       // remove above lines after authentication is implemented
 
@@ -392,17 +392,18 @@ export class WorkspaceController {
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
-      // only superadmin and workspace admin can get workspace invitations
+      // only superadmin and permission have access to get workspace invitations
       if ((req.user as User).role !== "SUPERADMIN") {
         {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
+          const hasPermission = await this.workspaceService.hasPermission(
             (req.user as User).id,
+            workspaceId,
+            "workspace.invite",
           );
 
-          if (!isAdmin) {
+          if (!hasPermission) {
             throw new UnauthorizedException(
-              "You are not an admin of this workspace",
+              "You are not authorized to get workspace invitations",
             );
           }
         }
@@ -436,7 +437,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
+      (req.user as User).id = 28;
       (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 
@@ -445,9 +446,10 @@ export class WorkspaceController {
       if (isNaN(invitationId)) {
         return next(new BadRequestException("Invalid invitation ID format"));
       }
-
+      const { status_id } = req.body;
       const workspace = await this.workspaceService.acceptInvitation(
         invitationId,
+        status_id,
         (req.user as User).id,
       );
 
@@ -476,7 +478,7 @@ export class WorkspaceController {
     try {
       // for testing only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 6;
+      (req.user as User).id = 28;
       (req.user as User).role = "USER";
       // remove above two lines after authentication is implemented
 
@@ -485,9 +487,11 @@ export class WorkspaceController {
       if (isNaN(invitationId)) {
         return next(new BadRequestException("Invalid invitation ID format"));
       }
+      const { status_id } = req.body;
 
       const workspace = await this.workspaceService.rejectInvitation(
         invitationId,
+        status_id,
         (req.user as User).id,
       );
 
