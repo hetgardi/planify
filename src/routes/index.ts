@@ -17,18 +17,24 @@ import { HealthRoutes } from "../modules/health/routes/health.routes";
 import { WorkspaceRoutes } from "../modules/workspace/routes/workspace.route";
 import { AuthViewRoutes } from "../modules/auth-view/routes/auth-view.route";
 import { WorkspaceViewRoutes } from "../modules/workspace-view/routes/workspace-view.route";
+import { DashboardViewRoutes } from "../modules/dashboard-view/routes/dashboard-view.route";
 
 export function buildApiRouter(): Router {
   const router = Router();
 
   // Instantiate all route classes
   const routes: Routes[] = [
+    /* Api Routes */
     // new UserRoutes(),
     new AuthRoutes(),
     new HealthRoutes(),
     new WorkspaceRoutes(),
+
+    /* View Routes */
     new AuthViewRoutes(),
+    new DashboardViewRoutes(),
     new WorkspaceViewRoutes(),
+    new DashboardViewRoutes(),
   ];
 
   // Mount each route class on the router

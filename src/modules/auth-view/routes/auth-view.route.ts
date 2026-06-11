@@ -35,6 +35,7 @@ export class AuthViewRoutes implements Routes {
         /*         generalResponse({ req, res, data: req.user, message: 'User Logged In Successfully !', statusCode: HttpStatus.OK }); */
       },
     );
+    
     /*   
     this.router.get("/email/:slug", this.controller.email);
     this.router.get("/register", this.controller.register);

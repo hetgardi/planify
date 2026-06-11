@@ -386,7 +386,6 @@ export class TaskDependencyRepository {
             SELECT *
             FROM task_dependencies
             WHERE id = ?
-              AND deleted_at IS NULL
         `;
 
         const runner = connection ?? this.pool;
@@ -403,15 +402,17 @@ export class TaskDependencyRepository {
     async createDependency(
         blockingTaskId: number,
         dependentTaskId: number,
+        dependencyTypeId: number,
         connection?: PoolConnection
     ): Promise<TaskDependency | undefined> {
 
         const query = `
             INSERT INTO task_dependencies (
                 blocking_task_id,
-                dependent_task_id
+                dependent_task_id,
+                dependency_type_id
             )
-            VALUES (?, ?)
+            VALUES (?, ?, ?)
         `;
 
         const runner = connection ?? this.pool;
@@ -421,7 +422,8 @@ export class TaskDependencyRepository {
                 query,
                 [
                     blockingTaskId,
-                    dependentTaskId
+                    dependentTaskId,
+                    dependencyTypeId
                 ]
             );
 
@@ -439,11 +441,10 @@ export class TaskDependencyRepository {
         const query = `
             SELECT *
             FROM task_dependencies
-            WHERE (
+            WHERE 
                 blocking_task_id = ?
                 OR dependent_task_id = ?
-            )
-            AND deleted_at IS NULL
+            
         `;
 
         const runner = connection ?? this.pool;
@@ -463,6 +464,7 @@ export class TaskDependencyRepository {
     async findDependency(
         blockingTaskId: number,
         dependentTaskId: number,
+        dependencyTypeId: number,
         connection?: PoolConnection
     ): Promise<TaskDependency | undefined> {
 
@@ -470,9 +472,8 @@ export class TaskDependencyRepository {
             SELECT *
             FROM task_dependencies
             WHERE blocking_task_id = ?
-              AND dependent_task_id = ?
-              AND deleted_at IS NULL
-            LIMIT 1
+              , dependent_task_id = ?
+              AND dependency_type_id = ?
         `;
 
         const runner = connection ?? this.pool;
@@ -482,7 +483,8 @@ export class TaskDependencyRepository {
                 query,
                 [
                     blockingTaskId,
-                    dependentTaskId
+                    dependentTaskId,
+                    dependencyTypeId
                 ]
             );
 
@@ -492,15 +494,15 @@ export class TaskDependencyRepository {
     async removeDependency(
         blockingTaskId: number,
         dependentTaskId: number,
+        dependencyTypeId: number,
         connection?: PoolConnection
     ): Promise<boolean> {
 
         const query = `
-            UPDATE task_dependencies
-            SET deleted_at = NOW()
+            DELETE FROM task_dependencies
             WHERE blocking_task_id = ?
-              AND dependent_task_id = ?
-              AND deleted_at IS NULL
+              , dependent_task_id = ? 
+              AND dependency_type_id = ?
         `;
 
         const runner = connection ?? this.pool;
@@ -510,7 +512,8 @@ export class TaskDependencyRepository {
                 query,
                 [
                     blockingTaskId,
-                    dependentTaskId
+                    dependentTaskId,
+                    dependencyTypeId
                 ]
             );
 
