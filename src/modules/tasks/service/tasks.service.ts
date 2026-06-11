@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException } from "../../../common/helpers/response/http-exception";
-import { CreateTaskData, Task, UpdateTaskData,Project, TaskAssignee, TaskDependency } from "../interfaces/tasks.interface";
+import { CreateTaskData, Task, UpdateTaskData, Project, Section, TaskAssignee, TaskDependency } from "../interfaces/tasks.interface";
 import TaskRepository, { TaskAssigneeRepository, TaskDependencyRepository } from "../repository/tasks.repository";
 
 export default class TaskService{
@@ -9,17 +9,33 @@ export default class TaskService{
         this.taskRepository = new TaskRepository();
     }
 
-    async getWorkspaceByProjectId(projectId: number): Promise<Project> {
+    async getProjectBySectionId(sectionId: number): Promise<Section> {
         try{
-            const project = await this.taskRepository.findWorkspaceByProject(projectId);
+            const project = await this.taskRepository.findProjectBySectionId(sectionId);
 
             if(!project){
                 throw new ConflictException(
-                    `Project not found with id ${projectId}`
+                    `Project not found with section id: ${sectionId}`
                 );
             }
 
             return project;
+        }catch(error){
+            throw error;
+        }
+    }
+
+    async getWorkspaceByProjectId(projectId: number): Promise<Project> {
+        try{
+            const workspace = await this.taskRepository.findWorkspaceByProjectId(projectId);
+
+            if(!workspace){
+                throw new ConflictException(
+                    `Workspace not found with project id: ${projectId}`
+                );
+            }
+
+            return workspace;
         }catch(error){
             throw error;
         }
@@ -59,10 +75,10 @@ export default class TaskService{
         }
     }
 
-    async getTaskByProjectId(id: number): Promise<Task[]> {
+    async getTaskBySectionId(id: number): Promise<Task[]> {
 
         try{
-            const task = await this.taskRepository.findByProjectId(id);
+            const task = await this.taskRepository.findTaskBySectionId(id);
 
             if (!task) {
                 throw new ConflictException(
@@ -77,39 +93,75 @@ export default class TaskService{
     }
 
     async createTask(
+        sectionId: number,
         projectId: number,
-        userId: number,
         workspaceId: number,
-        createdBy: number,
+        userId: number,
         taskData: CreateTaskData
     ): Promise<Task> {
-        const existing = await this.taskRepository.findByTitle(taskData.title);
 
-        const connection = await this.taskRepository.getConnection();
-        try{
+        const connection =
+            await this.taskRepository.getConnection();
+
+        try {
+
             await connection.beginTransaction();
 
-            if(existing){
-                throw new ConflictException(
-                        `Task Title: "${taskData.title}" is already taken. Please choose a different Title.`,
-                );
+            let subtaskLevel = 0;
+
+            if (taskData.parent_task_id) {
+
+                const parentTask =
+                    await this.taskRepository.findById(
+                        taskData.parent_task_id,
+                        connection
+                    );
+
+                if (!parentTask) {
+                    throw new Error(
+                        "Parent task not found"
+                    );
+                }
+
+                if (parentTask.project_id !== projectId) {
+                    throw new Error(
+                        "Parent task must belong to the same project"
+                    );
+                }
+
+                if (parentTask.subtask_level >= 3) {
+                    throw new Error(
+                        "Maximum subtask depth reached"
+                    );
+                }
+
+                subtaskLevel =parentTask.subtask_level + 1;
             }
 
-            const task = await this.taskRepository.create({
-                project_id: projectId,
-                user_id: userId,
-                workspace_id: workspaceId,
-                created_by: createdBy,
-                ...taskData
-            }, connection);
+            const task =
+                await this.taskRepository.create(
+                    {
+                        section_id: sectionId,
+                        project_id: projectId,
+                        workspace_id: workspaceId,
+                        user_id: userId,
+                        subtask_level: subtaskLevel,
+                        ...taskData
+                    },
+                    connection
+                );
 
             await connection.commit();
 
             return task;
-        }catch(error){
+
+        } catch (error) {
+
             await connection.rollback();
             throw error;
-        }finally{
+
+        } finally {
+
             connection.release();
         }
     }
@@ -178,33 +230,6 @@ export default class TaskService{
             connection.release();
         }
     }
-
-    // async isDeveloper(
-    //     taskId: number,
-    //     userId: number,
-    // ): Promise<boolean>{
-    //     try{
-    //         const task = await this.taskRepository.findById(taskId);
-
-    //         if(!task){
-    //             throw new NotFoundException(
-    //                 `Task not found`
-    //             );
-    //         }
-
-    //         const taskMember = await this.taskRepository.findTaskMember(taskId, userId);
-
-    //         if(!taskMember){
-    //             throw new NotFoundException(
-    //               `Task member not found`,
-    //             );
-    //         }
-
-    //         return taskMem 
-    //     }catch(error){
-
-    //     }
-    // }
 }
 
 export class TaskAssigneeService {
@@ -303,7 +328,8 @@ export class TaskDependencyService {
 
     async createDependency(
         blockingTaskId: number,
-        dependentTaskId: number
+        dependentTaskId: number,
+        dependencyTypeId: number
     ): Promise<TaskDependency> {
 
         const connection =
@@ -323,6 +349,7 @@ export class TaskDependencyService {
                 await this.taskDependencyRepository.findDependency(
                     blockingTaskId,
                     dependentTaskId,
+                    dependencyTypeId,
                     connection
                 );
 
@@ -336,6 +363,7 @@ export class TaskDependencyService {
                 await this.taskDependencyRepository.createDependency(
                     blockingTaskId,
                     dependentTaskId,
+                    dependencyTypeId,
                     connection
                 );
 
@@ -369,7 +397,8 @@ export class TaskDependencyService {
 
     async removeDependency(
         blockingTaskId: number,
-        dependentTaskId: number
+        dependentTaskId: number,
+        dependencyTypeId: number
     ): Promise<void> {
 
         const connection =
@@ -384,6 +413,7 @@ export class TaskDependencyService {
                     .removeDependency(
                         blockingTaskId,
                         dependentTaskId,
+                        dependencyTypeId,
                         connection
                     );
 

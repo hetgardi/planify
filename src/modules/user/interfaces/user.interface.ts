@@ -22,6 +22,7 @@ export interface IUser extends RowDataPacket{
   weekly_capacity_hours: number;
   is_active: boolean;
   last_login_at:Date;
+  refresh_token?: string;
   createdAt: Date;
   updatedAt: Date;
   deleted_at: Date;

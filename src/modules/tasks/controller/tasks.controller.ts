@@ -17,12 +17,14 @@ export class TaskController {
         const user = req.user as User;
 
         try{
-            const workspaceData = await this.taskService.getWorkspaceByProjectId(Number(req.params.id));
+            const projectData = await this.taskService.getProjectBySectionId(Number(req.params.id));
+            const projectId = projectData.project_id;
 
+            const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
             const workspaceId = workspaceData.workspace_id;
 
             const task = await this.taskService.createTask(
-                Number(req.params.id), user.id, workspaceId, user.id, body
+                Number(req.params.id), projectId, workspaceId, user.id, body
             )
 
             generalResponse({
@@ -63,7 +65,7 @@ export class TaskController {
         }
     }
 
-    public getTaskByProjectId = async (
+    public getTaskBySectionId = async (
         req: Request,
         res: Response,
         next: NextFunction
@@ -71,7 +73,7 @@ export class TaskController {
 
         try {
 
-            const task = await this.taskService.getTaskByProjectId(
+            const task = await this.taskService.getTaskBySectionId(
                 Number(req.params.id)
             );
 
@@ -252,7 +254,8 @@ export class TaskDependencyController {
             const dependency =
                 await this.taskDependencyService.createDependency(
                     Number(req.body.blocking_task_id),
-                    Number(req.body.dependent_task_id)
+                    Number(req.body.dependent_task_id),
+                    Number(req.body.dependency_type_id)
                 );
 
             generalResponse({
@@ -304,7 +307,8 @@ export class TaskDependencyController {
 
             await this.taskDependencyService.removeDependency(
                 Number(req.params.blockingTaskId),
-                Number(req.params.dependentTaskId)
+                Number(req.params.dependentTaskId),
+                Number(req.params.dependencyTypeId)
             );
 
             generalResponse({

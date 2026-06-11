@@ -34,6 +34,7 @@ export function buildApiRouter(): Router {
     new AuthViewRoutes(),
     new DashboardViewRoutes(),
     new WorkspaceViewRoutes(),
+    new DashboardViewRoutes(),
   ];
 
   // Mount each route class on the router

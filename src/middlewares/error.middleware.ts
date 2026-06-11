@@ -13,13 +13,14 @@ import { Request, Response, NextFunction } from "express";
 import { HttpException } from "../common/helpers/response/http-exception";
 import { HttpStatus } from "../common/constants/http.constants";
 
-export function notFoundMiddleware(req: Request, res: Response, next : NextFunction): void {
-   const error = new HttpException(
+export function notFoundMiddleware(req: Request, res: Response, next: NextFunction): void {
+  const error = new HttpException(
     `Route not found: ${req.method} ${req.originalUrl}`,
     HttpStatus.NOT_FOUND
   );
 
-  return res.render("./error/404");
+  next();
+  // return res.render("./error/404");
 }
 
 export function errorMiddleware(

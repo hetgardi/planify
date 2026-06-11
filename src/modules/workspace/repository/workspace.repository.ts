@@ -5,6 +5,7 @@ import connectionPool from "../../../database/mysql/client";
 import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
   CreateWorkspaceData,
+  PermissionData,
   UserData,
   Workspace,
   WorkspaceInvitation,
@@ -37,22 +38,20 @@ export default class WorkspaceRepository {
   // transaction. If not passed, runs as a standalone query.
   // ------------------------------------------------------------------
   async create(
-    data: { user_id: number } & Omit<CreateWorkspaceData, "user_id"> & {
-        slug: string;
-        plan: string;
-        description: string;
-      },
+    data: Omit<CreateWorkspaceData, "user_id"> & {
+      user_id: number;
+    },
     connection?: PoolConnection,
   ): Promise<Workspace> {
     const query = `
-      INSERT INTO workspaces (user_id ,name, slug, plan , description)
+      INSERT INTO workspaces (user_id ,name, slug, plan_id , description)
       VALUES (? , ?, ?, ? , ?)
     `;
     const values = [
       data.user_id,
       data.name,
       data.slug,
-      data.plan,
+      data.plan_id,
       data.description,
     ];
 
@@ -70,14 +69,14 @@ export default class WorkspaceRepository {
   // Always runs inside the same transaction as create().
   // ------------------------------------------------------------------
   async addMember(
-    data: { workspace_id: number; user_id: number; role: "ADMIN" | "MEMBER" },
+    data: { workspace_id: number; user_id: number; role_id: number },
     connection?: PoolConnection,
   ): Promise<void> {
     const query = `
-      INSERT INTO workspace_members (workspace_id, user_id, role)
+      INSERT INTO workspace_members (workspace_id, user_id, role_id)
       VALUES (?, ?, ?)
     `;
-    const values = [data.workspace_id, data.user_id, data.role];
+    const values = [data.workspace_id, data.user_id, data.role_id];
 
     const runner = connection ?? this.pool;
     await runner.query<ResultSetHeader>(query, values);
@@ -447,5 +446,60 @@ GROUP BY
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
     return rows as WorkspaceInvitation[] | [];
+  }
+
+  //----------------------------------
+  // get scope_id from name
+  //---------------------------------
+  async getScopeIdByName(
+    name: string,
+    connection?: PoolConnection,
+  ): Promise<number | null> {
+    const query = `SELECT id FROM permission_scopes WHERE name = ?`;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [name]);
+    return rows[0]?.id as number | null;
+  }
+
+  //-----------------------------------
+  // insert role
+  //-----------------------------------
+  async insertRole(
+    role: {
+      workspaceId: number;
+      name: string;
+      scopeId: number;
+    },
+    connection?: PoolConnection,
+  ): Promise<number> {
+    const query = `INSERT INTO roles (workspace_id, name, scope_id, is_default) VALUES (?, ?, ?, 1)`;
+    const values = [role.workspaceId, role.name, role.scopeId];
+    const runner = connection ?? this.pool;
+    const [result] = await runner.query<ResultSetHeader>(query, values);
+    return result.insertId;
+  }
+
+  //-------------------------------------
+  // get all permissions
+  //---------------------------------
+  async getAllPermissions(
+    connection?: PoolConnection,
+  ): Promise<PermissionData[] | []> {
+    const query = `SELECT id FROM permissions`;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query);
+    return rows as PermissionData[] | [];
+  }
+
+  //-----------------------------------------
+  // insert role_permissions
+  //------------------------------------
+  async insertRolePermissions(
+    values: [number, number][],
+    connection: PoolConnection,
+  ): Promise<void> {
+    const query = `INSERT INTO role_permissions (role_id, permission_id) VALUES ?`;
+    const runner = connection ?? this.pool;
+    await runner.query(query, [values]);
   }
 }

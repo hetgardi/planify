@@ -18,7 +18,7 @@ import express, { Application } from "express";
 import { buildApiRouter } from "./routes";
 import {
   notFoundMiddleware,
-  errorMiddleware
+  errorMiddleware,
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
