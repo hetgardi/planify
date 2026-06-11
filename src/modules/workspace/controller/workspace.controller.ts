@@ -22,11 +22,12 @@ export class WorkspaceController {
     this.workspaceService = new WorkspaceService();
   }
 
-  // ------------------------------------------------------------------
+  // ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  // Fix Anyone can create workspace and user become owner of workspace and roles and permission will be set after role added to workspace
   // POST /workspace
   // Body: { name: string }
   // Auth middleware must run before this — req.user.id must exist
-  // ------------------------------------------------------------------
+  // ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
   public createWorkspace = async (
     req: Request,
     res: Response,
@@ -124,6 +125,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
+  // fix only mebers of workspace can access this workspace
   // get workspace by workspace id
   // GET /workspace/:id
   //------------------------------------------------------------------
@@ -139,11 +141,19 @@ export class WorkspaceController {
       (req.user as User).id = 2;
       (req.user as User).role = "USER";
       // remove above three line after authentication is implemented
-
       const workspaceId = parseInt(req.params.id as string, 10);
-
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      const isMember = await this.workspaceService.isMemberOfWorkspace(
+        (req.user as User).id,
+        workspaceId,
+      );
+
+      if (!isMember) {
+        throw new UnauthorizedException(
+          "You are not authorized to access this workspace",
+        );
       }
 
       const workspace =
@@ -166,7 +176,6 @@ export class WorkspaceController {
   // update workspace (only superadmin and who has workspace.update permission)
   // PUT /workspace/:id
   //------------------------------------------------------------------
-
   public updateWorkspace = async (
     req: Request,
     res: Response,

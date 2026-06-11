@@ -131,6 +131,25 @@ export default class WorkspaceService {
   }
 
   //----------------------------------------
+  // check user is member of workspace or not
+  //----------------------------------------
+  async isMemberOfWorkspace(
+    userId: number,
+    workspaceId: number,
+  ): Promise<boolean> {
+    try {
+      const member = await this.workspaceRepo.findWorkspaceByUserId(userId);
+      // console.log(member);
+      if (member.filter((member) => member.id === workspaceId).length > 0) {
+        return true;
+      }
+      return false;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //----------------------------------------
   // get workspace by user id
   //----------------------------------------
   async getWorkspaceByUserId(id: number): Promise<Workspace[]> {

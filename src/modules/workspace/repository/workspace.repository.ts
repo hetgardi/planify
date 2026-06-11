@@ -112,20 +112,44 @@ export default class WorkspaceRepository {
   }
 
   //--------------------------------------------
-  // find workspaces by user id
+  // find workspaces by user id gives user role member count
   //--------------------------------------------
   async findWorkspaceByUserId(
     userId: number,
     connection?: PoolConnection,
-  ): Promise<Workspace[] | undefined> {
+  ): Promise<Workspace[] | []> {
     const query = `
-      SELECT w.* , wm.role_id as user_role_id FROM workspaces w
-      JOIN workspace_members wm ON w.id = wm.workspace_id
-      WHERE wm.user_id = ? AND w.deleted_at IS NULL
+      select 
+        w.id , 
+        w.name , 
+        w.slug , 
+        w.plan_id , 
+        w.description , 
+        wm.role_id as user_role_id , 
+        COUNT(wm.id) as member_count
+      from workspaces w
+      join workspace_members wm on w.id = wm.workspace_id
+      where wm.user_id = ?
+      group by w.id
     `;
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
+    for (const row of rows) {
+      row.role_name = await this.getRoleName(row.user_role_id);
+    }
     return rows as Workspace[];
+  }
+
+  //------------------------------------------
+  // get role name from role id
+  //------------------------------------------
+  async getRoleName(roleId: number): Promise<string> {
+    const query = `
+      SELECT name FROM roles
+      WHERE id = ? 
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [roleId]);
+    return rows[0].name as string;
   }
 
   //--------------------------------------------
