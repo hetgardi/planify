@@ -18,42 +18,18 @@ import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
+import { cookieExtractor } from '../../../utils/helpers';
+import { UnauthorizedException } from '../../../common/helpers/response/http-exception';
 
 
 export class AuthController {
   private authService = new AuthService();
-  showRegister(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from signup")
-    // res.render('auth/register', {
-    //   title: 'Create account'
-    // });
-  }
-
-  showLogin(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from login")
-    // res.render('auth/login', {
-    //   title: 'login account'
-    // });
-  }
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
     res.cookie("accessToken", result.accessToken)
     res.cookie("refreshToken", result.refreshToken)
-      // res.cookie('refreshToken', result.refreshToken, {
-      //   httpOnly: true,
-      //   secure: process.env.NODE_ENV === 'production',
-      //   sameSite: 'strict',
-      //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-      // });
+
     generalResponse({
       req,
       res,
@@ -70,19 +46,13 @@ export class AuthController {
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
     });
-    
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
-    //   res.cookie('refreshToken', result.refreshToken, {
-    //   httpOnly: true,
-    //   secure: process.env.NODE_ENV === 'production',
-    //   sameSite: 'strict',
-    //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-    // });
+    res.cookie("accessToken", result.accessToken);
+    res.cookie("refreshToken", result.refreshToken);
+    
     generalResponse({ req, res, data: {
         user: {
           id: result.user.id,
@@ -113,54 +83,23 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
 
-  showForgetPassword(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from forget password page");
-    // res.render('auth/forgotPassword', {
-    //   title: 'Create account'
-    // });
-  };
-
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
+    const result = await this.authService.forgotPassword(req.body);
+    res.cookie("forgetPasswordToken", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
 
-    const result = await this.authService.forgotEmailValidate(req.body)
-    
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+    generalResponse({ req, res, data: {otp : result.otp}, message: 'Otp Sended Successfully Check Your Email !' });
   });
 
-  showResetPassword(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    const token = req.params.token as string
-    console.log("token is", token);
+  resetPassword = catchAsync(async (req: Request, res: Response) => {
+    const token = cookieExtractor(req, "forgetPasswordToken");
 
-    const result = this.authService.showResetPassword(token)
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+    if (!token) {
+        throw new UnauthorizedException("Otp Has Been Expired !");
+    }
 
-  }
-
-  reset_password = catchAsync(async (req: Request, res: Response) => {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    const token = req.params.token as string
     const { newPassword, otp } = req.body;
-    console.log("token is", token);
-
-    const result = this.authService.resetPassword(token,newPassword,otp)
-    generalResponse({ req, res, data: result, message: 'password updated' });
-  });
-
-  getRemainTime = catchAsync(async (req: Request, res: Response) => {
-    const email = req.params.email as string;
-    const result = this.authService.getRemainTime(email)
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+    const result = this.authService.resetPassword(token, newPassword, otp);
+    generalResponse({ req, res, data: result, message: 'Password Changed Successfully !' });
   });
 }
 

@@ -33,7 +33,6 @@ import pool from "../../../database/mysql/client";
 import { type IUser, type CreateUserInput } from "../../user/interfaces/user.interface";
 
 export class UserRepository {
-
   async create(input: CreateUserInput): Promise<IUser> {
     const query = `
     INSERT INTO users 
@@ -94,13 +93,14 @@ export class UserRepository {
        LIMIT 1`,
       [email]
     );
-
+    
     return rows[0] ?? null;
   }
 
   async otpdetails(id: number) {
-    const query = "select * from userotp where user_id = ?;"
-    const [rows] = await pool.execute<RowDataPacket[]>(query, [id])
+    const query = "select * from forget_password where user_id = ? order by id desc limit 1;";
+    const [rows] = await pool.execute<RowDataPacket[]>(query, [id]);
+        
     // console.log(rows);
     return rows[0] ?? null;
   }

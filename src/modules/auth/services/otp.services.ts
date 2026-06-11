@@ -9,7 +9,6 @@ export class OtpService {
   private otpRepo = new OtpRepository();
 
   async generateOtp(email: string): Promise<string> {
-
     const user = await this.userRepo.findByEmail(email);
 
     if (!user) {
@@ -20,19 +19,13 @@ export class OtpService {
 
     if (
       existingOtp &&
-      new Date(existingOtp.expires_at) > new Date()
+      new Date(existingOtp.expiration_time) > new Date()
     ) {
-      throw new ConflictException(
-        "OTP already sent. Please wait."
-      );
+      throw new ConflictException("OTP already sent. Please wait.");
     }
 
-    await this.otpRepo.deleteByUserId(user.id);
-
     const otp = crypto.randomInt(100000, 999999).toString();
-
     await this.otpRepo.create(user.id, otp);
-
 
     return otp;
   }
@@ -41,14 +34,13 @@ export class OtpService {
     email: string,
     enteredOtp: string
   ): Promise<boolean> {
-
     const user = await this.userRepo.findByEmail(email);
 
     if (!user) {
       throw new UnauthorizedException("Invalid email");
     }
 
-    const otpRecord = await this.otpRepo.findValidOtp(
+    const otpRecord = await this.otpRepo.verifyOtp(
       user.id,
       enteredOtp
     );
@@ -56,8 +48,6 @@ export class OtpService {
     if (!otpRecord) {
       return false;
     }
-
-    await this.otpRepo.deleteByUserId(user.id);
 
     return true;
   }

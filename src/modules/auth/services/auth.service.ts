@@ -30,6 +30,7 @@ import { OtpService } from "./otp.services";
 export class AuthService {
   private userRepo = new UserRepository();
   private otpService = new OtpService();
+
   async register(data: {
     first_name: string;
     last_name: string;
@@ -37,7 +38,7 @@ export class AuthService {
     password: string;
   }) {
     const existingUser = await this.userRepo.findByEmail(data.email);
-    if (existingUser) throw new ConflictException("Email already registered");
+    if (existingUser) throw new ConflictException("Email already registered !");
 
     const hashedPassword = await bcrypt.hash(data.password, 12);
     const user = await this.userRepo.create({
@@ -59,10 +60,10 @@ export class AuthService {
 
   async login(data: { email: string; password: string }) {
     const user = await this.userRepo.findByEmail(data.email);
-    if (!user) throw new UnauthorizedException("Invalid credentials");
+    if (!user) throw new UnauthorizedException("Invalid Email & Password !");
 
     const isMatch = await bcrypt.compare(data.password, user.password_hash);
-    if (!isMatch) throw new UnauthorizedException("Invalid credentials");
+    if (!isMatch) throw new UnauthorizedException("Invalid Email & Password !");
 
     const tokens = this.generateTokens({
       id: user.id,
@@ -83,14 +84,14 @@ export class AuthService {
     const refreshToken = jwt.sign(payload, env.JWT_REFRESH_SECRET, {
       expiresIn: env.JWT_REFRESH_EXPIRES_IN as any,
     });
-    // const forgetPasswordToken = jwt.sign(payload, env.FORGOT_PASSWORD_SECRET, {expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any});
+
     return { accessToken, refreshToken };
   }
 
   async refreshToken(data: { refreshToken: string }) {
     const { refreshToken } = data;
     if (!refreshToken) {
-      throw new UnauthorizedException("can not get refresh token");
+      throw new UnauthorizedException("Refresh Token Is Required !");
     }
     console.log("refresh token get", refreshToken);
 
@@ -132,23 +133,27 @@ export class AuthService {
     };
   }
 
-  async forgotEmailValidate(data: { email: string }) {
+  async forgotPassword(data: { email: string }) {
+    // Step 1: Check Is User Exists With This Email Id Or Not  
     const user = await this.userRepo.findByEmail(data.email);
-    if (!user) throw new UnauthorizedException("Invalid credentials");
+    if (!user) throw new UnauthorizedException("Invalid credentials !");
 
+    // Step 2: Check Is Any Otp Is Active Or Not Expired Then If Not Expired Then
     const userotpdetails = await this.userRepo.otpdetails(user.id);
-
     const myDate = new Date(); // current time on local server not utc.
-
     if (
       userotpdetails &&
       userotpdetails[0] &&
       userotpdetails[0].length !== 0 &&
       userotpdetails[0].expires_at > myDate
     ) {
-      throw new ConflictException("wait for a time you already has otp");
+      throw new ConflictException("Wait A Minute Otp Has Been Already Sended !");
     }
 
+    // Step 3: Else Generate New Otp
+    const otp: string = await this.otpService.generateOtp(user.email);
+
+    // Step 4: Generate Token For Verification Of User That User Has Active Session Of Forget Password 
     const payload = {
       email: user.email,
     };
@@ -157,14 +162,10 @@ export class AuthService {
       expiresIn: env.FORGET_PASSWORD_EXPIRES_IN as any,
     });
 
-    console.log(forgetPasswordToken);
-
-    const url = `/api/v1/auth/reset-password/${forgetPasswordToken}`;
-
-    console.log("email sends");
-
+    // Step 5: Returning Token And For Not Sending Email This This Time We are also sending otp also
     return {
-      url: url,
+      forgetPasswordToken: forgetPasswordToken,
+      otp: otp,
     };
   }
 
@@ -226,22 +227,18 @@ export class AuthService {
     const email = decode.email;
 
     if (!email) {
-      throw new UnauthorizedException("invalid email");
+      throw new UnauthorizedException("Invalid Credentials !");
     }
 
-    console.log(otp);
     const isValidOtp = await this.otpService.verifyOtp(email, otp);
 
     if (!isValidOtp) {
-      throw new UnauthorizedException("invalid otp");
+      throw new UnauthorizedException("Otp Is Incorrect Please Check One More Time !");
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-
     await this.userRepo.updatePassword(hashedPassword, email);
 
-    return {
-      message: "password updated successfully",
-    };
+    return {message: "Password Changed Successfully !"};
   }
 }

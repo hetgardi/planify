@@ -23,8 +23,8 @@ import {
 import path from "node:path";
 import passport from "passport";
 import cookieParser from 'cookie-parser';
-import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { configureGooglePassport } from "./config/passport-oauth.config";
+
 export function createApp(): Application {
   const app = express();
 

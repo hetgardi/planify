@@ -17,44 +17,14 @@
  *   - Request/response handling (belongs in controllers/middlewares)
  */
 
-// export function slugify(text: string): string {
-//   return text
-//     .toLowerCase()
-//     .trim()
-//     .replace(/[^\w\s-]/g, '')
-//     .replace(/[\s_-]+/g, '-')
-//     .replace(/^-+|-+$/g, '');
-// }
+import { Request } from "express";
 
-// export function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
-//   return keys.reduce((result, key) => {
-//     if (key in obj) result[key] = obj[key];
-//     return result;
-//   }, {} as Pick<T, K>);
-// }
+export function cookieExtractor(req: Request, name: string): string {
+  var token = null;
 
-// export function omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
-//   const result = { ...obj };
-//   keys.forEach((key) => delete result[key]);
-//   return result;
-// }
+  if (req && req.cookies) {
+    token = req.cookies[name];
+  }
 
-// export function calculatePagination(total: number, page: number, limit: number) {
-//   return {
-//     total,
-//     page,
-//     limit,
-//     totalPages: Math.ceil(total / limit),
-//     hasNext: page * limit < total,
-//     hasPrev: page > 1,
-//   };
-// }
-
-// export function generateRandomString(length: number = 32): string {
-//   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-//   let result = '';
-//   for (let i = 0; i < length; i++) {
-//     result += chars.charAt(Math.floor(Math.random() * chars.length));
-//   }
-//   return result;
-// }
+  return token;
+}
