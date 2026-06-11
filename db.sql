@@ -1,3 +1,19 @@
+-- =============================================================
+--  PLNIFY — Collaborative Task & Project Management (SaaS)
+--  MySQL Schema — Final Version v5
+--  Changes from v4:
+--    - All ENUMs replaced with lookup tables (pivot-friendly)
+--    - refresh_token stored as TEXT (was already TEXT, confirmed)
+--    - workspace_invitations + project_invitations: deleted_at added
+--    - tasks: workspace_id already present, confirmed
+--    - task_assignees: assigned_by column added
+--    - task_dependencies: converted to lookup table (dependency_types)
+--    - project template_type, status, visibility: lookup tables
+--    - All ENUMs removed — dynamic control everywhere
+--  All PKs: INT UNSIGNED AUTO_INCREMENT (consistent)
+--  Soft deletes on all core tables
+-- =============================================================
+
 SET FOREIGN_KEY_CHECKS = 0;
 
 SET
@@ -53,11 +69,7 @@ CREATE TABLE permission_scopes (
     CONSTRAINT uq_permission_scopes_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    permission_scopes (name)
-VALUES ('GLOBAL'),
-    ('WORKSPACE'),
-    ('PROJECT');
+INSERT INTO permission_scopes (name) VALUES ('GLOBAL'), ('WORKSPACE'), ('PROJECT');
 
 -- -------------------------------------------------------------
 -- L4. WORKSPACE_PLANS
@@ -65,18 +77,13 @@ VALUES ('GLOBAL'),
 --     Seed: FREE, PRO, BUSINESS, ENTERPRISE
 -- -------------------------------------------------------------
 CREATE TABLE workspace_plans (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_workspace_plans PRIMARY KEY (id),
     CONSTRAINT uq_workspace_plans_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    workspace_plans (name)
-VALUES ('FREE'),
-    ('PRO'),
-    ('BUSINESS'),
-    ('ENTERPRISE');
+INSERT INTO workspace_plans (name) VALUES ('FREE'), ('PRO'), ('BUSINESS'), ('ENTERPRISE');
 
 -- -------------------------------------------------------------
 -- L5. INVITATION_STATUSES
@@ -84,18 +91,13 @@ VALUES ('FREE'),
 --     Seed: PENDING, ACCEPTED, EXPIRED, DECLINED
 -- -------------------------------------------------------------
 CREATE TABLE invitation_statuses (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_invitation_statuses PRIMARY KEY (id),
     CONSTRAINT uq_invitation_statuses_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    invitation_statuses (name)
-VALUES ('PENDING'),
-    ('ACCEPTED'),
-    ('EXPIRED'),
-    ('DECLINED');
+INSERT INTO invitation_statuses (name) VALUES ('PENDING'), ('ACCEPTED'), ('EXPIRED'), ('DECLINED');
 
 -- -------------------------------------------------------------
 -- L6. PROJECT_TEMPLATE_TYPES
@@ -104,19 +106,15 @@ VALUES ('PENDING'),
 --     Add more anytime — no schema change needed.
 -- -------------------------------------------------------------
 CREATE TABLE project_template_types (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(80) NOT NULL,
-    description VARCHAR(255) NULL,
+    id          TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name        VARCHAR(80)      NOT NULL,
+    description VARCHAR(255)     NULL,
     CONSTRAINT pk_project_template_types PRIMARY KEY (id),
     CONSTRAINT uq_project_template_types_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    project_template_types (name)
-VALUES ('KANBAN'),
-    ('SCRUM'),
-    ('GANTT'),
-    ('CONTENT_CALENDAR');
+INSERT INTO project_template_types (name) VALUES
+    ('KANBAN'), ('SCRUM'), ('GANTT'), ('CONTENT_CALENDAR');
 
 -- -------------------------------------------------------------
 -- L7. PROJECT_VISIBILITY_TYPES
@@ -124,16 +122,13 @@ VALUES ('KANBAN'),
 --     Seed: PUBLIC, PRIVATE
 -- -------------------------------------------------------------
 CREATE TABLE project_visibility_types (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_project_visibility_types PRIMARY KEY (id),
     CONSTRAINT uq_project_visibility_types_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    project_visibility_types (name)
-VALUES ('PUBLIC'),
-    ('PRIVATE');
+INSERT INTO project_visibility_types (name) VALUES ('PUBLIC'), ('PRIVATE');
 
 -- -------------------------------------------------------------
 -- L8. PROJECT_STATUSES
@@ -141,18 +136,13 @@ VALUES ('PUBLIC'),
 --     Seed: ACTIVE, ON_HOLD, COMPLETED, ARCHIVED
 -- -------------------------------------------------------------
 CREATE TABLE project_statuses (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_project_statuses PRIMARY KEY (id),
     CONSTRAINT uq_project_statuses_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    project_statuses (name)
-VALUES ('ACTIVE'),
-    ('ON_HOLD'),
-    ('COMPLETED'),
-    ('ARCHIVED');
+INSERT INTO project_statuses (name) VALUES ('ACTIVE'), ('ON_HOLD'), ('COMPLETED'), ('ARCHIVED');
 
 -- -------------------------------------------------------------
 -- L9. SPRINT_STATUSES
@@ -160,17 +150,13 @@ VALUES ('ACTIVE'),
 --     Seed: PLANNED, ACTIVE, COMPLETED
 -- -------------------------------------------------------------
 CREATE TABLE sprint_statuses (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_sprint_statuses PRIMARY KEY (id),
     CONSTRAINT uq_sprint_statuses_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    sprint_statuses (name)
-VALUES ('PLANNED'),
-    ('ACTIVE'),
-    ('COMPLETED');
+INSERT INTO sprint_statuses (name) VALUES ('PLANNED'), ('ACTIVE'), ('COMPLETED');
 
 -- -------------------------------------------------------------
 -- L10. TASK_TYPES
@@ -178,19 +164,13 @@ VALUES ('PLANNED'),
 --      Seed: STORY, BUG, TASK, EPIC, SUBTASK
 -- -------------------------------------------------------------
 CREATE TABLE task_types (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_task_types PRIMARY KEY (id),
     CONSTRAINT uq_task_types_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    task_types (name)
-VALUES ('STORY'),
-    ('BUG'),
-    ('TASK'),
-    ('EPIC'),
-    ('SUBTASK');
+INSERT INTO task_types (name) VALUES ('STORY'), ('BUG'), ('TASK'), ('EPIC'), ('SUBTASK');
 
 -- -------------------------------------------------------------
 -- L11. TASK_PRIORITIES
@@ -198,19 +178,15 @@ VALUES ('STORY'),
 --      Seed: LOW, MEDIUM, HIGH, URGENT
 -- -------------------------------------------------------------
 CREATE TABLE task_priorities (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id           TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name         VARCHAR(50)      NOT NULL,
     display_order TINYINT UNSIGNED NOT NULL DEFAULT 1,
     CONSTRAINT pk_task_priorities PRIMARY KEY (id),
     CONSTRAINT uq_task_priorities_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    task_priorities (name, display_order)
-VALUES ('LOW', 1),
-    ('MEDIUM', 2),
-    ('HIGH', 3),
-    ('URGENT', 4);
+INSERT INTO task_priorities (name, display_order) VALUES
+    ('LOW', 1), ('MEDIUM', 2), ('HIGH', 3), ('URGENT', 4);
 
 -- -------------------------------------------------------------
 -- L12. TASK_STATUSES
@@ -224,25 +200,20 @@ VALUES ('LOW', 1),
 --      Seed: TODO, IN_PROGRESS, IN_REVIEW, DONE, CANCELLED
 -- -------------------------------------------------------------
 CREATE TABLE task_statuses (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
-    is_terminal TINYINT(1) NOT NULL DEFAULT 0, -- DONE/CANCELLED = terminal
+    id           TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name         VARCHAR(50)      NOT NULL,
+    is_terminal  TINYINT(1)       NOT NULL DEFAULT 0, -- DONE/CANCELLED = terminal
     display_order TINYINT UNSIGNED NOT NULL DEFAULT 1,
     CONSTRAINT pk_task_statuses PRIMARY KEY (id),
     CONSTRAINT uq_task_statuses_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    task_statuses (
-        name,
-        is_terminal,
-        display_order
-    )
-VALUES ('TODO', 0, 1),
+INSERT INTO task_statuses (name, is_terminal, display_order) VALUES
+    ('TODO',        0, 1),
     ('IN_PROGRESS', 0, 2),
-    ('IN_REVIEW', 0, 3),
-    ('DONE', 1, 4),
-    ('CANCELLED', 1, 5);
+    ('IN_REVIEW',   0, 3),
+    ('DONE',        1, 4),
+    ('CANCELLED',   1, 5);
 
 -- -------------------------------------------------------------
 -- L13. DEPENDENCY_TYPES
@@ -251,19 +222,15 @@ VALUES ('TODO', 0, 1),
 --      Add more dependency kinds anytime without ALTER TABLE.
 -- -------------------------------------------------------------
 CREATE TABLE dependency_types (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(80) NOT NULL,
-    description VARCHAR(255) NULL,
+    id          TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name        VARCHAR(80)      NOT NULL,
+    description VARCHAR(255)     NULL,
     CONSTRAINT pk_dependency_types PRIMARY KEY (id),
     CONSTRAINT uq_dependency_types_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    dependency_types (name)
-VALUES ('BLOCKS'),
-    ('IS_BLOCKED_BY'),
-    ('RELATES_TO'),
-    ('DUPLICATES');
+INSERT INTO dependency_types (name) VALUES
+    ('BLOCKS'), ('IS_BLOCKED_BY'), ('RELATES_TO'), ('DUPLICATES');
 
 -- -------------------------------------------------------------
 -- L14. NOTIFICATION_CHANNELS
@@ -271,17 +238,13 @@ VALUES ('BLOCKS'),
 --      Seed: INAPP, EMAIL, SLACK
 -- -------------------------------------------------------------
 CREATE TABLE notification_channels (
-    id TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(50) NOT NULL,
+    id   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50)      NOT NULL,
     CONSTRAINT pk_notification_channels PRIMARY KEY (id),
     CONSTRAINT uq_notification_channels_name UNIQUE (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-INSERT INTO
-    notification_channels (name)
-VALUES ('INAPP'),
-    ('EMAIL'),
-    ('SLACK');
+INSERT INTO notification_channels (name) VALUES ('INAPP'), ('EMAIL'), ('SLACK');
 
 -- =============================================================
 --  SECTION 1 — USERS & AUTH
@@ -298,31 +261,33 @@ VALUES ('INAPP'),
 --    refresh_token stored as TEXT (long JWT / opaque token safe)
 -- -------------------------------------------------------------
 CREATE TABLE users (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    email VARCHAR(255) NOT NULL,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    avatar_url VARCHAR(255) NULL,
-    auth_provider_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → auth_providers (1=EMAIL)
-    auth_provider_uid VARCHAR(255) NULL, -- OAuth provider's user ID
-    password_hash VARCHAR(255) NULL, -- NULL for OAuth users
-    role_id TINYINT UNSIGNED NOT NULL DEFAULT 2, -- FK → user_roles (2=USER)
-    refresh_token TEXT NULL, -- current active refresh token
-    refresh_token_expires DATETIME NULL, -- when it expires
-    weekly_capacity_hours TINYINT UNSIGNED NOT NULL DEFAULT 40,
-    is_email_verified TINYINT(1) NOT NULL DEFAULT 0,
-    is_active TINYINT(1) NOT NULL DEFAULT 1,
-    last_login_at DATETIME NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
+    id                       INT UNSIGNED    NOT NULL AUTO_INCREMENT,
+    email                    VARCHAR(255)    NOT NULL,
+    first_name               VARCHAR(100)    NOT NULL,
+    last_name                VARCHAR(100)    NOT NULL,
+    avatar_url               VARCHAR(255)    NULL,
+    auth_provider_id         TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → auth_providers (1=EMAIL)
+    auth_provider_uid        VARCHAR(255)    NULL,                -- OAuth provider's user ID
+    password_hash            VARCHAR(255)    NULL,                -- NULL for OAuth users
+    role_id                  TINYINT UNSIGNED NOT NULL DEFAULT 2, -- FK → user_roles (2=USER)
+    refresh_token            TEXT            NULL,                -- current active refresh token
+    refresh_token_expires    DATETIME        NULL,                -- when it expires
+    weekly_capacity_hours    TINYINT UNSIGNED NOT NULL DEFAULT 40,
+    is_email_verified        TINYINT(1)      NOT NULL DEFAULT 0,
+    is_active                TINYINT(1)      NOT NULL DEFAULT 1,
+    last_login_at            DATETIME        NULL,
+    created_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at               DATETIME        NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT uq_users_email UNIQUE (email),
     CONSTRAINT fk_users_auth_provider FOREIGN KEY (auth_provider_id) REFERENCES auth_providers (id),
     CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES user_roles (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_users_email ON users (email);
+CREATE INDEX idx_users_email    ON users (email);
+CREATE INDEX idx_users_active   ON users (is_active);
+CREATE INDEX idx_users_provider ON users (auth_provider_id, auth_provider_uid);
 
 CREATE INDEX idx_users_active ON users (is_active);
 
@@ -337,12 +302,12 @@ CREATE INDEX idx_users_provider ON users (
 --    One active OTP per user at a time (enforce in app layer).
 -- -------------------------------------------------------------
 CREATE TABLE forget_password (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL,
-    otp VARCHAR(6) NOT NULL,
-    expiration_time DATETIME NOT NULL,
-    is_password_changed TINYINT(1) NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id             INT UNSIGNED NOT NULL,
+    otp                 VARCHAR(6)   NOT NULL,
+    expiration_time     DATETIME     NOT NULL,
+    is_password_changed TINYINT(1)   NOT NULL DEFAULT 0,
+    created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_forget_password PRIMARY KEY (id),
     CONSTRAINT fk_fp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
@@ -361,11 +326,11 @@ CREATE INDEX idx_fp_user ON forget_password (user_id);
 --    scope_id → permission_scopes lookup table
 -- -------------------------------------------------------------
 CREATE TABLE permissions (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NULL,
-    scope_id TINYINT UNSIGNED NOT NULL, -- FK → permission_scopes
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    name        VARCHAR(100)     NOT NULL,
+    description VARCHAR(255)     NULL,
+    scope_id    TINYINT UNSIGNED NOT NULL, -- FK → permission_scopes
+    created_at  DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_permissions PRIMARY KEY (id),
     CONSTRAINT uq_permission_name UNIQUE (name),
     CONSTRAINT fk_permissions_scope FOREIGN KEY (scope_id) REFERENCES permission_scopes (id)
@@ -378,13 +343,13 @@ CREATE TABLE permissions (
 --    scope_id → permission_scopes lookup table
 -- -------------------------------------------------------------
 CREATE TABLE roles (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    workspace_id INT UNSIGNED NULL,
-    name VARCHAR(100) NOT NULL,
-    scope_id TINYINT UNSIGNED NOT NULL, -- FK → permission_scopes
-    is_default TINYINT(1) NOT NULL DEFAULT 0,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    workspace_id INT UNSIGNED     NULL,
+    name         VARCHAR(100)     NOT NULL,
+    scope_id     TINYINT UNSIGNED NOT NULL, -- FK → permission_scopes
+    is_default   TINYINT(1)       NOT NULL DEFAULT 0,
+    created_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT pk_roles PRIMARY KEY (id),
     CONSTRAINT uq_roles_name UNIQUE (workspace_id, name, scope_id),
     CONSTRAINT fk_roles_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -392,18 +357,17 @@ CREATE TABLE roles (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_roles_workspace ON roles (workspace_id);
-
-CREATE INDEX idx_roles_scope ON roles (scope_id);
+CREATE INDEX idx_roles_scope     ON roles (scope_id);
 
 -- -------------------------------------------------------------
 -- 5. ROLE_PERMISSIONS
 --    Maps which permissions belong to which role.
 -- -------------------------------------------------------------
 CREATE TABLE role_permissions (
-    role_id INT UNSIGNED NOT NULL,
+    role_id       INT UNSIGNED NOT NULL,
     permission_id INT UNSIGNED NOT NULL,
     CONSTRAINT pk_role_permissions PRIMARY KEY (role_id, permission_id),
-    CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE CASCADE,
+    CONSTRAINT fk_rp_role       FOREIGN KEY (role_id)       REFERENCES roles (id)       ON DELETE CASCADE,
     CONSTRAINT fk_rp_permission FOREIGN KEY (permission_id) REFERENCES permissions (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
@@ -419,15 +383,15 @@ CREATE INDEX idx_rp_permission ON role_permissions (permission_id);
 --    plan_id → workspace_plans lookup table
 -- -------------------------------------------------------------
 CREATE TABLE workspaces (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id INT UNSIGNED NOT NULL,
-    name VARCHAR(120) NOT NULL,
-    slug VARCHAR(80) NOT NULL,
-    description TEXT NULL,
-    plan_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → workspace_plans (1=FREE)
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
+    id          INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    user_id     INT UNSIGNED     NOT NULL,
+    name        VARCHAR(120)     NOT NULL,
+    slug        VARCHAR(80)      NOT NULL,
+    description TEXT             NULL,
+    plan_id     TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → workspace_plans (1=FREE)
+    created_at  DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at  DATETIME         NULL,
     CONSTRAINT pk_workspaces PRIMARY KEY (id),
     CONSTRAINT uq_workspaces_slug UNIQUE (slug),
     CONSTRAINT fk_workspaces_user FOREIGN KEY (user_id) REFERENCES users (id),
@@ -435,32 +399,29 @@ CREATE TABLE workspaces (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_workspaces_user ON workspaces (user_id);
-
 CREATE INDEX idx_workspaces_plan ON workspaces (plan_id);
 
 -- -------------------------------------------------------------
 -- 7. WORKSPACE_MEMBERS
 -- -------------------------------------------------------------
 CREATE TABLE workspace_members (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
     workspace_id INT UNSIGNED NOT NULL,
-    user_id INT UNSIGNED NOT NULL,
-    role_id INT UNSIGNED NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
+    user_id      INT UNSIGNED NOT NULL,
+    role_id      INT UNSIGNED NOT NULL,
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at   DATETIME     NULL,
     CONSTRAINT pk_workspace_members PRIMARY KEY (id),
     CONSTRAINT uq_workspace_member UNIQUE (workspace_id, user_id),
     CONSTRAINT fk_wm_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
-    CONSTRAINT fk_wm_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT fk_wm_role FOREIGN KEY (role_id) REFERENCES roles (id)
+    CONSTRAINT fk_wm_user      FOREIGN KEY (user_id)      REFERENCES users (id)       ON DELETE CASCADE,
+    CONSTRAINT fk_wm_role      FOREIGN KEY (role_id)      REFERENCES roles (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_wm_user ON workspace_members (user_id);
-
+CREATE INDEX idx_wm_user      ON workspace_members (user_id);
 CREATE INDEX idx_wm_workspace ON workspace_members (workspace_id);
-
-CREATE INDEX idx_wm_role ON workspace_members (role_id);
+CREATE INDEX idx_wm_role      ON workspace_members (role_id);
 
 -- -------------------------------------------------------------
 -- 8. WORKSPACE_INVITATIONS
@@ -506,28 +467,31 @@ CREATE INDEX idx_wi_status ON workspace_invitations (status_id, expires_at);
 --    status_id         → project_statuses lookup table
 -- -------------------------------------------------------------
 CREATE TABLE projects (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    workspace_id INT UNSIGNED NOT NULL,
-    user_id INT UNSIGNED NOT NULL,
-    name VARCHAR(200) NOT NULL,
-    description TEXT NULL,
-    template_type_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → project_template_types (1=KANBAN)
+    id                 INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    workspace_id       INT UNSIGNED     NOT NULL,
+    user_id            INT UNSIGNED     NOT NULL,
+    name               VARCHAR(200)     NOT NULL,
+    description        TEXT             NULL,
+    template_type_id   TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → project_template_types (1=KANBAN)
     visibility_type_id TINYINT UNSIGNED NOT NULL DEFAULT 2, -- FK → project_visibility_types (2=PRIVATE)
-    status_id TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → project_statuses (1=ACTIVE)
-    start_date DATE NULL,
-    end_date DATE NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL,
+    status_id          TINYINT UNSIGNED NOT NULL DEFAULT 1, -- FK → project_statuses (1=ACTIVE)
+    start_date         DATE             NULL,
+    end_date           DATE             NULL,
+    created_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at         DATETIME         NULL,
     CONSTRAINT pk_projects PRIMARY KEY (id),
-    CONSTRAINT fk_projects_workspace FOREIGN KEY (workspace_id) REFERENCES workspaces (id) ON DELETE CASCADE,
-    CONSTRAINT fk_projects_user FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_projects_template_type FOREIGN KEY (template_type_id) REFERENCES project_template_types (id),
-    CONSTRAINT fk_projects_visibility FOREIGN KEY (visibility_type_id) REFERENCES project_visibility_types (id),
-    CONSTRAINT fk_projects_status FOREIGN KEY (status_id) REFERENCES project_statuses (id)
+    CONSTRAINT fk_projects_workspace      FOREIGN KEY (workspace_id)       REFERENCES workspaces (id)              ON DELETE CASCADE,
+    CONSTRAINT fk_projects_user           FOREIGN KEY (user_id)            REFERENCES users (id),
+    CONSTRAINT fk_projects_template_type  FOREIGN KEY (template_type_id)   REFERENCES project_template_types (id),
+    CONSTRAINT fk_projects_visibility     FOREIGN KEY (visibility_type_id) REFERENCES project_visibility_types (id),
+    CONSTRAINT fk_projects_status         FOREIGN KEY (status_id)          REFERENCES project_statuses (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_projects_workspace ON projects (workspace_id);
+CREATE INDEX idx_projects_workspace  ON projects (workspace_id);
+CREATE INDEX idx_projects_status     ON projects (workspace_id, status_id);
+CREATE INDEX idx_projects_visibility ON projects (workspace_id, visibility_type_id);
+CREATE INDEX idx_projects_dates      ON projects (start_date, end_date);
 
 CREATE INDEX idx_projects_status ON projects (workspace_id, status_id);
 
@@ -677,6 +641,8 @@ CREATE TABLE sprints (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_sprints_project ON sprints (project_id);
+CREATE INDEX idx_sprints_status  ON sprints (project_id, status_id);
+CREATE INDEX idx_sprints_dates   ON sprints (start_date, end_date);
 
 CREATE INDEX idx_sprints_status ON sprints (project_id, status_id);
 
@@ -840,7 +806,8 @@ CREATE TABLE task_dependencies (
     CONSTRAINT fk_dep_type FOREIGN KEY (dependency_type_id) REFERENCES dependency_types (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_deps_blocking ON task_dependencies (blocking_task_id);
+CREATE INDEX idx_deps_blocking   ON task_dependencies (blocking_task_id);
+CREATE INDEX idx_deps_dependent  ON task_dependencies (dependent_task_id);
 
 CREATE INDEX idx_deps_dependent ON task_dependencies (dependent_task_id);
 
@@ -885,9 +852,7 @@ CREATE TABLE comments (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_comments_task ON comments (task_id, created_at);
-
 CREATE INDEX idx_comments_user ON comments (user_id);
-
 CREATE FULLTEXT INDEX idx_comments_fulltext ON comments (body_markdown);
 
 -- -------------------------------------------------------------
@@ -926,14 +891,12 @@ CREATE TABLE activity_logs (
     new_value_json JSON NULL,
     occurred_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     CONSTRAINT pk_activity_logs PRIMARY KEY (id),
-    CONSTRAINT fk_al_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE,
+    CONSTRAINT fk_al_task  FOREIGN KEY (task_id)  REFERENCES tasks (id) ON DELETE CASCADE,
     CONSTRAINT fk_al_actor FOREIGN KEY (actor_id) REFERENCES users (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
-CREATE INDEX idx_al_task ON activity_logs (task_id, occurred_at);
-
+CREATE INDEX idx_al_task  ON activity_logs (task_id, occurred_at);
 CREATE INDEX idx_al_actor ON activity_logs (actor_id);
-
 CREATE INDEX idx_al_event ON activity_logs (event_type, occurred_at);
 
 -- -------------------------------------------------------------
@@ -958,6 +921,8 @@ CREATE TABLE notifications (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX idx_notif_user_unread ON notifications (user_id, is_read, created_at);
+CREATE INDEX idx_notif_task        ON notifications (task_id);
+CREATE INDEX idx_notif_channel     ON notifications (channel_id, is_read);
 
 CREATE INDEX idx_notif_task ON notifications (task_id);
 

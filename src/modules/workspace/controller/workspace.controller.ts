@@ -37,13 +37,14 @@ export class WorkspaceController {
 
       // for testing purpose only
       req.user = req.user || ({} as User);
-      (req.user as User).id = 5;
+      (req.user as User).id = 1;
       // remove above three line after authentication is implemented
 
       const workspace = await this.workspaceService.createWorkspace({
-        name: body.name,
         user_id: (req.user as User).id,
+        name: body.name,
         description: body.description,
+        plan_id: body.plan_id || 1,
       });
 
       generalResponse({
@@ -68,12 +69,11 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      //only super admin can access
-
       // for testing purpose only
       req.user = req.user || ({} as User);
-      (req.user as User).role = "SUPERADMIN";
-      // remove above two line after authentication is implemented
+      (req.user as User).id = 2;
+      (req.user as User).role = "USER";
+      // remove above three line after authentication is implemented
 
       if ((req.user as User).role !== "SUPERADMIN") {
         throw new UnauthorizedException("Unauthorized");
@@ -103,8 +103,7 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
-      const user_id = (req.user as User).id;
+      const user_id = (req.user as User).id || 1;
 
       if (!user_id) {
         throw new UnauthorizedException("Unauthorized");
