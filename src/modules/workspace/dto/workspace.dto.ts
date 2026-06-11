@@ -72,7 +72,7 @@ export interface WorkspaceMember {
   id: number;
   workspace_id: number;
   user_id: number;
-  role: "ADMIN" | "PROJECT_MANAGER" | "DEVELOPER" | "GUEST";
+  role_id: number;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;
