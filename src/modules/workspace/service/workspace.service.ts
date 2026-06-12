@@ -4,7 +4,9 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
+  UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
 import WorkspaceRepository from "../repository/workspace.repository";
 import {
@@ -17,16 +19,34 @@ import {
 } from "../dto/workspace.dto";
 import slugify from "slug";
 import { SocketManager } from "../../../common/socket/socket.manager";
+import { UserRepository } from "../../user/repository/user.repository";
+
+const WORKSPACE_ACTION_ROLES: Record<string, string[]> = {
+  "workspace.update": ["Owner", "Admin"],
+  "workspace.delete": ["Owner", "Admin"],
+  "workspace.invite": ["Owner", "Admin"],
+  "workspace.view": ["Owner", "Admin", "Member", "Viewer"],
+  "project.create": ["Owner", "Admin", "Member"],
+};
+
+const ROLE_RANK: Record<string, number> = {
+  Owner: 3,
+  Admin: 2,
+  Member: 1,
+  Viewer: 0,
+};
 
 export default class WorkspaceService {
   private workspaceRepo: WorkspaceRepository;
+  private userRepo: UserRepository;
 
   constructor() {
     this.workspaceRepo = new WorkspaceRepository();
+    this.userRepo = new UserRepository();
   }
 
   // ------------------------------------------------------------------
-  // Create a workspace and immediately make the creator its ADMIN.
+  // Create a workspace and immediately make the creator its Owner.
   // ------------------------------------------------------------------
 
   async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
@@ -128,6 +148,11 @@ export default class WorkspaceService {
     } catch (error) {
       throw error;
     }
+  }
+
+  async isPlatformSuperAdmin(userId: number): Promise<boolean> {
+    const user = await this.userRepo.findById(userId);
+    return user?.role === "SUPERADMIN";
   }
 
   //----------------------------------------
@@ -246,11 +271,44 @@ export default class WorkspaceService {
     invited_by: number,
   ): Promise<WorkspaceInvitation> {
     try {
-      //current user id is coming from the auth middleware is used for invited_by
       const workspace = await this.workspaceRepo.findById(workspaceId);
       if (!workspace) {
         throw new NotFoundException(
           `Workspace not found with id ${workspaceId}`,
+        );
+      }
+
+      const inviterRole = await this.workspaceRepo.findWorkspaceMemberRoleName(
+        workspaceId,
+        invited_by,
+      );
+      if (!inviterRole) {
+        throw new UnauthorizedException(
+          "You are not a member of this workspace",
+        );
+      }
+
+      if (!WORKSPACE_ACTION_ROLES["workspace.invite"].includes(inviterRole)) {
+        throw new ForbiddenException("You are not allowed to invite members");
+      }
+
+      const targetRole = await this.workspaceRepo.findWorkspaceRoleById(
+        workspaceId,
+        data.role_id,
+      );
+      if (!targetRole) {
+        throw new BadRequestException("Invalid workspace role");
+      }
+
+      if (targetRole.name === "Owner") {
+        throw new ForbiddenException(
+          "Owner role cannot be assigned through invitation",
+        );
+      }
+
+      if ((ROLE_RANK[inviterRole] ?? -1) < (ROLE_RANK[targetRole.name] ?? -1)) {
+        throw new ForbiddenException(
+          "You cannot invite a user to a higher role",
         );
       }
 
@@ -333,8 +391,8 @@ export default class WorkspaceService {
   //------------------------------------------------------------
   async acceptInvitation(
     invitationId: number,
-    status_id: number,
     userId: number,
+    userEmail: string,
   ): Promise<WorkspaceInvitation> {
     try {
       const invitation =
@@ -345,10 +403,14 @@ export default class WorkspaceService {
         );
       }
 
-      if (invitation.status_id == 1) {
+      if (invitation.status_id !== 1) {
         throw new BadRequestException(
-          `This invitation has already been accepted or declined.`,
+          `This invitation has already been processed.`,
         );
+      }
+
+      if (invitation.email.toLowerCase() !== userEmail.toLowerCase()) {
+        throw new ForbiddenException("This invitation does not belong to you");
       }
 
       const workspace = await this.workspaceRepo.findById(
@@ -376,7 +438,7 @@ export default class WorkspaceService {
 
         const acceptedInvitation = await this.workspaceRepo.acceptInvitation(
           invitationId,
-          status_id,
+          2,
           connection,
         );
 
@@ -407,8 +469,8 @@ export default class WorkspaceService {
   //------------------------------------------------------------
   async rejectInvitation(
     invitationId: number,
-    status_id: number,
     userId: number,
+    userEmail: string,
   ): Promise<WorkspaceInvitation> {
     try {
       const invitation =
@@ -419,10 +481,14 @@ export default class WorkspaceService {
         );
       }
 
-      if (invitation.status_id == 1) {
+      if (invitation.status_id !== 1) {
         throw new BadRequestException(
-          `This invitation has already been accepted or declined.`,
+          `This invitation has already been processed.`,
         );
+      }
+
+      if (invitation.email.toLowerCase() !== userEmail.toLowerCase()) {
+        throw new ForbiddenException("This invitation does not belong to you");
       }
 
       const workspace = await this.workspaceRepo.findById(
@@ -450,7 +516,7 @@ export default class WorkspaceService {
 
         const rejectedInvitation = await this.workspaceRepo.rejectInvitation(
           invitationId,
-          status_id,
+          4,
           connection,
         );
 
@@ -476,6 +542,21 @@ export default class WorkspaceService {
     permission: string,
     projectId?: number, // optional — only passed for project-level operations
   ): Promise<boolean> {
+    if (await this.isPlatformSuperAdmin(userId)) {
+      return true;
+    }
+
+    const workspaceRole = await this.workspaceRepo.findWorkspaceMemberRoleName(
+      workspaceId,
+      userId,
+    );
+    if (
+      workspaceRole &&
+      WORKSPACE_ACTION_ROLES[permission]?.includes(workspaceRole)
+    ) {
+      return true;
+    }
+
     // always check workspace permissions
     const workspacePerms = await this.workspaceRepo.getWorkspacePermissions(
       userId,

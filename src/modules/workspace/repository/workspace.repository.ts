@@ -202,8 +202,8 @@ export default class WorkspaceRepository {
     id: number,
     data: UpdateWorkspaceData,
   ): Promise<Workspace | null> {
-    const fields = [];
-    const values = [];
+    const fields: string[] = [];
+    const values: unknown[] = [];
 
     if (data.name) {
       fields.push("name = ?");
@@ -226,7 +226,7 @@ export default class WorkspaceRepository {
       throw new BadRequestException("No fields to update");
     }
 
-    if (data.deleted_at !== null) {
+    if (data.deleted_at !== undefined) {
       fields.push("deleted_at = ?");
       values.push(data.deleted_at);
     }
@@ -265,6 +265,45 @@ export default class WorkspaceRepository {
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
     return rows[0] as WorkspaceMember | null;
+  }
+
+  async findWorkspaceMemberRoleName(
+    workspaceId: number,
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<string | null> {
+    const query = `
+      SELECT r.name
+      FROM workspace_members wm
+      JOIN roles r ON r.id = wm.role_id
+      WHERE wm.workspace_id = ? AND wm.user_id = ? AND wm.deleted_at IS NULL
+      LIMIT 1
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      workspaceId,
+      userId,
+    ]);
+    return rows[0]?.name ?? null;
+  }
+
+  async findWorkspaceRoleById(
+    workspaceId: number,
+    roleId: number,
+    connection?: PoolConnection,
+  ): Promise<{ id: number; name: string; workspace_id: number } | null> {
+    const query = `
+      SELECT id, name, workspace_id
+      FROM roles
+      WHERE id = ? AND workspace_id = ?
+      LIMIT 1
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      roleId,
+      workspaceId,
+    ]);
+    return (rows[0] as { id: number; name: string; workspace_id: number } | undefined) ?? null;
   }
 
   //--------------------------------
