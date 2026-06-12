@@ -23,6 +23,17 @@ export interface CreateWorkspaceData {
   description: string;
 }
 
+// -------------------------------------------------------------------
+// What the service receives (body + user_id from auth middleware)
+// -------------------------------------------------------------------
+export interface UpdateWorkspaceData {
+  name?: string;
+  slug?: string;
+  plan_id?: number;
+  description?: string;
+  deleted_at?: Date;
+}
+
 //-----------------------------------
 // permission interface
 //-----------------------------------
@@ -36,10 +47,12 @@ export interface PermissionData {
 // Shape of a workspace row coming back from DB
 // -------------------------------------------------------------------
 export interface Workspace {
+  workspace_id: number;
   id: number;
   name: string;
   slug: string;
-  plan: "FREE" | "PRO" | "BUSINESS" | "ENTERPRISE";
+  plan_id: number;
+  description: string;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;

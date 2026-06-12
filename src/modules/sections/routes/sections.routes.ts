@@ -29,10 +29,10 @@ export class SectionsRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.post('/create', ValidationMiddleware.validate(AuthValidator.registerUser), ValidationMiddleware.validate(SectionValidation.createSection), this.controller.createSection);
+    this.router.post('/create',ValidationMiddleware.validate(SectionValidation.createSection), this.controller.createSection);
     this.router.get('/:id', this.controller.getSectionById);
-    this.router.get('/project/:id', this.controller.getSectionsByProjectId);
-    this.router.put('/update/:id', ValidationMiddleware.validate(AuthValidator.loginUser), ValidationMiddleware.validate(SectionValidation.updateSection), this.controller.updateSection);
-    this.router.post('/delete/:id', ValidationMiddleware.validate(AuthValidator.loginUser), this.controller.deleteSection);
+    this.router.get('/project/:projectId', this.controller.getSectionsByProjectId);
+    this.router.put('/update/:id', ValidationMiddleware.validate(SectionValidation.updateSection), this.controller.updateSection);
+    this.router.patch('/delete/:id', this.controller.deleteSection);
   }
 }

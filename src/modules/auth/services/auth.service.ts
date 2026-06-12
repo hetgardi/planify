@@ -257,7 +257,7 @@ export class AuthService {
   }
 
   async logout(userId: number) {
-    await this.userRepo.logout(userId);
+    /* await this.userRepo.logout(userId); */
     return { message: "Logged out successfully" };
   }
 }
