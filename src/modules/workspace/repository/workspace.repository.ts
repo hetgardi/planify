@@ -7,7 +7,6 @@ import {
   CreateWorkspaceData,
   PermissionData,
   UpdateWorkspaceData,
-  UserData,
   Workspace,
   WorkspaceInvitation,
   WorkspaceMember,
@@ -112,20 +111,76 @@ export default class WorkspaceRepository {
   }
 
   //--------------------------------------------
-  // find workspaces by user id
+  // find workspaces by user id gives user role member count
   //--------------------------------------------
   async findWorkspaceByUserId(
     userId: number,
     connection?: PoolConnection,
-  ): Promise<Workspace[] | undefined> {
+  ): Promise<Workspace[] | []> {
     const query = `
-      SELECT w.* , wm.role_id as user_role_id FROM workspaces w
-      JOIN workspace_members wm ON w.id = wm.workspace_id
-      WHERE wm.user_id = ? AND w.deleted_at IS NULL
+      select 
+        w.id, 
+        w.name, 
+        w.slug, 
+        w.plan_id, 
+        w.description, 
+        wm.role_id as user_role_id, 
+        COUNT(DISTINCT all_members.user_id) AS member_count
+      from workspaces w
+      join workspace_members wm on w.id = wm.workspace_id
+      join workspace_members all_members on w.id = all_members.workspace_id
+      where wm.user_id = ?
+      group by w.id, wm.role_id 
     `;
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, [userId]);
+    for (const row of rows) {
+      row.role_name = await this.getRoleName(row.user_role_id);
+      const roles = await this.getDefaultRoles(row.id as number);
+      row.plan_name = await this.getPlanName(row.plan_id as number);
+      row.roles = roles;
+    }
+
     return rows as Workspace[];
+  }
+
+  //------------------------------------------
+  // get role name from role id
+  //------------------------------------------
+  async getRoleName(roleId: number): Promise<string> {
+    const query = `
+      SELECT name FROM roles
+      WHERE id = ? 
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [roleId]);
+    return rows[0].name as string;
+  }
+
+  // ----------------------------------------------
+  // get default role name and id with workspace id
+  // ----------------------------------------------
+  async getDefaultRoles(
+    workspaceId: number,
+  ): Promise<{ id: number; name: string }[]> {
+    const query = `
+      SELECT  id , name FROM roles
+      WHERE workspace_id = ? AND is_default = 1;
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [workspaceId]);
+    return rows as [];
+  }
+
+  //-----------------------------------------------
+  // get plan name from plan id
+  //--------------------------------------------
+  async getPlanName(planId: number): Promise<string> {
+    const query = `
+      SELECT wp.name FROM workspace_plans wp
+      JOIN workspaces w ON w.plan_id = wp.id
+      WHERE wp.id = ? 
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [planId]);
+    return rows[0].name as string;
   }
 
   //--------------------------------------------
@@ -238,14 +293,15 @@ export default class WorkspaceRepository {
   async inviteToWorkspace(
     workspaceId: number,
     email: string,
+    role_id: number,
     invited_by: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceInvitation> {
     const query = `
-      INSERT INTO workspace_invitations (workspace_id , email  , invited_by)
-      VALUES (?, ? , ?)
+      INSERT INTO workspace_invitations (workspace_id , email  , invited_by , role_id)
+      VALUES (?, ? , ?, ?)
     `;
-    const values = [workspaceId, email, invited_by];
+    const values = [workspaceId, email, invited_by, role_id];
     const runner = connection ?? this.pool;
     await runner.query<ResultSetHeader>(query, values);
 
@@ -281,7 +337,8 @@ export default class WorkspaceRepository {
     wi.id,
     wi.workspace_id,
     wi.invited_by,
-    wi.status,
+    wi.status_id,
+    wi.role_id,
     wi.created_at,
     wi.updated_at,
     w.name as workspace_name,
@@ -299,16 +356,57 @@ WHERE
         WHERE id = ?
     )
     AND wi.invited_by != ?
-    AND wi.status = 'PENDING'
+    AND wi.status_id = 1
     AND wi.deleted_at IS NULL
 GROUP BY 
-    wi.id, wi.workspace_id, wi.invited_by, wi.status, wi.created_at, wi.updated_at, w.name;
+    wi.id, wi.workspace_id, wi.invited_by, wi.status_id, wi.role_id, wi.created_at, wi.updated_at, w.name;
     `;
     const params: (number | string)[] = [userId, userId];
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    for (const row of rows) {
+      row.status = await this.getInvitationStatusName(row.status_id as number);
+      row.role = await this.getInvitationRoleName(row.role_id as number);
+      row.invited_by_name = await this.getUserById(row.invited_by as number);
+    }
     return rows as WorkspaceInvitation[] | [];
+  }
+
+  //--------------------------
+  // get user by id
+  //----------------------------
+  async getUserById(id: number): Promise<string> {
+    const query = `
+      SELECT CONCAT(first_name, ' ', last_name) as name FROM users
+      WHERE id = ?
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [id]);
+    return rows[0].name as string;
+  }
+
+  //----------------------------
+  // invitation status name from id
+  //-----------------------------
+  async getInvitationStatusName(id: number): Promise<string> {
+    const query = `
+      SELECT name FROM invitation_statuses
+      WHERE id = ?
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [id]);
+    return rows[0].name as string;
+  }
+
+  //-----------------------------
+  // invitation role name from id
+  //-----------------------------
+  async getInvitationRoleName(id: number): Promise<string> {
+    const query = `
+      SELECT name FROM roles
+      WHERE id = ?
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [id]);
+    return rows[0].name as string;
   }
 
   //-----------------------------
@@ -332,15 +430,16 @@ GROUP BY
   //-------------------------------
   async acceptInvitation(
     invitationId: number,
+    status_id: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceInvitation> {
     const query = `
       UPDATE workspace_invitations
-      SET status = 'ACCEPTED',
+      SET status_id = ?,
           updated_at = NOW()
-      WHERE id = ? AND status = 'PENDING' AND deleted_at IS NULL
+      WHERE id = ? AND status_id = 1 AND deleted_at IS NULL
     `;
-    const values = [invitationId];
+    const values = [status_id, invitationId];
     const runner = connection ?? this.pool;
 
     const [result] = await runner.query<ResultSetHeader>(query, values);
@@ -362,15 +461,16 @@ GROUP BY
   //----------------------------
   async rejectInvitation(
     invitationId: number,
+    status_id: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceInvitation> {
     const query = `
       UPDATE workspace_invitations
-      SET status = 'REJECTED',
+      SET status_id = ?,
           updated_at = NOW()
-      WHERE id = ? AND status = 'PENDING' AND deleted_at IS NULL
+      WHERE id = ? AND status_id = 1 AND deleted_at IS NULL
     `;
-    const values = [invitationId];
+    const values = [status_id, invitationId];
     const runner = connection ?? this.pool;
 
     const [result] = await runner.query<ResultSetHeader>(query, values);
@@ -394,7 +494,7 @@ GROUP BY
   async findUserByEmail(
     email: string,
     connection?: PoolConnection,
-  ): Promise<UserData | null> {
+  ): Promise<any | null> {
     const query = `
       SELECT * FROM users
       WHERE email = ? AND deleted_at IS NULL
@@ -403,7 +503,7 @@ GROUP BY
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
-    return rows[0] as UserData | null;
+    return rows[0] as any | null;
   }
 
   //-------------------------------------------------------
@@ -427,6 +527,10 @@ GROUP BY
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    for (const row of rows) {
+      row.status = await this.getInvitationStatusName(row.status_id as number);
+      row.role = await this.getInvitationRoleName(row.role_id as number);
+    }
     return rows as WorkspaceInvitation[] | [];
   }
 
@@ -436,11 +540,12 @@ GROUP BY
   async findWorkspaceRequest(
     workspaceId: number,
     email: string,
+    role_id: number,
     connection?: PoolConnection,
   ): Promise<WorkspaceInvitation[] | []> {
     const query = `
       SELECT * FROM workspace_invitations
-      WHERE workspace_id = ? AND email = ? AND status = 'PENDING' AND deleted_at IS NULL
+      WHERE workspace_id = ? AND email = ? AND status_id = 1 AND deleted_at IS NULL
     `;
     const params: (number | string)[] = [workspaceId, email];
 

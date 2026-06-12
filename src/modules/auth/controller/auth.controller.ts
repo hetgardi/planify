@@ -28,27 +28,6 @@ import {
 
 export class AuthController {
   private authService = new AuthService();
-  showRegister(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from signup")
-    // res.render('auth/register', {
-    //   title: 'Create account'
-    // });
-  }
-
-  showLogin(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from login")
-    // res.render('auth/login', {
-    //   title: 'login account'
-    // });
-  }
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
@@ -76,21 +55,14 @@ export class AuthController {
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
     });
-
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    res.cookie("access_token", result.accessToken)
-    res.cookie("refresh_token", result.refreshToken)
-    //   res.cookie('refreshToken', result.refreshToken, {
-    //   httpOnly: true,
-    //   secure: process.env.NODE_ENV === 'production',
-    //   sameSite: 'strict',
-    //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-    // });
-    generalResponse({
-      req, res, data: {
+    res.cookie("accessToken", result.accessToken);
+    res.cookie("refreshToken", result.refreshToken);
+    
+    generalResponse({ req, res, data: {
         user: {
           id: result.user.id,
           first_name: result.user.first_name,
@@ -124,18 +96,9 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
 
-  showForgetPassword(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from forget password page");
-    // res.render('auth/forgotPassword', {
-    //   title: 'Create account'
-    // });
-  };
-
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
+    // const result = await this.authService.forgotPassword(req.body);
+    // res.cookie("forgetPasswordToken", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
 
     const result = await this.authService.forgotEmailValidate(req.body)
 
