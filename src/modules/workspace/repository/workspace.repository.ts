@@ -4,6 +4,7 @@
 import connectionPool from "../../../database/mysql/client";
 import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
+  ActivityLog,
   CreateWorkspaceData,
   PermissionData,
   UpdateWorkspaceData,
@@ -140,6 +141,17 @@ export default class WorkspaceRepository {
       row.plan_name = await this.getPlanName(row.plan_id as number);
       row.roles = roles;
     }
+
+    //log
+    await this.insertActivityLog(
+      {
+        actor_id: userId,
+        event_type: "Workspaces Fetched Successfully",
+        old_value_json: JSON.stringify({}), // Convert to string
+        new_value_json: JSON.stringify({ rows }), // Convert to string
+      },
+      connection,
+    );
 
     return rows as Workspace[];
   }
@@ -695,5 +707,26 @@ GROUP BY
       userId,
     ]);
     return rows.map((row) => row.name);
+  }
+
+  //-----------------------------------
+  // entry log in activity log table
+  //------------------------------------
+  async insertActivityLog(activity: ActivityLog, connection?: PoolConnection) {
+    const query = `
+      INSERT INTO activity_logs 
+      (task_id, actor_id, event_type, old_value_json, new_value_json)
+      VALUES (?, ?, ?, ?, ?)
+      `;
+    const values = [
+      activity.task_id,
+      activity.actor_id,
+      activity.event_type,
+      activity.old_value_json,
+      activity.new_value_json,
+    ];
+    const runner = connection ?? this.pool;
+    const [result] = await runner.query<ResultSetHeader>(query, values);
+    return result.insertId;
   }
 }
