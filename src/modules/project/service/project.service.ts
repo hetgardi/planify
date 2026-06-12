@@ -7,7 +7,7 @@ import {
   UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
 
-import { CreateProjectData, Project } from "../dto/project.dto";
+import { CreateProjectData, Project, UpdateProjectData } from "../dto/project.dto";
 
 export default class ProjectService {
   private projectRepo = new ProjectRepository();
@@ -158,4 +158,83 @@ export default class ProjectService {
           userId,
       );
   }
+
+  // ----------------------------------------
+// update project
+// ----------------------------------------
+async updateProject(
+    projectId: number,
+    userId: number,
+    data: UpdateProjectData,
+): Promise<Project> {
+
+    const project = await this.projectRepo.findById(
+        projectId,
+    );
+
+    if (!project) {
+        throw new BadRequestException(
+            "Project not found",
+        );
+    }
+
+    const hasPermission =
+        await this.workspaceService.hasPermission(
+            userId,
+            project.workspace_id,
+            "project.update",
+            project.id,
+        );
+
+    if (!hasPermission) {
+        throw new UnauthorizedException(
+            "You don't have permission to update this project",
+        );
+    }
+
+    return await this.projectRepo.updateProject(
+        projectId,
+        data,
+    );
+}
+
+
+
+
+// ----------------------------------------
+// delete project
+// ----------------------------------------
+async deleteProject(
+    projectId: number,
+    userId: number,
+): Promise<void> {
+
+    const project = await this.projectRepo.findById(
+        projectId,
+    );
+
+    if (!project) {
+        throw new BadRequestException(
+            "Project not found",
+        );
+    }
+
+    const hasPermission =
+        await this.workspaceService.hasPermission(
+            userId,
+            project.workspace_id,
+            "project.delete",
+            project.id,
+        );
+
+    if (!hasPermission) {
+        throw new UnauthorizedException(
+            "You don't have permission to delete this project",
+        );
+    }
+
+    await this.projectRepo.deleteProject(
+        projectId,
+    );
+}
 }
