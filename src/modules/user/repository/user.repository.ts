@@ -76,15 +76,23 @@ export class UserRepository {
   }
 
   async findById(id: number): Promise<IUser | null> {
-    const query = `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
+    const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
        FROM users
-       WHERE id = ?
+       WHERE id = ? and deleted_at is null
        LIMIT 1`
     const [rows] = await pool.execute<IUser[]>(
       query, [id]
     );
 
     return rows[0] ?? null;
+  }
+
+  async logout(userId: number): Promise<void> {
+    const query = `update users set refresh_token = null, deleted_at = NOW() where id = ?;`
+    const [rows] = await pool.execute<ResultSetHeader>(
+      query, [userId]
+    );
+    console.log("logout result:", rows);
   }
 
   // async findRefreshToken(userId: number): Promise<string | null> {
@@ -98,9 +106,9 @@ export class UserRepository {
 
   async findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash, role, created_at, updated_at, refresh_token
+      `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
        FROM users
-       WHERE email = ?
+       WHERE email = ? and deleted_at is null
        LIMIT 1`,
       [email]
     );

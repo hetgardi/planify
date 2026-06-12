@@ -49,7 +49,6 @@ export class AuthService {
     const tokens = this.generateTokens({
       id: user.id,
       email: user.email,
-      role: user.role,
     });
 
     // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12);
@@ -65,6 +64,12 @@ export class AuthService {
     const isMatch = await bcrypt.compare(data.password, user.password_hash);
     if (!isMatch) throw new UnauthorizedException("Invalid Email & Password !");
 
+    console.log("user deleted at " ,user.deleted_at);
+    
+    if(user.deleted_at) {
+      throw new UnauthorizedException("Your Account Has Been Deleted !");
+    }
+
     const tokens = this.generateTokens({
       id: user.id,
       email: user.email,
@@ -76,6 +81,7 @@ export class AuthService {
 
     return { user, ...tokens };
   }
+  
 
   private generateTokens(payload: JwtPayload) {
     const accessToken = jwt.sign(payload, env.JWT_SECRET, {
@@ -253,11 +259,11 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(newPassword, 12);
     await this.userRepo.updatePassword(hashedPassword, email);
 
-    return {message: "Password Changed Successfully !"};
+    return { message: "Password Changed Successfully !" };
   }
 
   async logout(userId: number) {
-    /* await this.userRepo.logout(userId); */
+    await this.userRepo.logout(userId);
     return { message: "Logged out successfully" };
   }
 }

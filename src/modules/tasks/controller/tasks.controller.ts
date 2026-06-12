@@ -1,8 +1,9 @@
 import { generalResponse } from "../../../common/helpers/response/general-response";
-import { User } from "../../workspace/dto/workspace.dto";
+// import { User } from "../../workspace/dto/workspace.dto";
 import { CreateTaskData, UpdateTaskData } from "../interfaces/tasks.interface";
 import TaskService, {TaskAssigneeService, TaskDependencyService}  from "../service/tasks.service";
 import { NextFunction, Request, response, Response } from "express";
+import { BadRequestException } from "../../../common/helpers/response/http-exception";
 
 export class TaskController {
     private taskService: TaskService;
@@ -14,7 +15,11 @@ export class TaskController {
     public createTask = async (req: Request, res: Response, next: NextFunction): Promise<void> =>{
         const body = req.body as CreateTaskData;
 
-        const user = req.user as User;
+        const user = req.user;
+
+        if(!user || !user.id){
+            throw new BadRequestException("User not found");
+        }
 
         try{
             const projectData = await this.taskService.getProjectBySectionId(Number(req.params.id));
@@ -158,7 +163,11 @@ export class TaskAssigneeController {
         next: NextFunction
     ): Promise<void> => {
 
-        const user = req.user as User;
+        const user = req.user ;
+
+        if(!user || !user.id){
+            throw new BadRequestException("User not found");
+        }
 
         try {
 

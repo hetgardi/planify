@@ -53,7 +53,7 @@ export default class TaskRepository {
 
     //Create a new Task
     async create(
-        data: {section_id: number, project_id: number, workspace_id: number, user_id: number} & CreateTaskData,
+        data: {section_id: number, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
         connection?: PoolConnection
     ):Promise<Task> {
 
@@ -70,9 +70,10 @@ export default class TaskRepository {
                 priority_id,
                 estimated_hours,
                 start_date,
-                due_date
+                due_date,
+                subtask_level
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const values = [
@@ -87,7 +88,8 @@ export default class TaskRepository {
             data.priority_id,
             data.estimated_hours ?? 40,
             data.start_date ?? null,
-            data.due_date ?? null
+            data.due_date ?? null,
+            data.subtask_level ?? 0
         ];
 
         const runner =

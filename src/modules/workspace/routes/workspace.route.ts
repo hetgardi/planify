@@ -40,11 +40,11 @@ export class WorkspaceRoutes implements Routes {
       this.workspaceController.getWorkspaceInvitations,
     );
 
-    this.router.post(
+    this.router.patch(
       "/invitations/:invitationId/accept",
       this.workspaceController.acceptInvitation,
     );
-    this.router.post(
+    this.router.patch(
       "/invitations/:invitationId/decline",
       this.workspaceController.declineInvitation,
     );
