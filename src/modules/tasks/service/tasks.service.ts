@@ -145,7 +145,7 @@ export default class TaskService{
                         project_id: projectId,
                         workspace_id: workspaceId,
                         user_id: userId,
-                        subtask_level: subtaskLevel,
+                        // subtask_level: subtaskLevel,
                         ...taskData
                     },
                     connection
