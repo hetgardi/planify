@@ -20,6 +20,7 @@ import { WorkspaceViewRoutes } from "../modules/workspace-view/routes/workspace-
 import { ProjectRoutes } from "../modules/project/routes/project.routes";
 import { DashboardViewRoutes } from "../modules/dashboard-view/routes/dashboard-view.route";
 import { SectionsRoutes } from "../modules/sections/routes/sections.routes";
+import { TaskRoutes } from "../modules/tasks/routes/tasks.route";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -39,7 +40,9 @@ export function buildApiRouter(): Router {
     new ProjectRoutes(),
     new DashboardViewRoutes(),
 
-    new SectionsRoutes()
+    new SectionsRoutes(),
+
+    new TaskRoutes()
   ];
 
   // Mount each route class on the router
