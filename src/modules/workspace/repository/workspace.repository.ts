@@ -303,7 +303,11 @@ export default class WorkspaceRepository {
       roleId,
       workspaceId,
     ]);
-    return (rows[0] as { id: number; name: string; workspace_id: number } | undefined) ?? null;
+    return (
+      (rows[0] as
+        | { id: number; name: string; workspace_id: number }
+        | undefined) ?? null
+    );
   }
 
   //--------------------------------
@@ -625,15 +629,16 @@ GROUP BY
   }
 
   //-------------------------------------
-  // get all permissions
+  // get permission base on key
   //---------------------------------
-  async getAllPermissions(
-    connection?: PoolConnection,
-  ): Promise<PermissionData[] | []> {
-    const query = `SELECT id FROM permissions`;
+
+  async getPermissionsWithKeys(
+    connection: PoolConnection,
+  ): Promise<{ id: number; key: string }[]> {
+    const query = `SELECT id, name AS \`key\` FROM permissions`;
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query);
-    return rows as PermissionData[] | [];
+    return rows as { id: number; key: string }[];
   }
 
   //-----------------------------------------
@@ -650,6 +655,7 @@ GROUP BY
 
   //---------------------------
   // get all permissions with workspace id
+  //------------------------------------
   async getWorkspacePermissions(
     userId: number,
     workspaceId: number,

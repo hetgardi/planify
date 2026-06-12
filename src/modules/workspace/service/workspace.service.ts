@@ -49,6 +49,136 @@ export default class WorkspaceService {
   // Create a workspace and immediately make the creator its Owner.
   // ------------------------------------------------------------------
 
+  // async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
+  //   const slug: string = slugify(data.name);
+  //   const existing = await this.workspaceRepo.findBySlug(slug);
+  //   if (existing) {
+  //     throw new ConflictException(
+  //       `Workspace name "${data.name}" is already taken. Please choose a different name.`,
+  //     );
+  //   }
+
+  //   const connection = await this.workspaceRepo.getConnection();
+
+  //   try {
+  //     await connection.beginTransaction();
+
+  //     // 1. create workspace
+  //     const workspace = await this.workspaceRepo.create(
+  //       {
+  //         user_id: data.user_id,
+  //         name: data.name,
+  //         slug: slug,
+  //         plan_id: data.plan_id || 1,
+  //         description: data.description,
+  //       },
+  //       connection,
+  //     );
+
+  //     // 2. get scope id
+  //     const scopeId: number = (await this.workspaceRepo.getScopeIdByName(
+  //       "WORKSPACE",
+  //       connection,
+  //     )) as number;
+
+  //     // 3. insert default roles for workspace admin member viewer
+  //     const defaultRoles = ["Owner", "Admin", "Member", "Viewer"];
+  //     const roleIds: { [key: string]: number } = {};
+
+  //     const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
+
+  //       Owner: [
+  //         "workspace.update",
+  //         "workspace.delete",
+  //         "workspace.invite",
+  //         "workspace.member.kick",
+  //         "workspace.role.manage",
+  //         "project.create",
+  //         "project.update",
+  //         "project.delete",
+  //         "project.member.add",
+  //         "task.create",
+  //         "task.update",
+  //         "task.delete",
+  //         "task.assign",
+  //       ],
+  //       Admin: [
+  //         "workspace.update",
+  //         "workspace.invite",
+  //         "workspace.member.kick",
+  //         "project.create",
+  //         "project.update",
+  //         "project.delete",
+  //         "project.member.add",
+  //         "task.create",
+  //         "task.update",
+  //         "task.delete",
+  //         "task.assign",
+  //       ],
+  //       Member: [
+  //         "project.create",
+  //         "project.update",
+  //         "project.member.add",
+  //         "task.create",
+  //         "task.update",
+  //         "task.assign",
+  //       ],
+  //       Viewer: [],
+  //     };
+
+  //     // insert roles in roles table
+  //     for (const role of defaultRoles) {
+  //       const roleId = await this.workspaceRepo.insertRole(
+  //         {
+  //           workspaceId: workspace.id,
+  //           name: role,
+  //           scopeId: scopeId,
+  //         },
+  //         connection,
+  //       );
+  //       roleIds[role] = roleId;
+  //     }
+
+  //     // insert permissions in role_permissions table for owner role
+  //     const allPerms = await this.workspaceRepo.getAllPermissions();
+  //     const rolePermissions: [number, number][] = allPerms.map((perm) => [
+  //       roleIds["Owner"],
+  //       perm.id,
+  //     ]);
+
+  //     // insert permissions in role_permissions table for owner role
+  //     await this.workspaceRepo.insertRolePermissions(
+  //       rolePermissions,
+  //       connection,
+  //     );
+
+  //     // insert workspace member for owner
+  //     await this.workspaceRepo.addMember(
+  //       {
+  //         workspace_id: workspace.id,
+  //         user_id: data.user_id,
+  //         role_id: roleIds["Owner"],
+  //       },
+  //       connection,
+  //     );
+
+  //     await connection.commit();
+
+  //     return workspace;
+  //   } catch (error) {
+  //     await connection.rollback();
+  //     if (
+  //       (error as { code: string; message: string }).code === "ER_DUP_ENTRY" &&
+  //       (error as { code: string; message: string }).message.includes("slug")
+  //     ) {
+  //       throw new ConflictException("Workspace with this name already exists");
+  //     }
+  //     throw error;
+  //   } finally {
+  //     connection.release();
+  //   }
+  // }
+
   async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
     const slug: string = slugify(data.name);
     const existing = await this.workspaceRepo.findBySlug(slug);
@@ -63,7 +193,6 @@ export default class WorkspaceService {
     try {
       await connection.beginTransaction();
 
-      // 1. create workspace
       const workspace = await this.workspaceRepo.create(
         {
           user_id: data.user_id,
@@ -75,43 +204,95 @@ export default class WorkspaceService {
         connection,
       );
 
-      // 2. get scope id
-      const scopeId: number = (await this.workspaceRepo.getScopeIdByName(
+      const scopeId = (await this.workspaceRepo.getScopeIdByName(
         "WORKSPACE",
         connection,
       )) as number;
 
-      // 3. insert default roles for workspace admin member viewer
-      const defaultRoles = ["Owner", "Admin", "Member", "Viewer"];
+      const dbPermissions =
+        await this.workspaceRepo.getPermissionsWithKeys(connection);
+
+      const permKeyToIdMap = new Map<string, number>(
+        dbPermissions.map((p) => [p.key, p.id]),
+      );
+
+      const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
+        Owner: [
+          "workspace.update",
+          "workspace.delete",
+          "workspace.invite",
+          "workspace.member.kick",
+          "workspace.role.manage",
+          "project.create",
+          "project.update",
+          "project.delete",
+          "project.member.add",
+          "task.create",
+          "task.update",
+          "task.delete",
+          "task.assign",
+        ],
+        Admin: [
+          "workspace.update",
+          "workspace.invite",
+          "workspace.member.kick",
+          "project.create",
+          "project.update",
+          "project.delete",
+          "project.member.add",
+          "task.create",
+          "task.update",
+          "task.delete",
+          "task.assign",
+        ],
+        Member: [
+          "project.create",
+          "project.update",
+          "project.member.add",
+          "task.create",
+          "task.update",
+          "task.assign",
+        ],
+        Viewer: [],
+      };
+      const defaultRoles = Object.keys(ROLE_PERMISSIONS_MATRIX); // ['Owner', 'Admin', 'Member', 'Viewer']
       const roleIds: { [key: string]: number } = {};
 
-      // insert roles in roles table
-      for (const role of defaultRoles) {
+      for (const roleName of defaultRoles) {
         const roleId = await this.workspaceRepo.insertRole(
           {
             workspaceId: workspace.id,
-            name: role,
+            name: roleName,
             scopeId: scopeId,
           },
           connection,
         );
-        roleIds[role] = roleId;
+        roleIds[roleName] = roleId;
       }
 
-      // insert permissions in role_permissions table for owner role
-      const allPerms = await this.workspaceRepo.getAllPermissions();
-      const rolePermissions: [number, number][] = allPerms.map((perm) => [
-        roleIds["Owner"],
-        perm.id,
-      ]);
+      const bulkRolePermissions: [number, number][] = [];
 
-      // insert permissions in role_permissions table for owner role
-      await this.workspaceRepo.insertRolePermissions(
-        rolePermissions,
-        connection,
-      );
+      for (const [roleName, permissionKeys] of Object.entries(
+        ROLE_PERMISSIONS_MATRIX,
+      )) {
+        const dbRoleId = roleIds[roleName];
 
-      // insert workspace member for owner
+        for (const key of permissionKeys) {
+          const dbPermissionId = permKeyToIdMap.get(key);
+
+          if (dbPermissionId) {
+            bulkRolePermissions.push([dbRoleId, dbPermissionId]);
+          }
+        }
+      }
+
+      if (bulkRolePermissions.length > 0) {
+        await this.workspaceRepo.insertRolePermissions(
+          bulkRolePermissions,
+          connection,
+        );
+      }
+
       await this.workspaceRepo.addMember(
         {
           workspace_id: workspace.id,
@@ -122,7 +303,6 @@ export default class WorkspaceService {
       );
 
       await connection.commit();
-
       return workspace;
     } catch (error) {
       await connection.rollback();
