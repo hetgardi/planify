@@ -10,26 +10,37 @@ import {
 import { CreateProjectData, Project } from "../dto/project.dto";
 
 export default class ProjectService {
-    private projectRepo = new ProjectRepository();
-    private workspaceService = new WorkspaceService();
+  private projectRepo = new ProjectRepository();
+  private workspaceService = new WorkspaceService();
 
-    // ----------------------------------------
+  // ----------------------------------------
   // create project
   // ----------------------------------------
   async createProject(data: CreateProjectData): Promise<Project> {
-    if (!data.workspace_id || !data.name || !data.user_id) {
-      throw new BadRequestException("workspace_id, name, user_id required");
+    console.log("from services",data)
+
+    if (
+      !data.workspace_id ||
+      !data.user_id ||
+      !data.name ||
+      !data.template_type_id ||
+      !data.visibility_type_id
+    ) {
+      throw new BadRequestException(
+        "Required fields are missing",
+      );
     }
 
-    // 1. check workspace admin
-    const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-      data.workspace_id,
-      data.user_id,
-    );
+    const hasPermission =
+      await this.workspaceService.hasPermission(
+        data.user_id,
+        data.workspace_id,
+        "project.create",
+      );
 
-    if (!isAdmin) {
+    if (!hasPermission) {
       throw new UnauthorizedException(
-        "Only workspace admin can create project",
+        "You don't have permission to create projects",
       );
     }
 
@@ -38,6 +49,8 @@ export default class ProjectService {
       data.workspace_id,
       data.name,
     );
+
+    console.log("existing",existing)
 
     if (existing) {
       throw new ConflictException(
@@ -48,43 +61,101 @@ export default class ProjectService {
 
 
     const connection = await this.projectRepo.getConnection();
-    
+
     try {
       await connection.beginTransaction();
 
+      console.log("in transaction before getWorkspaceMemberRole");
+      //get creator role id
+      const creatorRoleId =
+        await this.projectRepo.getWorkspaceMemberRole(
+          data.workspace_id,
+          data.user_id,
+          connection,
+        );
+
+      if (!creatorRoleId) {
+        throw new UnauthorizedException(
+          "User is not a workspace member",
+        );
+      }
+
       // 3. create project
       const project = await this.projectRepo.createProject(
-        {
-          workspace_id: data.workspace_id,
-          user_id: data.user_id,
-          name: data.name,
-          description: data.description,
-          template_type: data.template_type,
-          visibility: data.visibility,
-          start_date: data.start_date,
-          end_date: data.end_date,
-        },
+        data,
         connection,
       );
 
       // 4. add creator as member
-      //later on add the role column in project members also. also pass role here
+
       await this.projectRepo.addMember(
         {
           project_id: project.id,
           user_id: data.user_id,
-          project_role: "ADMIN",
+          role_id: creatorRoleId,
         },
         connection
       );
 
       await connection.commit();
+
       return project;
+
     } catch (error) {
       await connection.rollback();
       throw error;
     } finally {
       connection.release();
     }
+  }
+
+
+
+  // ----------------------------------------
+  // get project by id
+  // ----------------------------------------
+  async getProjectById(
+    projectId: number,
+    userId: number,
+  ): Promise<Project> {
+
+    const project =
+      await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException(
+        "Project not found",
+      );
+    }
+
+    const isProjectMember =
+      await this.projectRepo.isProjectMember(
+        projectId,
+        userId,
+      );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException(
+        "You are not a member of this project",
+      );
+    }
+
+    return project;
+  }
+
+
+
+  // ----------------------------------------
+  // get my projects
+  // ----------------------------------------
+  async getMyProjects(
+      workspaceId: number,
+      userId: number,
+  ): Promise<Project[]> {
+
+      return await this.projectRepo.getMyProjects(
+          workspaceId,
+          userId,
+      );
   }
 }
