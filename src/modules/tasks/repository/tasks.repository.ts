@@ -68,12 +68,13 @@ export default class TaskRepository {
                 description_md,
                 task_type_id,
                 priority_id,
+                status_id,
                 estimated_hours,
                 start_date,
                 due_date,
                 subtask_level
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?,?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const values = [
@@ -84,10 +85,11 @@ export default class TaskRepository {
             data.parent_task_id ?? null,
             data.title,
             data.description_md ?? null,
-            data.task_type_id ?? "Start-Start",
-            data.priority_id,
+            data.task_type_id ?? 3,
+            data.priority_id ?? 2,
+            data.status_id ?? 1,
             data.estimated_hours ?? 40,
-            data.start_date ?? null,
+            data.start_date ?? new Date(),
             data.due_date ?? null,
             data.subtask_level ?? 0
         ];

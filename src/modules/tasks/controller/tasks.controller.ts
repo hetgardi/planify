@@ -28,6 +28,10 @@ export class TaskController {
             const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
             const workspaceId = workspaceData.workspace_id;
 
+            if(!projectId || !workspaceId || !Number(req.params.id)){
+                throw new BadRequestException("Invalid section id");
+            }
+
             const task = await this.taskService.createTask(
                 Number(req.params.id), projectId, workspaceId, user.id, body
             )
@@ -165,7 +169,7 @@ export class TaskAssigneeController {
 
         const user = req.user ;
 
-        if(!user || !user.id){
+        if(!user || !user.id || !Number(req.params.taskId)){
             throw new BadRequestException("User not found");
         }
 
