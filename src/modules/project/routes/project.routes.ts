@@ -16,5 +16,7 @@ export class ProjectRoutes implements Routes {
         this.router.post("/", this.controller.createProject);
         this.router.get("/myProjects", this.controller.getMyProjects);
         this.router.get("/:projectId", this.controller.getProjectById);
+        this.router.put("/:projectId" , this.controller.updateProject);
+        this.router.delete("/:projectId" , this.controller.deleteProject);
     }
 }

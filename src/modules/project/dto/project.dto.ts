@@ -45,3 +45,14 @@ export interface ProjectMember {
   created_at: Date;
   updated_at: Date;
 }
+
+
+export interface UpdateProjectData {
+    name?: string;
+    description?: string;
+    template_type_id?: number;
+    visibility_type_id?: number;
+    status_id?: number;
+    start_date?: Date;
+    end_date?: Date;
+}
