@@ -26,8 +26,8 @@ export class AuthController {
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
 
     generalResponse({
       req,
@@ -49,9 +49,9 @@ export class AuthController {
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    res.cookie("accessToken", result.accessToken);
-    res.cookie("refreshToken", result.refreshToken);
-    
+    res.cookie("access_token", result.accessToken);
+    res.cookie("refresh_token", result.refreshToken);
+
     generalResponse({ req, res, data: {
         user: {
           id: result.user.id,
@@ -108,6 +108,8 @@ export class AuthController {
   logout = catchAsync(async (req: Request, res: Response) => {
     const user = req.user;
     const user_id = user?.id;
+    console.log("user id is "+user_id);
+    
     if (!user_id) {
       throw new BadRequestException("User ID not found in request");
     }
