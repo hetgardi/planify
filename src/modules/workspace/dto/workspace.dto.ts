@@ -72,7 +72,7 @@ export interface WorkspaceMember {
   id: number;
   workspace_id: number;
   user_id: number;
-  role: "ADMIN" | "PROJECT_MANAGER" | "DEVELOPER" | "GUEST";
+  role_id: number;
   created_at: Date;
   updated_at: Date;
   deleted_at: Date | null;
@@ -82,24 +82,25 @@ export interface WorkspaceMember {
 // WorkSpace Invitation
 //--------------------------------------------
 export interface WorkspaceInvitation {
+  role_id: number;
   id?: number;
   workspace_id: number;
   email: string;
   role?: string;
   invited_by: number;
-  status?: "PENDING" | "ACCEPTED" | "DECLINED";
+  status_id: number;
   created_at?: Date;
   updated_at?: Date;
   deleted_at?: Date | null;
 }
 
-//------------------------------------------------------------
-// UserData
-//---------------------------------------------
+// //------------------------------------------------------------
+// // UserData
+// //---------------------------------------------
 
-export interface UserData {
-  id: number;
-  email: string;
-  first_name: string;
-  last_name: string;
-}
+// export interface UserData {
+//   id: number;
+//   email: string;
+//   first_name: string;
+//   last_name: string;
+// }

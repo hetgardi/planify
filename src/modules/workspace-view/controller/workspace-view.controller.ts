@@ -5,6 +5,7 @@ export class WorkspaceViewController {
     res.render("./partials/index", {
       heading: "Workspace",
       content: "../workspaces/index",
+      userId: 2,
     });
   };
 
