@@ -76,7 +76,7 @@ export class ValidationMiddleware {
 
 export class AuthMiddleware {
     static authenticateAccessToken() {
-        console.log("hello from passport middleware");
+        // console.log("hello from passport middleware");
         
         return passport.authenticate(
             "access-token",

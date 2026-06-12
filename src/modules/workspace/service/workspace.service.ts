@@ -237,39 +237,12 @@ export default class WorkspaceService {
     }
   }
 
-  //---------------------------------------
-  // check user is admin of workspace or not
-  //--------------------------------------
-  async isWorkspaceAdmin(
-    workspaceId: number,
-    userId: number,
-  ): Promise<boolean> {
-    try {
-      const workspace = await this.workspaceRepo.findById(workspaceId);
-      if (!workspace) {
-        throw new NotFoundException(
-          `Workspace not found with id ${workspaceId}`,
-        );
-      }
-      const workspaceMember = await this.workspaceRepo.findWorkspaceMember(
-        workspaceId,
-        userId,
-      );
-      if (!workspaceMember) {
-        throw new NotFoundException(`User is not a member of this workspace`);
-      }
-      return workspaceMember.role === "ADMIN";
-    } catch (error) {
-      throw error;
-    }
-  }
-
   //-----------------------
   //invite user to workspace
   //-----------------------
   async inviteToWorkspace(
     workspaceId: number,
-    data: { email: string },
+    data: { email: string; role_id: number },
     invited_by: number,
   ): Promise<WorkspaceInvitation> {
     try {
@@ -294,6 +267,7 @@ export default class WorkspaceService {
       const inviteRequests = await this.workspaceRepo.findWorkspaceRequest(
         workspaceId,
         data.email,
+        data.role_id,
       );
 
       if (inviteRequests.length > 0) {
@@ -303,6 +277,7 @@ export default class WorkspaceService {
       const invitedWorkspace = await this.workspaceRepo.inviteToWorkspace(
         workspaceId,
         data.email,
+        data.role_id,
         invited_by,
       );
 
@@ -358,6 +333,7 @@ export default class WorkspaceService {
   //------------------------------------------------------------
   async acceptInvitation(
     invitationId: number,
+    status_id: number,
     userId: number,
   ): Promise<WorkspaceInvitation> {
     try {
@@ -369,9 +345,9 @@ export default class WorkspaceService {
         );
       }
 
-      if (invitation.status !== "PENDING") {
+      if (invitation.status_id == 1) {
         throw new BadRequestException(
-          `This invitation has already been ${invitation.status?.toLowerCase()}`,
+          `This invitation has already been accepted or declined.`,
         );
       }
 
@@ -393,13 +369,14 @@ export default class WorkspaceService {
           `User is already a member of workspace with id ${invitation.workspace_id}`,
         );
       }
-
       const connection = await this.workspaceRepo.getConnection();
+
       try {
         await connection.beginTransaction();
 
         const acceptedInvitation = await this.workspaceRepo.acceptInvitation(
           invitationId,
+          status_id,
           connection,
         );
 
@@ -407,7 +384,7 @@ export default class WorkspaceService {
           {
             workspace_id: invitation.workspace_id,
             user_id: userId,
-            role_id: 2,
+            role_id: invitation.role_id || 2,
           },
           connection,
         );
@@ -430,6 +407,7 @@ export default class WorkspaceService {
   //------------------------------------------------------------
   async rejectInvitation(
     invitationId: number,
+    status_id: number,
     userId: number,
   ): Promise<WorkspaceInvitation> {
     try {
@@ -441,9 +419,9 @@ export default class WorkspaceService {
         );
       }
 
-      if (invitation.status !== "PENDING") {
+      if (invitation.status_id == 1) {
         throw new BadRequestException(
-          `This invitation has already been ${invitation.status?.toLowerCase()}`,
+          `This invitation has already been accepted or declined.`,
         );
       }
 
@@ -472,6 +450,7 @@ export default class WorkspaceService {
 
         const rejectedInvitation = await this.workspaceRepo.rejectInvitation(
           invitationId,
+          status_id,
           connection,
         );
 

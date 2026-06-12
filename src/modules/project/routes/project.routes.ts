@@ -6,13 +6,15 @@ import { ProjectController } from "../controller/project.controller";
 
 
 export class ProjectRoutes implements Routes {
-    public path = "/projects";
-    public router = Router();
+    public path = "/workspace/:workspaceId/projects";
+    public router = Router({ mergeParams: true });
     private controller = new ProjectController();
     constructor() {
         this.initializeRoutes();
     }
     private initializeRoutes(): void {
         this.router.post("/", this.controller.createProject);
+        this.router.get("/myProjects", this.controller.getMyProjects);
+        this.router.get("/:projectId", this.controller.getProjectById);
     }
 }
