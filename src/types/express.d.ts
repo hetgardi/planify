@@ -12,21 +12,24 @@
  * these custom properties on the Request object.
  */
 
-declare namespace Express {
-  interface User {
-    id: number;
-    email?: string;
-    role: string;
-  }
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      email: string;
+      role?: string;
+    }
 
-  interface Request {
-    user: User;
-    listQuery?: {
-      pageNo: number;
-      limit: number;
-      all: boolean;
-      sortBy: string;
-      sortOrder: "ASC" | "DESC";
-    };
+    interface Request {
+      listQuery?: {
+        pageNo: number;
+        limit: number;
+        all: boolean;
+        sortBy: string;
+        sortOrder: "ASC" | "DESC";
+      };
+    }
   }
 }
+
+export {};

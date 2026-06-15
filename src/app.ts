@@ -18,13 +18,14 @@ import express, { Application } from "express";
 import { buildApiRouter } from "./routes";
 import {
   notFoundMiddleware,
-  errorMiddleware
+  errorMiddleware,
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
 import cookieParser from 'cookie-parser';
-import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { configureGooglePassport } from "./config/passport-oauth.config";
+import { PassportStrategy } from "./config/passport.config";
+
 export function createApp(): Application {
   const app = express();
 
@@ -45,12 +46,15 @@ export function createApp(): Application {
   configureGooglePassport();
   app.use(passport.initialize());
 
+  PassportStrategy.initialize();
+
+
   // --- API Routes ---
   app.use("/", buildApiRouter());
 
   // --- Error Handling (MUST be last) ---
-  app.use(notFoundMiddleware);
-  app.use(errorMiddleware);
+  // app.use(notFoundMiddleware);
+  // app.use(errorMiddleware);
 
   return app;
 }

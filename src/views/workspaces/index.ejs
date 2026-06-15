@@ -14,7 +14,7 @@
     <!-- TOPBAR -->
     <div class="topbar">
         <div class="topbar-left">
-            <div class="logo">plnify</div>
+            <div class="logo">planify</div>
             <div class="topbar-divider"></div>
             <span class="topbar-label">Workspaces</span>
         </div>
@@ -139,6 +139,12 @@
             <div class="form-group">
                 <label class="form-label" for="invite-email">Email address</label>
                 <input type="email" id="invite-email" class="form-input" placeholder="teammate@company.com">
+            </div>
+            <div>
+                <label class="form-label" for="invite-role">Role</label>
+                <select id="invite-role" class="form-input">
+                    <option value="" selected>Select role</option>
+                </select>
             </div>
             <div class="modal-footer">
                 <button class="btn" onclick="closeModal('invite-modal')">Cancel</button>
@@ -319,6 +325,24 @@
                 const workspaces = data.data || [];
                 console.log(workspaces);
                 const grid = document.getElementById('ws-grid');
+                const inviteRole = document.getElementById('invite-role');
+
+                inviteRole.innerHTML = "";
+
+
+                try {
+                    const roles = workspaces[0]?.roles;
+                    roles.forEach((role) => {
+                        if (role.name !== "Owner") {
+                            inviteRole.innerHTML += `
+                            <option value="${role.id}">${role.name}</option>
+                        `;
+                        }
+                    });
+                } catch (error) {
+                    console.log(error);
+                    pushError("Something went wrong. Please try again.");
+                }
 
                 if (workspaces.length === 0) {
                     grid.innerHTML = `
@@ -331,35 +355,48 @@
                     return;
                 }
 
-                grid.innerHTML = workspaces.map((ws, i) => `
-      <div class="ws-card" id="ws-${ws.id}">
-        <div class="ws-card-accent" style="background:${ACCENT_COLORS[i % ACCENT_COLORS.length]};"></div>
-        <div class="ws-icon" style="background:${ACCENT_COLORS[i % ACCENT_COLORS.length]}18;color:${ACCENT_COLORS[i % ACCENT_COLORS.length]};">
-          <i class="ti ti-layout-grid" aria-hidden="true"></i>
-        </div>
-        <div class="ws-name">${ws.name}</div>
-        <div class="ws-desc">${ws.description || 'No description provided'}</div>
-        <div class="ws-footer">
-          <div class="ws-members">
-            <i class="ti ti-users" aria-hidden="true"></i>
-            ${ws.member_count ?? '—'} members
-          </div>
-          ${ws.user_role == "ADMIN" ?
-                        '<div class="ws-actions">' +
-                        '<button class="btn btn-xs" title="Invite member" onclick="openInviteModal(' + ws.id + ')">' +
-                        '<i class="ti ti-user-plus"></i>' +
-                        '</button>' +
-                        '<button class="btn btn-xs btn-danger" title="Delete workspace" onclick="deleteWorkspace(' + ws.id + ')">' +
-                        '<i class="ti ti-trash"></i>' +
-                        '</button>' +
-                        '<button class="btn btn-xs" title="Sent Invitation" onclick="openInvitationStatsModal(' + ws.id + ')">' +
-                        '<i class="ti ti-progress-bolt"></i>' +
-                        '</button>' +
-                        '</div>'
-                        : ''}
-        </div>
+
+
+                grid.innerHTML = workspaces.map((ws, i) => {
+                    const accentColor = ACCENT_COLORS[i % ACCENT_COLORS.length];
+
+                    const userRole = (ws.role_name || "").toUpperCase();
+                    const isAdminOrOwner = userRole === "ADMIN" || userRole === "OWNER";
+
+
+                    return `
+    <div class="ws-card" id="ws-${ws.id}">
+      <div class="ws-card-accent" style="background: ${accentColor};"></div>
+      <div class="ws-icon" style="background: ${accentColor}18; color: ${accentColor};">
+        <i class="ti ti-layout-grid" aria-hidden="true"></i>
       </div>
-    `).join('');
+      <div class="ws-name">${ws.name}</div>
+      <div class="ws-desc">${ws.description || 'No description provided'}</div>
+      <div class="ws-footer">
+        <div class="ws-members">
+          <i class="ti ti-users" aria-hidden="true"></i>
+          ${ws.member_count ?? '—'} ${ws.member_count == 1 ? "member" : "members"}
+        </div>
+        ${isAdminOrOwner ? `
+          <div class="ws-actions">
+            <button class="btn btn-xs" title="Invite member" onclick="openInviteModal(${ws.id})">
+              <i class="ti ti-user-plus"></i>
+            </button>
+            <button class="btn btn-xs btn-danger" title="Delete workspace" onclick="deleteWorkspace(${ws.id})">
+              <i class="ti ti-trash"></i>
+            </button>
+            <button class="btn btn-xs" title="Sent Invitation" onclick="openInvitationStatsModal(${ws.id})">
+              <i class="ti ti-progress-bolt"></i>
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+                }).join('');
+
+
+
             } catch (err) {
                 console.error('Failed to load workspaces', err);
             }
@@ -405,6 +442,7 @@
                 const res = await fetch(`${API_BASE}/invitations/pending`);
                 const data = await res.json();
                 const invites = data.data || [];
+                console.log(invites);
                 const banner = document.getElementById('invite-banner');
                 const list = document.getElementById('invite-banner-list');
 
@@ -419,13 +457,15 @@
         <div class="invite-icon"><i class="ti ti-building" aria-hidden="true"></i></div>
         <div class="invite-info">
           <div class="invite-ws-name">${inv.workspace_name}</div>
-          <div class="invite-meta">${inv.member_count ?? '—'} members</div>
+          <div class="invite-meta">${inv.member_count ?? '—'} ${inv.member_count === 1 ? 'member' : 'members'}</div>
+          <div class="invite-meta">Invited by ${inv.invited_by_name}</div>
+          <div class="invite-meta">Invited as ${inv.role}</div>
         </div>
         <div class="invite-btns">
-          <button class="btn btn-success btn-xs" onclick="respondInvite('${inv.id}','accept')">
+          <button class="btn btn-success btn-xs" id="accept" data-status-id="2" onclick="respondInvite('${inv.id}','accept')">
             <i class="ti ti-check"></i>Accept
           </button>
-          <button class="btn btn-xs" onclick="respondInvite('${inv.id}','decline')">Decline</button>
+          <button class="btn btn-xs" id="decline" data-status-id="4" onclick="respondInvite('${inv.id}','decline')">Decline</button>
         </div>
       </div>
     `).join('');
@@ -436,7 +476,8 @@
 
         async function respondInvite(id, action) {
             try {
-                await fetch(`${API_BASE}/invitations/${id}/${action}`, { method: 'POST' });
+                const status_id = document.getElementById(action).getAttribute('data-status-id');
+                await fetch(`${API_BASE}/invitations/${id}/${action}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status_id: status_id }) });
                 loadPendingInvitations();
                 loadWorkspaces();
                 renderNotifPanel();
@@ -452,12 +493,15 @@
         async function sendInvite() {
             const email = document.getElementById('invite-email').value.trim();
             if (!email) { document.getElementById('invite-email').focus(); return; }
+            const role = document.getElementById('invite-role').value;
+            if (!role) { document.getElementById('invite-role').focus(); return; }
 
+            console.log(role);
             try {
                 const res = await fetch(`${API_BASE}/${activeWorkspaceId}/invite`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email })
+                    body: JSON.stringify({ email, role_id: parseInt(role) })
                 });
                 if (res.ok) {
                     closeModal('invite-modal');
@@ -490,7 +534,7 @@
                 status.forEach(invitation => {
                     statsList.innerHTML += `
                         <div class="invitation-stats-item">
-                            <div class="invitation-stats-item-title">${invitation.email}</div>
+                            <div class="invitation-stats-item-title">${invitation.email} <small>(${invitation.role})</small></div>
                             <div class="invitation-stats-item-status">${invitation.status}</div>
                         </div>
                     `;

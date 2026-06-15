@@ -14,7 +14,14 @@ export class AuthViewRoutes implements Routes {
 
   private initializeRoutes(): void {
     this.router.get("/login", this.controller.login);
-    this.router.get("/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+    this.router.get("/register", this.controller.register);
+    this.router.get("/forget-password", this.controller.forgetPassword);
+    this.router.get("/reset-password", this.controller.resetPassword);
+
+    this.router.get(
+      "/auth/google",
+      passport.authenticate("google", { scope: ["profile", "email"] }),
+    );
 
     // 🛬 Google OAuth callback route
     this.router.get(
@@ -24,18 +31,17 @@ export class AuthViewRoutes implements Routes {
         failureRedirect: "/login",
       }),
       (req, res) => {
-        res.json({
-          success: true,
-          user: req.user,
-        });
-      }
+        return res.redirect("/dashboard");
+        /*         generalResponse({ req, res, data: req.user, message: 'User Logged In Successfully !', statusCode: HttpStatus.OK }); */
+      },
     );
+    
     /*   
     this.router.get("/email/:slug", this.controller.email);
     this.router.get("/register", this.controller.register);
     this.router.get("/verify/:token", this.controller.verify);
     this.router.get("/forget-password", this.controller.forgetPassword);
     this.router.get("/reset-password", this.controller.resetPassword); 
-  */
+    */
   }
 }

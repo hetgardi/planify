@@ -22,11 +22,12 @@ export class WorkspaceController {
     this.workspaceService = new WorkspaceService();
   }
 
-  // ------------------------------------------------------------------
+  // ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  // Fix Anyone can create workspace and user become owner of workspace and roles and permission will be set after role added to workspace
   // POST /workspace
   // Body: { name: string }
   // Auth middleware must run before this — req.user.id must exist
-  // ------------------------------------------------------------------
+  // ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
   public createWorkspace = async (
     req: Request,
     res: Response,
@@ -34,16 +35,16 @@ export class WorkspaceController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateWorkspaceBody;
-
-      // for testing purpose only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 5;
-      // remove above three line after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const workspace = await this.workspaceService.createWorkspace({
+        user_id: currentUser.id,
         name: body.name,
-        user_id: (req.user as User).id,
         description: body.description,
+        plan_id: body.plan_id || 1,
       });
 
       generalResponse({
@@ -68,14 +69,12 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      //only super admin can access
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
-      // for testing purpose only
-      req.user = req.user || ({} as User);
-      (req.user as User).role = "SUPERADMIN";
-      // remove above two line after authentication is implemented
-
-      if ((req.user as User).role !== "SUPERADMIN") {
+      if (!(await this.workspaceService.isPlatformSuperAdmin(currentUser.id))) {
         throw new UnauthorizedException("Unauthorized");
       }
       const workspace = await this.workspaceService.getAllWorkspace();
@@ -102,16 +101,12 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
-      const user_id = (req.user as User).id;
-
-      if (!user_id) {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
         throw new UnauthorizedException("Unauthorized");
       }
 
-      const workspace =
-        await this.workspaceService.getWorkspaceByUserId(user_id);
+      const workspace = await this.workspaceService.getWorkspaceByUserId(currentUser.id);
       generalResponse({
         req,
         res,
@@ -125,6 +120,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
+  // fix only mebers of workspace can access this workspace
   // get workspace by workspace id
   // GET /workspace/:id
   //------------------------------------------------------------------
@@ -135,10 +131,28 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
       const workspaceId = parseInt(req.params.id as string, 10);
-
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
+      }
+      const isSuperAdmin = await this.workspaceService.isPlatformSuperAdmin(
+        currentUser.id,
+      );
+      const isMember = isSuperAdmin
+        ? true
+        : await this.workspaceService.isMemberOfWorkspace(
+            currentUser.id,
+            workspaceId,
+          );
+
+      if (!isMember) {
+        throw new UnauthorizedException(
+          "You are not authorized to access this workspace",
+        );
       }
 
       const workspace =
@@ -157,21 +171,20 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
-  // update workspace (only superadmin and workspace admin)
+  // Fixed with new permission
+  // update workspace (only superadmin and who has workspace.update permission)
   // PUT /workspace/:id
   //------------------------------------------------------------------
-
   public updateWorkspace = async (
     req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // Will verify req.user.id has ADMIN role in this workspace_member
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 4;
-      (req.user as User).role = "SUPERADMIN";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const workspaceId = parseInt(req.params.id as string, 10);
 
@@ -179,19 +192,15 @@ export class WorkspaceController {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
       // only superadmin and workspace admin can update workspace
-      if ((req.user as User).role !== "SUPERADMIN") {
-        {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
-            (req.user as User).id,
-          );
-
-          if (!isAdmin) {
-            throw new UnauthorizedException(
-              "You are not an admin of this workspace",
-            );
-          }
-        }
+      const hasPermission = await this.workspaceService.hasPermission(
+        currentUser.id,
+        workspaceId,
+        "workspace.update",
+      );
+      if (!hasPermission) {
+        throw new UnauthorizedException(
+          "You are not authorized to update this workspace",
+        );
       }
 
       const workspace = await this.workspaceService.updateWorkspace(
@@ -212,6 +221,7 @@ export class WorkspaceController {
   };
 
   //------------------------------------------------------------------
+  // Fixed with new permission
   // delete workspace (only superadmin and workspace admin)
   // DELETE /workspace/:id
   //------------------------------------------------------------------
@@ -222,10 +232,10 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 4;
-      (req.user as User).role = "SUPERADMIN";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       // Soft delete — sets deleted_at, only ADMIN can do this
       const workspaceId = parseInt(req.params.id as string, 10);
@@ -233,20 +243,17 @@ export class WorkspaceController {
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
-      // only superadmin and workspace admin can delete workspace
-      if ((req.user as User).role !== "SUPERADMIN") {
-        {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
-            (req.user as User).id,
-          );
+      // only superadmin and permission have access to delete workspace
+      const hasPermission = await this.workspaceService.hasPermission(
+        currentUser.id,
+        workspaceId,
+        "workspace.delete",
+      );
 
-          if (!isAdmin) {
-            throw new UnauthorizedException(
-              "You are not an admin of this workspace",
-            );
-          }
-        }
+      if (!hasPermission) {
+        throw new UnauthorizedException(
+          "You are not authorized to delete this workspace",
+        );
       }
 
       const workspace =
@@ -276,11 +283,10 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // for testing only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
-      (req.user as User).role = "USER";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const workspaceId = parseInt(req.params.id as string, 10);
 
@@ -288,25 +294,21 @@ export class WorkspaceController {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
       // only superadmin and workspace admin can invite to workspace
-      if ((req.user as User).role !== "SUPERADMIN") {
-        {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
-            (req.user as User).id,
-          );
-
-          if (!isAdmin) {
-            throw new UnauthorizedException(
-              "You are not an admin of this workspace",
-            );
-          }
-        }
+      const hasPermission = await this.workspaceService.hasPermission(
+        currentUser.id,
+        workspaceId,
+        "workspace.invite",
+      );
+      if (!hasPermission) {
+        throw new UnauthorizedException(
+          "You are not authorized to invite someone to this workspace",
+        );
       }
 
       const workspace = await this.workspaceService.inviteToWorkspace(
         workspaceId,
         req.body,
-        (req.user as User).id,
+        currentUser.id,
       );
 
       generalResponse({
@@ -332,16 +334,13 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // for testing only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 2;
-      (req.user as User).role = "USER";
-      // remove above lines after authentication is implemented
-
-      const userId = (req.user as User).id;
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const invitations =
-        await this.workspaceService.getPendingInvitationsForUser(userId);
+        await this.workspaceService.getPendingInvitationsForUser(currentUser.id);
 
       generalResponse({
         req,
@@ -364,31 +363,27 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // for testing only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 4;
-      (req.user as User).role = "SUPERADMIN";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const workspaceId = parseInt(req.params.id as string, 10);
 
       if (isNaN(workspaceId)) {
         return next(new BadRequestException("Invalid workspace ID format"));
       }
-      // only superadmin and workspace admin can get workspace invitations
-      if ((req.user as User).role !== "SUPERADMIN") {
-        {
-          const isAdmin = await this.workspaceService.isWorkspaceAdmin(
-            workspaceId,
-            (req.user as User).id,
-          );
+      // only superadmin and permission have access to get workspace invitations
+      const hasPermission = await this.workspaceService.hasPermission(
+        currentUser.id,
+        workspaceId,
+        "workspace.invite",
+      );
 
-          if (!isAdmin) {
-            throw new UnauthorizedException(
-              "You are not an admin of this workspace",
-            );
-          }
-        }
+      if (!hasPermission) {
+        throw new UnauthorizedException(
+          "You are not authorized to get workspace invitations",
+        );
       }
 
       const invitations =
@@ -417,21 +412,20 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // for testing only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
-      (req.user as User).role = "USER";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id || !currentUser.email) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const invitationId = parseInt(req.params.invitationId as string, 10);
 
       if (isNaN(invitationId)) {
         return next(new BadRequestException("Invalid invitation ID format"));
       }
-
       const workspace = await this.workspaceService.acceptInvitation(
         invitationId,
-        (req.user as User).id,
+        currentUser.id,
+        currentUser.email,
       );
 
       generalResponse({
@@ -457,21 +451,20 @@ export class WorkspaceController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      // for testing only
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 6;
-      (req.user as User).role = "USER";
-      // remove above two lines after authentication is implemented
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id || !currentUser.email) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
       const invitationId = parseInt(req.params.invitationId as string, 10);
 
       if (isNaN(invitationId)) {
         return next(new BadRequestException("Invalid invitation ID format"));
       }
-
       const workspace = await this.workspaceService.rejectInvitation(
         invitationId,
-        (req.user as User).id,
+        currentUser.id,
+        currentUser.email,
       );
 
       generalResponse({

@@ -50,7 +50,6 @@ export class AuthValidator {
     })
 
     static loginUser = Joi.object({ 
-
         email: Joi.string()
             .trim()
             .lowercase()

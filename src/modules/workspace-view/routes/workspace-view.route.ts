@@ -3,7 +3,7 @@ import { Routes } from "../../../common/interfaces/routes.interface";
 import { WorkspaceViewController } from "../controller/workspace-view.controller";
 
 export class WorkspaceViewRoutes implements Routes {
-  public path = "/workspaces"; // Browser URL: localhost:3000/workspaces
+  public path = "/dashboard/workspaces";
   public router = Router();
   private controller = new WorkspaceViewController();
 
@@ -12,10 +12,7 @@ export class WorkspaceViewRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    // Show the list of all workspaces + pending invites
-    this.router.get("/", this.controller.index);
-
-    // Show a specific workspace dashboard
-    this.router.get("/view/:id", this.controller.detail);
+    this.router.get("/", this.controller.workspace);
+    this.router.get("/create", this.controller.createWorkspace);
   }
 }

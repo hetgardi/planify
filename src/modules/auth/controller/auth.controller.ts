@@ -13,47 +13,22 @@
  *   POST /auth/logout — invalidate tokens (if using token blacklisting)
  */
 
-import type{ Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { catchAsync } from '../../../common/helpers/catch-async';
 import { generalResponse } from '../../../common/helpers/response/general-response';
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
-
+import { cookieExtractor } from '../../../utils/helpers';
+import { BadRequestException, UnauthorizedException } from '../../../common/helpers/response/http-exception';
 
 export class AuthController {
   private authService = new AuthService();
-  showRegister(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from signup")
-    // res.render('auth/register', {
-    //   title: 'Create account'
-    // });
-  }
-
-  showLogin(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from login")
-    // res.render('auth/login', {
-    //   title: 'login account'
-    // });
-  }
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
-      // res.cookie('refreshToken', result.refreshToken, {
-      //   httpOnly: true,
-      //   secure: process.env.NODE_ENV === 'production',
-      //   sameSite: 'strict',
-      //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-      // });
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
+
     generalResponse({
       req,
       res,
@@ -70,19 +45,13 @@ export class AuthController {
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
     });
-    
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
-    //   res.cookie('refreshToken', result.refreshToken, {
-    //   httpOnly: true,
-    //   secure: process.env.NODE_ENV === 'production',
-    //   sameSite: 'strict',
-    //   maxAge: 7 * 24 * 60 * 60 * 1000, 
-    // });
+    res.cookie("access_token", result.accessToken);
+    res.cookie("refresh_token", result.refreshToken);
+
     generalResponse({ req, res, data: {
         user: {
           id: result.user.id,
@@ -93,12 +62,16 @@ export class AuthController {
         },
         accessToken: result.accessToken,
       },
-      message: 'Login successful'});
+      message: 'Login successful'
+    });
   });
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
-    const refreshToken = req.cookies.refreshToken;
-    
+    const refreshToken = req.cookies.refresh_token;
+    // console.log("refresh token is", refreshToken);
+    if (!refreshToken) {
+      throw new UnauthorizedException("Refresh token not found");
+    }
     const result = await this.authService.refreshToken(refreshToken);
 
     // res.cookie('refreshToken', result.refreshToken, {
@@ -107,31 +80,20 @@ export class AuthController {
     //     sameSite: 'strict',
     //     maxAge: 7 * 24 * 60 * 60 * 1000, 
     //   });
-    res.cookie("accessToken", result.accessToken)
-    res.cookie("refreshToken", result.refreshToken)
+    res.cookie("access_token", result.accessToken)
+    res.cookie("refresh_token", result.refreshToken)
 
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
 
-  showForgetPassword(req: Request, res: Response): void {
-    // if (req.authUser) {
-    //   res.redirect('/dashboard');
-    //   return;
-    // }
-    res.send("hello from forget password page");
-    // res.render('auth/forgotPassword', {
-    //   title: 'Create account'
-    // });
-  };
-
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
+    const result = await this.authService.forgotPassword(req.body);
+    res.cookie("forgetPasswordToken", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
 
-    const result = await this.authService.forgotEmailValidate(req.body)
-    
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+    generalResponse({ req, res, data: {otp : result.otp}, message: 'Otp Sended Successfully Check Your Email !' });
   });
 
-  showResetPassword(req: Request, res: Response): void {
+  showResetPassword = catchAsync(async (req: Request, res: Response): Promise<void> => {
     // if (req.authUser) {
     //   res.redirect('/dashboard');
     //   return;
@@ -139,10 +101,10 @@ export class AuthController {
     const token = req.params.token as string
     console.log("token is", token);
 
-    const result = this.authService.showResetPassword(token)
+    const result = await this.authService.showResetPassword(token)
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
 
-  }
+  });
 
   reset_password = catchAsync(async (req: Request, res: Response) => {
     // if (req.authUser) {
@@ -153,14 +115,43 @@ export class AuthController {
     const { newPassword, otp } = req.body;
     console.log("token is", token);
 
-    const result = this.authService.resetPassword(token,newPassword,otp)
+    const result = await this.authService.resetPassword(token, newPassword, otp)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });
 
-  getRemainTime = catchAsync(async (req: Request, res: Response) => {
-    const email = req.params.email as string;
-    const result = this.authService.getRemainTime(email)
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  // getRemainTime = catchAsync(async (req: Request, res: Response) => {
+  //   const email = req.params.email as string;
+  //   const result = await this.authService.getRemainTime(email)
+  //   generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  //   console.log("token is", token);
+
+  //   const result = await this.authService.resetPassword(token, newPassword, otp)
+  //   generalResponse({ req, res, data: result, message: 'password updated' });
+  // });
+
+  // getRemainTime = catchAsync(async (req: Request, res: Response) => {
+  //   const email = req.params.email as string;
+  //   const result = await this.authService.getRemainTime(email)
+  //   generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  // });
+
+  logout = catchAsync(async (req: Request, res: Response) => {
+    const user = req.user;
+    const user_id = user?.id;
+    console.log("user id is "+user_id);
+    
+    if (!user_id) {
+      throw new BadRequestException("User ID not found in request");
+    }
+    if (!user) {
+      res.clearCookie('access_token');
+      res.clearCookie('refresh_token');
+      throw new UnauthorizedException("Unauthorized access");
+    }
+    await this.authService.logout(user.id);
+    res.clearCookie('access_token');
+    res.clearCookie('refresh_token');
+    generalResponse({ req, res, message: 'Logout successful' });
   });
 }
 

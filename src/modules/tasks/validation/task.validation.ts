@@ -1,95 +1,85 @@
 import Joi from "joi";
 
 export class TaskValidator {
-    // static Task = Joi.object({
-    //     id: Joi.number().integer().positive(),
-
-    //     workspace_id: Joi.number().integer().positive().required(),
-
-    //     project_id: Joi.number().integer().positive().required(),
-
-    //     section_id: Joi.number().integer().positive().allow(null),
-
-    //     parent_task_id: Joi.number().integer().positive().allow(null),
-
-    //     title: Joi.string().max(255).required(),
-
-    //     description: Joi.string().allow(null, ""),
-        
-    //     task_type: Joi.string().valid("Finish-Finish", "Finish-Start", "Start-Finish", "Start-Start").required(),
-        
-    //     task_priority_id: Joi.number().integer().positive().required(),
-        
-    //     estimated_hours: Joi.number().min(0).required(),
-        
-    //     actual_hours: Joi.number().min(0).required(),
-        
-    //     start_date: Joi.date().allow(null),
-        
-    //     due_date: Joi.date().allow(null),
-        
-    //     completed_at: Joi.date().allow(null),
-        
-    //     created_by: Joi.number().integer().positive().allow(null),
-        
-    //     created_at: Joi.date(),
-        
-    //     updated_at: Joi.date(),
-        
-    //     deleted_at: Joi.date().allow(null)
-    // });
 
     static CreateTask = Joi.object({
         title: Joi.string()
-            .max(255)
+            .trim()
+            .max(500)
             .required(),
 
-        description: Joi.string()
-            .allow("", null),
+        description_md: Joi.string()
+            .allow("")
+            .optional(),
 
         section_id: Joi.number()
             .integer()
-            .positive(),
+            .positive()
+            .optional(),
+
+        sprint_id: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
         parent_task_id: Joi.number()
             .integer()
-            .positive(),
+            .positive()
+            .optional(),
 
-        task_type: Joi.string()
-            .valid(
-                "Finish-Finish",
-                "Finish-Start",
-                "Start-Finish",
-                "Start-Start"
-            )
-            .default("Start-Start"),
-
-        task_priority_id: Joi.number()
+        task_type_id: Joi.number()
             .integer()
             .positive()
-            .required(),
+            .optional(),
 
-        estimated_hours: Joi.number()
+        priority_id: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
+
+        status_id: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
+
+        story_points: Joi.number()
+            .integer()
             .min(0)
-            .default(0),
+            .max(255)
+            .optional(),
 
-        actual_hours: Joi.number()
-            .min(0)
-            .default(0),
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
-        start_date: Joi.date(),
+        start_date: Joi.date()
+            .optional(),
 
         due_date: Joi.date()
+            .optional(),
+
+        estimated_hours: Joi.number()
+            .integer()
+            .min(0)
+            .max(32767)
+            .optional()
     });
 
     static UpdateTask = Joi.object({
         title: Joi.string()
-            .max(255),
+            .trim()
+            .max(500),
 
-        description: Joi.string()
+        description_md: Joi.string()
             .allow("", null),
 
         section_id: Joi.number()
+            .integer()
+            .positive()
+            .allow(null),
+
+        sprint_id: Joi.number()
             .integer()
             .positive()
             .allow(null),
@@ -99,23 +89,28 @@ export class TaskValidator {
             .positive()
             .allow(null),
 
-        task_type: Joi.string()
-            .valid(
-                "Finish-Finish",
-                "Finish-Start",
-                "Start-Finish",
-                "Start-Start"
-            ),
-
-        task_priority_id: Joi.number()
+        task_type_id: Joi.number()
             .integer()
             .positive(),
 
-        estimated_hours: Joi.number()
-            .min(0),
+        priority_id: Joi.number()
+            .integer()
+            .positive(),
 
-        actual_hours: Joi.number()
-            .min(0),
+        status_id: Joi.number()
+            .integer()
+            .positive(),
+
+        story_points: Joi.number()
+            .integer()
+            .min(0)
+            .max(255)
+            .allow(null),
+        
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
         start_date: Joi.date()
             .allow(null),
@@ -124,32 +119,85 @@ export class TaskValidator {
             .allow(null),
 
         completed_at: Joi.date()
-            .allow(null)
+            .allow(null),
+
+        estimated_hours: Joi.number()
+            .integer()
+            .min(0)
+            .max(32767)
+            .allow(null),
+
+        logged_hours: Joi.number()
+            .integer()
+            .min(0)
+            .max(32767),
+
+        progress_pct: Joi.number()
+            .min(0)
+            .max(100),
+
+        is_archived: Joi.boolean()
 
     }).min(1) // At least one field must be provided
+
+    static GetTaskById = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static GetTaskBySectionId = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static DeleteTask = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
 }
 
 
 export class TaskAssigneeValidator {
 
     static taskAssignee = Joi.object({ 
+        // task_id: Joi.number()
+        //     .integer()
+        //     .positive()
+        //     .required(),
+
         user_id: Joi.number()
-        .integer()
-        .positive()
-        .required()
+            .integer()
+            .positive()
+            .required(),
+        
+        // assigned_by: Joi.number()
+        //     .integer()
+        //     .positive()
+        //     .required()
     });
 }
 
 export class TaskDependencyValidator {
     static createDependency = Joi.object({
         blocking_task_id: Joi.number()
-        .integer()
-        .positive()
-        .required(),
+            .integer()
+            .positive()
+            .required(),
 
-    dependent_task_id: Joi.number()
-        .integer()
-        .positive()
-        .required()
+        dependent_task_id: Joi.number()
+            .integer()
+            .positive()
+            .required(),
+        
+        dependency_type_id: Joi.number()
+            .integer()
+            .positive()
+            .required()
     })
 }

@@ -18,8 +18,8 @@ export const configureGooglePassport = (): void => {
         callbackURL: "/auth/google/callback",
       },
       async (
-        accessToken: string,
-        refreshToken: string,
+        access_token: string,
+        refresh_token: string,
         profile: Profile,
         done: NextFunction,
       ) => {
@@ -30,6 +30,7 @@ export const configureGooglePassport = (): void => {
           if (!email) {
             return done(new Error("Email not provided by Google"));
           }
+
 
           // Find existing user
           /* const authRepository = new AuthRepository(); */
@@ -50,6 +51,7 @@ export const configureGooglePassport = (): void => {
           }
           */
 
+          
           return done(null);
         } catch (error) {
           return done(error as Error);

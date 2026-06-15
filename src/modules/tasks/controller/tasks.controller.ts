@@ -1,8 +1,9 @@
 import { generalResponse } from "../../../common/helpers/response/general-response";
-import { User } from "../../workspace/dto/workspace.dto";
+// import { User } from "../../workspace/dto/workspace.dto";
 import { CreateTaskData, UpdateTaskData } from "../interfaces/tasks.interface";
 import TaskService, {TaskAssigneeService, TaskDependencyService}  from "../service/tasks.service";
 import { NextFunction, Request, response, Response } from "express";
+import { BadRequestException } from "../../../common/helpers/response/http-exception";
 
 export class TaskController {
     private taskService: TaskService;
@@ -14,15 +15,25 @@ export class TaskController {
     public createTask = async (req: Request, res: Response, next: NextFunction): Promise<void> =>{
         const body = req.body as CreateTaskData;
 
-        const user = req.user as User;
+        const user = req.user;
+
+        if(!user || !user.id){
+            throw new BadRequestException("User not found");
+        }
 
         try{
-            const workspaceData = await this.taskService.getWorkspaceByProjectId(Number(req.params.id));
+            const projectData = await this.taskService.getProjectBySectionId(Number(req.params.id));
+            const projectId = projectData.project_id;
 
+            const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
             const workspaceId = workspaceData.workspace_id;
 
+            if(!projectId || !workspaceId || !Number(req.params.id)){
+                throw new BadRequestException("Invalid section id");
+            }
+
             const task = await this.taskService.createTask(
-                Number(req.params.id), user.id, workspaceId, user.id, body
+                Number(req.params.id), projectId, workspaceId, user.id, body
             )
 
             generalResponse({
@@ -63,7 +74,7 @@ export class TaskController {
         }
     }
 
-    public getTaskByProjectId = async (
+    public getTaskBySectionId = async (
         req: Request,
         res: Response,
         next: NextFunction
@@ -71,7 +82,7 @@ export class TaskController {
 
         try {
 
-            const task = await this.taskService.getTaskByProjectId(
+            const task = await this.taskService.getTaskBySectionId(
                 Number(req.params.id)
             );
 
@@ -156,7 +167,11 @@ export class TaskAssigneeController {
         next: NextFunction
     ): Promise<void> => {
 
-        const user = req.user as User;
+        const user = req.user ;
+
+        if(!user || !user.id || !Number(req.params.taskId)){
+            throw new BadRequestException("User not found");
+        }
 
         try {
 
@@ -252,7 +267,8 @@ export class TaskDependencyController {
             const dependency =
                 await this.taskDependencyService.createDependency(
                     Number(req.body.blocking_task_id),
-                    Number(req.body.dependent_task_id)
+                    Number(req.body.dependent_task_id),
+                    Number(req.body.dependency_type_id)
                 );
 
             generalResponse({
@@ -304,7 +320,8 @@ export class TaskDependencyController {
 
             await this.taskDependencyService.removeDependency(
                 Number(req.params.blockingTaskId),
-                Number(req.params.dependentTaskId)
+                Number(req.params.dependentTaskId),
+                Number(req.params.dependencyTypeId)
             );
 
             generalResponse({
