@@ -94,6 +94,18 @@ export interface WorkspaceInvitation {
   deleted_at?: Date | null;
 }
 
+//---------------------------
+// activity log
+//-----------------------
+export interface ActivityLog {
+  id?: number;
+  task_id?: number;
+  actor_id: number;
+  event_type: string;
+  old_value_json?: {};
+  new_value_json?: {};
+}
+
 // //------------------------------------------------------------
 // // UserData
 // //---------------------------------------------
