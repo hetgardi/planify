@@ -48,6 +48,11 @@ export class TaskValidator {
             .max(255)
             .optional(),
 
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
+
         start_date: Joi.date()
             .optional(),
 
@@ -101,6 +106,11 @@ export class TaskValidator {
             .min(0)
             .max(255)
             .allow(null),
+        
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
         start_date: Joi.date()
             .allow(null),

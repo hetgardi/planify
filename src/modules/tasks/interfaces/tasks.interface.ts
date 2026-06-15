@@ -61,6 +61,7 @@ export interface CreateTaskData {
     priority_id?: number;
     status_id?: number;
     story_points?: number;
+    subtask_level?: number;
     start_date?: Date;
     due_date?: Date;
     estimated_hours?: number;

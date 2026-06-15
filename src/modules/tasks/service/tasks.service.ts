@@ -123,7 +123,7 @@ export default class TaskService{
                     );
                 }
 
-                if (parentTask.project_id !== projectId) {
+                if (parentTask.section_id !== sectionId) {
                     throw new Error(
                         "Parent task must belong to the same project"
                     );
@@ -135,7 +135,7 @@ export default class TaskService{
                     );
                 }
 
-                subtaskLevel =parentTask.subtask_level + 1;
+                subtaskLevel = parentTask.subtask_level + 1;
             }
 
             const task =
