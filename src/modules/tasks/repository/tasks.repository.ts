@@ -53,7 +53,7 @@ export default class TaskRepository {
 
     //Create a new Task
     async create(
-        data: {section_id: number, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
+        data: {section_id: number | null, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
         connection?: PoolConnection
     ):Promise<Task> {
 
@@ -160,7 +160,7 @@ export default class TaskRepository {
 
     //Find task by project_id
     async findTaskBySectionId(
-        projectId: number,
+        sectionId: number | null,
         connection?: PoolConnection
     ): Promise<Task[]> {
 
@@ -176,12 +176,34 @@ export default class TaskRepository {
 
         const [rows] = await runner.query<RowDataPacket[]>(
             query,
-            [projectId]
+            [sectionId]
         );
 
         return rows as Task[];
     }
+    async isUserInvitedToProject(
+        userId: number,
+        projectId: number,
+        connection?: PoolConnection
+    ): Promise<boolean> {
 
+        const query = `
+            SELECT COUNT(*) as count
+            FROM project_members
+            WHERE project_id = ?
+              AND user_id = ?
+              AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(
+            query,
+            [projectId, userId]
+        );
+
+        return rows[0].count > 0;
+    }
     //Delete task by id
     async delete(
         id: number,

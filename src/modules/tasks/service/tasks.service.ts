@@ -93,7 +93,7 @@ export default class TaskService{
     }
 
     async createTask(
-        sectionId: number,
+        sectionId: number | null,
         projectId: number,
         workspaceId: number,
         userId: number,
@@ -141,7 +141,7 @@ export default class TaskService{
             const task =
                 await this.taskRepository.create(
                     {
-                        section_id: sectionId,
+                        section_id: sectionId || null,
                         project_id: projectId,
                         workspace_id: workspaceId,
                         user_id: userId,
@@ -228,6 +228,17 @@ export default class TaskService{
             throw error;
         }finally{
             connection.release();
+        }
+    }
+
+    async isUserInvitedToProject(
+        userId: number,
+        projectId: number
+    ): Promise<boolean> {
+        try{
+            return await this.taskRepository.isUserInvitedToProject(userId, projectId);
+        }catch(error){
+            throw error;
         }
     }
 }
