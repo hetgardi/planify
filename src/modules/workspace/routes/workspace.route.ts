@@ -24,17 +24,45 @@ export class WorkspaceRoutes implements Routes {
     );
 
     // // Superadmin route
-    this.router.get("/all", AuthMiddleware.authenticateAccessToken(), this.workspaceController.getAllWorkspace);
+    this.router.get(
+      "/all",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getAllWorkspace,
+    );
 
     // Standard Workspace CRUD
-    this.router.post("/", AuthMiddleware.authenticateAccessToken(), this.workspaceController.createWorkspace);
-    this.router.get("/", AuthMiddleware.authenticateAccessToken(), this.workspaceController.getMyWorkspace);
-    this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), this.workspaceController.getWorkspaceById);
-    this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), this.workspaceController.updateWorkspace);
-    this.router.delete("/:id", AuthMiddleware.authenticateAccessToken(), this.workspaceController.deleteWorkspace);
+    this.router.post(
+      "/",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.createWorkspace,
+    );
+    this.router.get(
+      "/",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getMyWorkspace,
+    );
+    this.router.get(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspaceById,
+    );
+    this.router.put(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.updateWorkspace,
+    );
+    this.router.delete(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.deleteWorkspace,
+    );
 
     // Workspace Invitations
-    this.router.post("/:id/invite", AuthMiddleware.authenticateAccessToken(), this.workspaceController.inviteToWorkspace);
+    this.router.post(
+      "/:id/invite",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.inviteToWorkspace,
+    );
 
     // Get all sent invitations for a specific workspace (To see status: pending, accepted, declined)
     this.router.get(
@@ -52,6 +80,28 @@ export class WorkspaceRoutes implements Routes {
       "/invitations/:invitationId/decline",
       AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.declineInvitation,
+    );
+
+    // CRUD for role and permission
+    this.router.get(
+      "/:id/roles",
+      // AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getRolePermissions,
+    );
+    this.router.post(
+      "/:id/roles",
+      // AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.createRolePermissions,
+    );
+    this.router.put(
+      "/:id/roles/:roleId",
+      AuthMiddleware.authenticateAccessToken(),
+      // this.workspaceController.updateRolePermissions,
+    );
+    this.router.delete(
+      "/:id/roles/:roleId",
+      AuthMiddleware.authenticateAccessToken(),
+      // this.workspaceController.deleteRolePermissions,
     );
   }
 }

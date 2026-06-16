@@ -20,14 +20,7 @@ import {
 import slugify from "slug";
 import { SocketManager } from "../../../common/socket/socket.manager";
 import { UserRepository } from "../../user/repository/user.repository";
-
-const WORKSPACE_ACTION_ROLES: Record<string, string[]> = {
-  "workspace.update": ["Owner", "Admin"],
-  "workspace.delete": ["Owner", "Admin"],
-  "workspace.invite": ["Owner", "Admin"],
-  "workspace.view": ["Owner", "Admin", "Member", "Viewer"],
-  "project.create": ["Owner", "Admin", "Member"],
-};
+import { WORKSPACE_ROLE_PERMISSIONS } from "../../../common/constants/workspace-permissions";
 
 const ROLE_RANK: Record<string, number> = {
   Owner: 3,
@@ -180,7 +173,7 @@ export default class WorkspaceService {
   // }
 
   async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
-    const slug: string = slugify(data.name);
+    const slug = slugify(data.name);
     const existing = await this.workspaceRepo.findBySlug(slug);
     if (existing) {
       throw new ConflictException(
@@ -188,132 +181,96 @@ export default class WorkspaceService {
       );
     }
 
+    // Get a single connection from the pool
     const connection = await this.workspaceRepo.getConnection();
 
     try {
       await connection.beginTransaction();
 
+      // 1. Create workspace
       const workspace = await this.workspaceRepo.create(
         {
           user_id: data.user_id,
           name: data.name,
-          slug: slug,
-          plan_id: data.plan_id || 1,
+          slug,
+          plan_id: data.plan_id ?? 1,
           description: data.description,
         },
         connection,
       );
-
-      const scopeId = (await this.workspaceRepo.getScopeIdByName(
-        "WORKSPACE",
-        connection,
-      )) as number;
-
-      const dbPermissions =
-        await this.workspaceRepo.getPermissionsWithKeys(connection);
-
-      const permKeyToIdMap = new Map<string, number>(
-        dbPermissions.map((p) => [p.key, p.id]),
+      // 1. Gather all unique permission names from your configuration object
+      const allConfigPermissions = Array.from(
+        new Set(Object.values(WORKSPACE_ROLE_PERMISSIONS).flat()),
       );
 
-      const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
-        Owner: [
-          "workspace.update",
-          "workspace.delete",
-          "workspace.invite",
-          "workspace.member.kick",
-          "workspace.role.manage",
-          "project.create",
-          "project.update",
-          "project.delete",
-          "project.member.add",
-          "task.create",
-          "task.update",
-          "task.delete",
-          "task.assign",
-        ],
-        Admin: [
-          "workspace.update",
-          "workspace.invite",
-          "workspace.member.kick",
-          "project.create",
-          "project.update",
-          "project.delete",
-          "project.member.add",
-          "task.create",
-          "task.update",
-          "task.delete",
-          "task.assign",
-        ],
-        Member: [
-          "project.create",
-          "project.update",
-          "project.member.add",
-          "task.create",
-          "task.update",
-          "task.assign",
-        ],
-        Viewer: [],
-      };
-      const defaultRoles = Object.keys(ROLE_PERMISSIONS_MATRIX); // ['Owner', 'Admin', 'Member', 'Viewer']
-      const roleIds: { [key: string]: number } = {};
+      // 2. Fetch only the permissions that already exist in the database
+      const existingPermRows = await this.workspaceRepo.checkPermissions(
+        allConfigPermissions,
+        connection,
+      );
+      const existingPermNames = existingPermRows.map((row) => row.name);
+
+      // 3. Filter out the ones that don't exist yet
+      const missingPermissions = allConfigPermissions.filter(
+        (perm) => !existingPermNames.includes(perm),
+      );
+
+      // 4. If there are missing permissions, insert them in a single bulk operation
+      if (missingPermissions.length > 0) {
+        await this.workspaceRepo.insertDefaultPermission(
+          missingPermissions,
+          connection,
+        );
+      }
+
+      // 5. Now you can safely loop through your roles! Everything is guaranteed to exist.
+      const defaultRoles = ["Owner", "Admin", "Member", "Viewer"] as const;
+      let ownerRoleId: number | null = null;
 
       for (const roleName of defaultRoles) {
-        const roleId = await this.workspaceRepo.insertRole(
+        const role = await this.workspaceRepo.createRolePermissionsWorkspace(
           {
-            workspaceId: workspace.id,
+            workspace_id: workspace.id,
             name: roleName,
-            scopeId: scopeId,
+            is_system: true,
+            permission: WORKSPACE_ROLE_PERMISSIONS[roleName],
+            userId: data.user_id,
           },
           connection,
         );
-        roleIds[roleName] = roleId;
+
+        if (roleName === "Owner") ownerRoleId = role.id;
+      }
+      console.log(ownerRoleId, "ownerRoleId");
+
+      if (!ownerRoleId) {
+        throw new Error("Owner role creation failed");
       }
 
-      const bulkRolePermissions: [number, number][] = [];
-
-      for (const [roleName, permissionKeys] of Object.entries(
-        ROLE_PERMISSIONS_MATRIX,
-      )) {
-        const dbRoleId = roleIds[roleName];
-
-        for (const key of permissionKeys) {
-          const dbPermissionId = permKeyToIdMap.get(key);
-
-          if (dbPermissionId) {
-            bulkRolePermissions.push([dbRoleId, dbPermissionId]);
-          }
-        }
-      }
-
-      if (bulkRolePermissions.length > 0) {
-        await this.workspaceRepo.insertRolePermissions(
-          bulkRolePermissions,
-          connection,
-        );
-      }
-
+      // 3. Add creator as Owner member
       await this.workspaceRepo.addMember(
         {
           workspace_id: workspace.id,
           user_id: data.user_id,
-          role_id: roleIds["Owner"],
+          role_id: ownerRoleId,
         },
         connection,
       );
 
+      // COMMIT Everything safely at the very end
       await connection.commit();
       return workspace;
     } catch (error) {
+      // If ANY step above fails, everything safely rolls back
       await connection.rollback();
-      if (
-        (error as { code: string; message: string }).code === "ER_DUP_ENTRY" &&
-        (error as { code: string; message: string }).message.includes("slug")
-      ) {
+
+      const err = error as { code?: string; message?: string };
+      if (err.code === "ER_DUP_ENTRY" && err.message?.includes("slug")) {
         throw new ConflictException("Workspace with this name already exists");
       }
       throw error;
     } finally {
+      // Always return connection back to the connection pool
       connection.release();
     }
   }
@@ -468,9 +425,9 @@ export default class WorkspaceService {
         );
       }
 
-      if (!WORKSPACE_ACTION_ROLES["workspace.invite"].includes(inviterRole)) {
-        throw new ForbiddenException("You are not allowed to invite members");
-      }
+      // if (!WORKSPACE_ACTION_ROLES["workspace.invite"].includes(inviterRole)) {
+      //   throw new ForbiddenException("You are not allowed to invite members");
+      // }
 
       const targetRole = await this.workspaceRepo.findWorkspaceRoleById(
         workspaceId,
@@ -730,29 +687,79 @@ export default class WorkspaceService {
       workspaceId,
       userId,
     );
-    if (
-      workspaceRole &&
-      WORKSPACE_ACTION_ROLES[permission]?.includes(workspaceRole)
-    ) {
-      return true;
-    }
+    // if (
+    //   workspaceRole &&
+    //   WORKSPACE_ACTION_ROLES[permission]?.includes(workspaceRole)
+    // ) {
+    //   return true;
+    // }
 
-    // always check workspace permissions
-    const workspacePerms = await this.workspaceRepo.getWorkspacePermissions(
-      userId,
-      workspaceId,
-    );
-    if (workspacePerms.includes(permission)) return true;
+    const workspacePerms = await this.getAllRolePermissions(workspaceId);
+    const permissions = workspacePerms.map((p) => p.permission_name);
+    if (permissions.includes(permission)) return true;
 
-    // if projectId provided, also check project-level permissions
-    if (projectId) {
-      const projectPerms = await this.workspaceRepo.getProjectPermissions(
-        userId,
-        projectId,
-      );
-      if (projectPerms.includes(permission)) return true;
-    }
+    // // if projectId provided, also check project-level permissions
+    // if (projectId) {
+    //   const projectPerms = await this.workspaceRepo.getProjectPermissions(
+    //     userId,
+    //     projectId,
+    //   );
+    //   if (projectPerms.includes(permission)) return true;
+    // }
 
     return false;
+  }
+
+  //--------------------------------
+  // get all role and permission
+  //--------------------------------
+
+  async getAllRolePermissions(id: number): Promise<
+    {
+      id: number;
+      workspace_id: number;
+      name: string;
+      permission_name: string;
+    }[]
+  > {
+    try {
+      const rolePermission =
+        await this.workspaceRepo.getAllWorkspaceRolePermissions(id);
+      return rolePermission;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //----------------------------------------
+  // create role with permission
+  //-----------------------------------
+  async createRolePermissions(data: {
+    workspace_id: number;
+    name: string;
+    permission: string[];
+    userId: number;
+  }) {
+    try {
+      const workspaceRole = await this.workspaceRepo.getWorkspaceRoleByName(
+        data.workspace_id,
+        data.name,
+      );
+      if (workspaceRole) {
+        throw new BadRequestException(
+          `Role with name ${data.name} already exists in workspace`,
+        );
+      }
+      const rolePermission =
+        await this.workspaceRepo.createRolePermissionsWorkspace({
+          workspace_id: data.workspace_id,
+          name: data.name,
+          permission: data.permission,
+          userId: data.userId,
+        });
+      return rolePermission;
+    } catch (error) {
+      throw error;
+    }
   }
 }
