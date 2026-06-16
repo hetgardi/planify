@@ -153,6 +153,13 @@ export class TaskValidator {
             .required()
     });
 
+    static GetTaskByProjectId = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
     static DeleteTask = Joi.object({
         id: Joi.number()
             .integer()

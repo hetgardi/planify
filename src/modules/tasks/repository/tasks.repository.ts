@@ -33,7 +33,25 @@ export default class TaskRepository {
 
         return rows[0] as Section;
     }
+    async findTaskByProjectId(projectId: number, connection?: PoolConnection): Promise<Task[]> {
+        const query = `
+            SELECT *
+            FROM tasks
+            WHERE project_id = ?
+              AND deleted_at IS NULL
+            ORDER BY created_at DESC
+        `;
 
+        const runner = connection ?? this.pool;
+
+        const [rows] =
+            await runner.query<RowDataPacket[]>(
+                query,
+                [projectId]
+            );
+
+        return rows as Task[];
+    }   
     //Get workspace by project id
     async findWorkspaceByProjectId(projectId: number, connection?: PoolConnection): Promise<Project | null>{
         const query =`
