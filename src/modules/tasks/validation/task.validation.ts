@@ -1,7 +1,6 @@
 import Joi from "joi";
 
 export class TaskValidator {
-
     static CreateTask = Joi.object({
         title: Joi.string()
             .trim()
@@ -148,6 +147,13 @@ export class TaskValidator {
     });
 
     static GetTaskBySectionId = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static GetTaskByProjectId = Joi.object({
         id: Joi.number()
             .integer()
             .positive()

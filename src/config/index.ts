@@ -19,7 +19,7 @@ export const env = {
   // Runtime
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT || '3000', 10),
-  SITE_URL: process.env.SITE_URL || 'http://192.168.59.36:3000',
+  SITE_URL: process.env.SITE_URL || 'http://192.168.52.51:3000',
   LOG_LEVEL: process.env.LOG_LEVEL || 'debug',
 
   // Database
