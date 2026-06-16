@@ -145,17 +145,6 @@ export class TaskController {
 
                 const actualProjectId = projectData.project_id;
 
-                const isMember = await this.taskService.isUserInvitedToProject(
-                    actualProjectId,
-                    user.id
-                );
-
-                if (!isMember) {
-                    throw new ForbiddenException(
-                        "You do not have access to this project"
-                    );
-                }
-
                 const workspaceData =
                     await this.taskService.getWorkspaceByProjectId(actualProjectId);
 
@@ -176,16 +165,6 @@ export class TaskController {
                 });
             }
             else if (projectId) {
-                const isMember = await this.taskService.isUserInvitedToProject(
-                    projectId,
-                    user.id
-                );
-
-                if (!isMember) {
-                    throw new ForbiddenException(
-                        "You do not have access to this project"
-                    );
-                }
                 const workspaceData =
                     await this.taskService.getWorkspaceByProjectId(projectId);
 
@@ -220,16 +199,24 @@ export class TaskController {
         }
     };
 
+
     public getTaskById = async (
         req: Request,
         res: Response,
         next: NextFunction
     ): Promise<void> => {
+        const user = req.user;
 
+        if (!user || !user.id) {
+            throw new BadRequestException("User not found");
+        }
+
+        const user_id = user.id;
         try {
 
             const task = await this.taskService.getTaskById(
-                Number(req.params.id)
+                Number(req.params.id),
+                user_id
             );
 
             generalResponse({
@@ -250,11 +237,51 @@ export class TaskController {
         res: Response,
         next: NextFunction
     ): Promise<void> => {
+        const user = req.user;
 
+        if (!user || !user.id) {
+            throw new BadRequestException("User not found");
+        }
+
+        const user_id = user.id;
         try {
 
+
             const task = await this.taskService.getTaskBySectionId(
-                Number(req.params.id)
+                Number(req.params.id),
+                user_id
+            );
+
+            generalResponse({
+                req,
+                res,
+                data: task,
+                message: "Task fetched successfully",
+                statusCode: 200
+            });
+
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    public getTaskByProjectId = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> => {
+        const user = req.user;
+
+        if (!user || !user.id) {
+            throw new BadRequestException("User not found");
+        }
+
+        const user_id = user.id;
+        try {
+
+            const task = await this.taskService.getTaskByProjectId(
+                Number(req.params.id),
+                user_id
             );
 
             generalResponse({
@@ -277,12 +304,20 @@ export class TaskController {
     ): Promise<void> => {
 
         const body = req.body as UpdateTaskData;
+        const user = req.user;
+
+        if (!user || !user.id) {
+            throw new BadRequestException("User not found");
+        }
+
+        const user_id = user.id;
 
         try {
 
             const task = await this.taskService.updateTask(
                 Number(req.params.id),
-                body
+                body,
+                user_id
             );
 
             generalResponse({
@@ -303,11 +338,17 @@ export class TaskController {
         res: Response,
         next: NextFunction
     ): Promise<void> => {
-
+        const user = req.user;
+        
+        if (!user || !user.id) {
+            throw new BadRequestException("User not found");
+        }
+        const user_id = user.id;
         try {
 
             await this.taskService.deleteTask(
-                Number(req.params.id)
+                Number(req.params.id),
+                user_id
             );
 
             generalResponse({
