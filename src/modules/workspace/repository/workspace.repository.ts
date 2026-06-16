@@ -4,6 +4,7 @@
 import connectionPool from "../../../database/mysql/client";
 import { ResultSetHeader, RowDataPacket, PoolConnection } from "mysql2/promise";
 import {
+  ActivityLog,
   CreateWorkspaceData,
   PermissionData,
   UpdateWorkspaceData,
@@ -141,6 +142,17 @@ export default class WorkspaceRepository {
       row.roles = roles;
     }
 
+    //log
+    await this.insertActivityLog(
+      {
+        actor_id: userId,
+        event_type: "Workspaces Fetched Successfully",
+        old_value_json: JSON.stringify({}), // Convert to string
+        new_value_json: JSON.stringify({ rows }), // Convert to string
+      },
+      connection,
+    );
+
     return rows as Workspace[];
   }
 
@@ -202,8 +214,8 @@ export default class WorkspaceRepository {
     id: number,
     data: UpdateWorkspaceData,
   ): Promise<Workspace | null> {
-    const fields = [];
-    const values = [];
+    const fields: string[] = [];
+    const values: unknown[] = [];
 
     if (data.name) {
       fields.push("name = ?");
@@ -226,7 +238,7 @@ export default class WorkspaceRepository {
       throw new BadRequestException("No fields to update");
     }
 
-    if (data.deleted_at !== null) {
+    if (data.deleted_at !== undefined) {
       fields.push("deleted_at = ?");
       values.push(data.deleted_at);
     }
@@ -265,6 +277,49 @@ export default class WorkspaceRepository {
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
     return rows[0] as WorkspaceMember | null;
+  }
+
+  async findWorkspaceMemberRoleName(
+    workspaceId: number,
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<string | null> {
+    const query = `
+      SELECT r.name
+      FROM workspace_members wm
+      JOIN roles r ON r.id = wm.role_id
+      WHERE wm.workspace_id = ? AND wm.user_id = ? AND wm.deleted_at IS NULL
+      LIMIT 1
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      workspaceId,
+      userId,
+    ]);
+    return rows[0]?.name ?? null;
+  }
+
+  async findWorkspaceRoleById(
+    workspaceId: number,
+    roleId: number,
+    connection?: PoolConnection,
+  ): Promise<{ id: number; name: string; workspace_id: number } | null> {
+    const query = `
+      SELECT id, name, workspace_id
+      FROM roles
+      WHERE id = ? AND workspace_id = ?
+      LIMIT 1
+    `;
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      roleId,
+      workspaceId,
+    ]);
+    return (
+      (rows[0] as
+        | { id: number; name: string; workspace_id: number }
+        | undefined) ?? null
+    );
   }
 
   //--------------------------------
@@ -554,101 +609,233 @@ GROUP BY
     return rows as WorkspaceInvitation[] | [];
   }
 
-  //----------------------------------
-  // get scope_id from name
-  //---------------------------------
-  async getScopeIdByName(
-    name: string,
-    connection?: PoolConnection,
-  ): Promise<number | null> {
-    const query = `SELECT id FROM permission_scopes WHERE name = ?`;
-    const runner = connection ?? this.pool;
-    const [rows] = await runner.query<RowDataPacket[]>(query, [name]);
-    return rows[0]?.id as number | null;
-  }
+  // //----------------------------------
+  // // get scope_id from name
+  // //---------------------------------
+  // async getScopeIdByName(
+  //   name: string,
+  //   connection?: PoolConnection,
+  // ): Promise<number | null> {
+  //   const query = `SELECT id FROM permission_scopes WHERE name = ?`;
+  //   const runner = connection ?? this.pool;
+  //   const [rows] = await runner.query<RowDataPacket[]>(query, [name]);
+  //   return rows[0]?.id as number | null;
+  // }
+
+  // //-----------------------------------
+  // // insert role
+  // //-----------------------------------
+  // async insertRole(
+  //   role: {
+  //     workspaceId: number;
+  //     name: string;
+  //     scopeId: number;
+  //   },
+  //   connection?: PoolConnection,
+  // ): Promise<number> {
+  //   const query = `INSERT INTO roles (workspace_id, name, scope_id, is_default) VALUES (?, ?, ?, 1)`;
+  //   const values = [role.workspaceId, role.name, role.scopeId];
+  //   const runner = connection ?? this.pool;
+  //   const [result] = await runner.query<ResultSetHeader>(query, values);
+  //   return result.insertId;
+  // }
+
+  // //-------------------------------------
+  // // get permission base on key
+  // //---------------------------------
+
+  // async getPermissionsWithKeys(
+  //   connection: PoolConnection,
+  // ): Promise<{ id: number; key: string }[]> {
+  //   const query = `SELECT id, name AS \`key\` FROM permissions`;
+  //   const runner = connection ?? this.pool;
+  //   const [rows] = await runner.query<RowDataPacket[]>(query);
+  //   return rows as { id: number; key: string }[];
+  // }
+
+  // //-----------------------------------------
+  // // insert role_permissions
+  // //------------------------------------
+  // async insertRolePermissions(
+  //   values: [number, number][],
+  //   connection: PoolConnection,
+  // ): Promise<void> {
+  //   const query = `INSERT INTO role_permissions (role_id, permission_id) VALUES ?`;
+  //   const runner = connection ?? this.pool;
+  //   await runner.query(query, [values]);
+  // }
 
   //-----------------------------------
-  // insert role
-  //-----------------------------------
-  async insertRole(
-    role: {
-      workspaceId: number;
-      name: string;
-      scopeId: number;
-    },
-    connection?: PoolConnection,
-  ): Promise<number> {
-    const query = `INSERT INTO roles (workspace_id, name, scope_id, is_default) VALUES (?, ?, ?, 1)`;
-    const values = [role.workspaceId, role.name, role.scopeId];
+  // entry log in activity log table
+  //------------------------------------
+  async insertActivityLog(activity: ActivityLog, connection?: PoolConnection) {
+    const query = `
+      INSERT INTO activity_logs 
+      (task_id, actor_id, event_type, old_value_json, new_value_json)
+      VALUES (?, ?, ?, ?, ?)
+      `;
+    const values = [
+      activity.task_id,
+      activity.actor_id,
+      activity.event_type,
+      activity.old_value_json,
+      activity.new_value_json,
+    ];
     const runner = connection ?? this.pool;
     const [result] = await runner.query<ResultSetHeader>(query, values);
     return result.insertId;
   }
 
-  //-------------------------------------
-  // get all permissions
-  //---------------------------------
-  async getAllPermissions(
+  //--------------------------------------------------------
+  // get role and all permissions with workspace id
+  //--------------------------------------------------------
+
+  async getAllWorkspaceRolePermissions(id: number) {
+    const query = `
+      SELECT wr.*, wrp.permission_id , p.name as permission_name
+      FROM workspace_roles wr
+      LEFT JOIN workspace_role_permissions wrp ON wr.id = wrp.workspace_role_id
+      LEFT JOIN permissions p ON wrp.permission_id = p.id
+      WHERE wr.workspace_id = ?
+      ORDER BY wr.name;
+    `;
+    const runner = this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [id]);
+    return rows as {
+      id: number;
+      workspace_id: number;
+      name: string;
+      permission_name: string;
+      permission_id: number;
+    }[];
+  }
+
+  // -----------------------------
+  // get role by name in workspace
+  // -----------------------------
+  async getWorkspaceRoleByName(workspace_id: number, name: string) {
+    const query = `
+      SELECT * FROM workspace_roles
+      WHERE workspace_id = ? AND name = ?
+    `;
+    const runner = this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [
+      workspace_id,
+      name,
+    ]);
+    return rows[0] as {
+      id: number;
+      workspace_id: number;
+      name: string;
+    } | null;
+  }
+
+  // -------------------------------------------
+  // create role and permission in workspace
+  // ---------------------------------------------
+  async createRolePermissionsWorkspace(
+    data: {
+      workspace_id: number;
+      name: string;
+      is_system?: boolean;
+      permission: string[];
+      userId: number;
+    },
     connection?: PoolConnection,
-  ): Promise<PermissionData[] | []> {
-    const query = `SELECT id FROM permissions`;
-    const runner = connection ?? this.pool;
-    const [rows] = await runner.query<RowDataPacket[]>(query);
-    return rows as PermissionData[] | [];
+  ) {
+    console.log(data);
+    const query_role = `
+    INSERT INTO workspace_roles 
+    (workspace_id, name) 
+    VALUES (?, ?)
+  `;
+
+    const query_perm_id = `
+    SELECT id FROM permissions WHERE name IN (?)
+  `;
+
+    const query_role_perm = `
+    INSERT INTO workspace_role_permissions 
+    (workspace_role_id, permission_id) 
+    VALUES ?
+  `;
+
+    // Use the passed connection, or get a dedicated one from the pool for the transaction
+    const runner = connection ?? (await this.pool.getConnection());
+
+    try {
+      // 1. Insert Workspace Role (Fixed: matching lengths of columns and values)
+      const roleValues = [data.workspace_id, data.name];
+
+      const [roleResult] = await runner.query<ResultSetHeader>(
+        query_role,
+        roleValues,
+      );
+      const newRoleId = roleResult.insertId;
+
+      // 2. Fetch Permission IDs (Fixed: Wrapped in outer array for IN (?) syntax)
+      const [permRows] = await runner.query<RowDataPacket[]>(query_perm_id, [
+        data.permission,
+      ]);
+
+      // If no matching permissions were found, rollback and bail out early
+      if (permRows.length === 0) {
+        throw new Error(
+          "No valid permissions found matching the provided names.",
+        );
+      }
+
+      // 3. Prepare bulk insert rows for the pivot table
+      // Yields: [[role_id, perm_id_1], [role_id, perm_id_2], ...]
+      const rolePermValues = permRows.map((row: RowDataPacket) => [
+        newRoleId,
+        row.id,
+      ]);
+
+      await runner.query<ResultSetHeader>(query_role_perm, [rolePermValues]);
+
+      await runner.commit();
+
+      return { id: newRoleId, role: data.name };
+    } catch (error) {
+      throw error;
+    } finally {
+      if (!connection) {
+        (runner as PoolConnection).release();
+      }
+    }
   }
 
-  //-----------------------------------------
-  // insert role_permissions
-  //------------------------------------
-  async insertRolePermissions(
-    values: [number, number][],
-    connection: PoolConnection,
-  ): Promise<void> {
-    const query = `INSERT INTO role_permissions (role_id, permission_id) VALUES ?`;
-    const runner = connection ?? this.pool;
-    await runner.query(query, [values]);
-  }
-
-  //---------------------------
-  // get all permissions with workspace id
-  async getWorkspacePermissions(
-    userId: number,
-    workspaceId: number,
-  ): Promise<string[]> {
+  //----------------------------
+  // insert permission default
+  //--------------------------
+  async insertDefaultPermission(
+    permission: string[],
+    connection?: PoolConnection,
+  ) {
     const query = `
-      SELECT p.name
-      FROM workspace_members wm
-      JOIN roles r ON wm.role_id = r.id
-      JOIN role_permissions rp ON r.id = rp.role_id
-      JOIN permissions p ON rp.permission_id = p.id
-      WHERE wm.workspace_id = ? AND wm.user_id = ?
+      INSERT INTO permissions 
+      (name) 
+      VALUES ?
     `;
-    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
-      workspaceId,
-      userId,
-    ]);
-    return rows.map((row) => row.name);
+    const values = permission.map((perm) => [perm]);
+    console.log(values);
+    const runner = connection ?? this.pool;
+    const [result] = await runner.query<ResultSetHeader>(query, [values]);
+    return result.insertId;
   }
 
-  //---------------------------
-  // get project permissions
-  //---------------------------
-  async getProjectPermissions(
-    userId: number,
-    projectId: number,
-  ): Promise<string[]> {
+  //---------------------------------
+  // check permission exists
+  //----------------------------
+  async checkPermissions(permission: string[], connection?: PoolConnection) {
     const query = `
-      SELECT p.name
-      FROM project_members pm
-      JOIN roles r ON pm.role_id = r.id
-      JOIN role_permissions rp ON r.id = rp.role_id
-      JOIN permissions p ON rp.permission_id = p.id
-      WHERE pm.project_id = ? AND pm.user_id = ?
+      SELECT * FROM permissions WHERE name IN (?)
     `;
-    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
-      projectId,
-      userId,
-    ]);
-    return rows.map((row) => row.name);
+    const values = [permission];
+    console.log(values);
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, values);
+    return rows;
   }
 }

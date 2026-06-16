@@ -4,6 +4,7 @@
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
 import { WorkspaceController } from "../controller/workspace.controller";
+import { AuthMiddleware } from "../../../middlewares/auth.middleware";
 
 export class WorkspaceRoutes implements Routes {
   public path: string = "/workspace";
@@ -18,35 +19,89 @@ export class WorkspaceRoutes implements Routes {
   private initializeRoutes(): void {
     this.router.get(
       "/invitations/pending",
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getPendingInvitations,
     );
 
     // // Superadmin route
-    this.router.get("/all", this.workspaceController.getAllWorkspace);
+    this.router.get(
+      "/all",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getAllWorkspace,
+    );
 
     // Standard Workspace CRUD
-    this.router.post("/", this.workspaceController.createWorkspace);
-    this.router.get("/", this.workspaceController.getMyWorkspace);
-    this.router.get("/:id", this.workspaceController.getWorkspaceById);
-    this.router.put("/:id", this.workspaceController.updateWorkspace);
-    this.router.delete("/:id", this.workspaceController.deleteWorkspace);
+    this.router.post(
+      "/",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.createWorkspace,
+    );
+    this.router.get(
+      "/",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getMyWorkspace,
+    );
+    this.router.get(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspaceById,
+    );
+    this.router.put(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.updateWorkspace,
+    );
+    this.router.delete(
+      "/:id",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.deleteWorkspace,
+    );
 
     // Workspace Invitations
-    this.router.post("/:id/invite", this.workspaceController.inviteToWorkspace);
+    this.router.post(
+      "/:id/invite",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.inviteToWorkspace,
+    );
 
     // Get all sent invitations for a specific workspace (To see status: pending, accepted, declined)
     this.router.get(
       "/:id/invitations/stats",
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getWorkspaceInvitations,
     );
 
     this.router.patch(
       "/invitations/:invitationId/accept",
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.acceptInvitation,
     );
     this.router.patch(
       "/invitations/:invitationId/decline",
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.declineInvitation,
+    );
+
+    // CRUD for role and permission
+    this.router.get(
+      "/:id/roles",
+      // AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getRolePermissions,
+    );
+    this.router.post(
+      "/:id/roles",
+      // AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.createRolePermissions,
+    );
+    this.router.put(
+      "/:id/roles/:roleId",
+      AuthMiddleware.authenticateAccessToken(),
+      // this.workspaceController.updateRolePermissions,
+    );
+    this.router.delete(
+      "/:id/roles/:roleId",
+      AuthMiddleware.authenticateAccessToken(),
+      // this.workspaceController.deleteRolePermissions,
     );
   }
 }

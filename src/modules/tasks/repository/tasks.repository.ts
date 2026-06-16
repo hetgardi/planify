@@ -53,7 +53,7 @@ export default class TaskRepository {
 
     //Create a new Task
     async create(
-        data: {section_id: number, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
+        data: {section_id: number | null, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
         connection?: PoolConnection
     ):Promise<Task> {
 
@@ -68,12 +68,13 @@ export default class TaskRepository {
                 description_md,
                 task_type_id,
                 priority_id,
+                status_id,
                 estimated_hours,
                 start_date,
                 due_date,
                 subtask_level
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?,?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         const values = [
@@ -84,10 +85,11 @@ export default class TaskRepository {
             data.parent_task_id ?? null,
             data.title,
             data.description_md ?? null,
-            data.task_type_id ?? "Start-Start",
-            data.priority_id,
+            data.task_type_id ?? 3,
+            data.priority_id ?? 2,
+            data.status_id ?? 1,
             data.estimated_hours ?? 40,
-            data.start_date ?? null,
+            data.start_date ?? new Date(),
             data.due_date ?? null,
             data.subtask_level ?? 0
         ];
@@ -158,7 +160,7 @@ export default class TaskRepository {
 
     //Find task by project_id
     async findTaskBySectionId(
-        projectId: number,
+        sectionId: number | null,
         connection?: PoolConnection
     ): Promise<Task[]> {
 
@@ -174,12 +176,34 @@ export default class TaskRepository {
 
         const [rows] = await runner.query<RowDataPacket[]>(
             query,
-            [projectId]
+            [sectionId]
         );
 
         return rows as Task[];
     }
+    async isUserInvitedToProject(
+        userId: number,
+        projectId: number,
+        connection?: PoolConnection
+    ): Promise<boolean> {
 
+        const query = `
+            SELECT COUNT(*) as count
+            FROM project_members
+            WHERE project_id = ?
+              AND user_id = ?
+              AND deleted_at IS NULL
+        `;
+
+        const runner = connection ?? this.pool;
+
+        const [rows] = await runner.query<RowDataPacket[]>(
+            query,
+            [projectId, userId]
+        );
+
+        return rows[0].count > 0;
+    }
     //Delete task by id
     async delete(
         id: number,

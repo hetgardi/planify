@@ -5,7 +5,7 @@ import {
     RowDataPacket
 } from "mysql2/promise";
 
-import { CreateProjectData, Project } from "../dto/project.dto";
+import { CreateProjectData, Project, UpdateProjectData } from "../dto/project.dto";
 import { Connection } from "mysql2";
 
 export default class ProjectRepository {
@@ -215,9 +215,70 @@ export default class ProjectRepository {
         return rows as Project[];
     }
 
+    // ----------------------------------------
+    // update project
+    // ----------------------------------------
+    // ----------------------------------------
+// update project
+// ----------------------------------------
+async updateProject(
+    projectId: number,
+    data: UpdateProjectData,
+): Promise<Project> {
+
+    const query = `
+        UPDATE projects
+        SET
+            name = ?,
+            description = ?,
+            template_type_id = ?,
+            visibility_type_id = ?,
+            status_id = ?,
+            start_date = ?,
+            end_date = ?
+        WHERE id = ?
+          AND deleted_at IS NULL
+    `;
+
+    const existingProject = await this.findById(projectId);
+
+    await this.pool.query(
+        query,
+        [
+            data.name ?? existingProject!.name,
+            data.description ?? existingProject!.description,
+            data.template_type_id ?? existingProject!.template_type_id,
+            data.visibility_type_id ?? existingProject!.visibility_type_id,
+            data.status_id ?? existingProject!.status_id,
+            data.start_date ?? existingProject!.start_date,
+            data.end_date ?? existingProject!.end_date,
+            projectId,
+        ],
+    );
+
+    return (await this.findById(projectId))!;
+}
 
 
 
+
+// ----------------------------------------
+// delete project
+// ----------------------------------------
+async deleteProject(
+    projectId: number,
+): Promise<void> {
+
+    await this.pool.query(
+        `
+        UPDATE projects
+        SET deleted_at = NOW()
+        WHERE id = ?
+          AND deleted_at IS NULL
+        `,
+        [projectId],
+    );
+}
 
 }
 

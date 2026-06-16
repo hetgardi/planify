@@ -93,7 +93,7 @@ export default class TaskService{
     }
 
     async createTask(
-        sectionId: number,
+        sectionId: number | null,
         projectId: number,
         workspaceId: number,
         userId: number,
@@ -123,7 +123,7 @@ export default class TaskService{
                     );
                 }
 
-                if (parentTask.project_id !== projectId) {
+                if (parentTask.section_id !== sectionId) {
                     throw new Error(
                         "Parent task must belong to the same project"
                     );
@@ -135,17 +135,17 @@ export default class TaskService{
                     );
                 }
 
-                subtaskLevel =parentTask.subtask_level + 1;
+                subtaskLevel = parentTask.subtask_level + 1;
             }
 
             const task =
                 await this.taskRepository.create(
                     {
-                        section_id: sectionId,
+                        section_id: sectionId || null,
                         project_id: projectId,
                         workspace_id: workspaceId,
                         user_id: userId,
-                        // subtask_level: subtaskLevel,
+                        subtask_level: subtaskLevel,
                         ...taskData
                     },
                     connection
@@ -228,6 +228,17 @@ export default class TaskService{
             throw error;
         }finally{
             connection.release();
+        }
+    }
+
+    async isUserInvitedToProject(
+        userId: number,
+        projectId: number
+    ): Promise<boolean> {
+        try{
+            return await this.taskRepository.isUserInvitedToProject(userId, projectId);
+        }catch(error){
+            throw error;
         }
     }
 }
