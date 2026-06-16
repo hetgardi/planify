@@ -106,7 +106,9 @@ export class WorkspaceController {
         throw new UnauthorizedException("Unauthorized");
       }
 
-      const workspace = await this.workspaceService.getWorkspaceByUserId(currentUser.id);
+      const workspace = await this.workspaceService.getWorkspaceByUserId(
+        currentUser.id,
+      );
       generalResponse({
         req,
         res,
@@ -340,7 +342,9 @@ export class WorkspaceController {
       }
 
       const invitations =
-        await this.workspaceService.getPendingInvitationsForUser(currentUser.id);
+        await this.workspaceService.getPendingInvitationsForUser(
+          currentUser.id,
+        );
 
       generalResponse({
         req,
@@ -472,6 +476,72 @@ export class WorkspaceController {
         res,
         data: workspace,
         message: "Invitation declined successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // ----------------------------------
+  // get role and permission
+  // GET /workspace/roles
+  //-------------------------------------
+  public getRolePermissions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      // if (!currentUser?.id || !currentUser.email) {
+      //   throw new UnauthorizedException("Unauthorized");
+      // }
+      const workspaceId = parseInt(req.params.id as string, 10);
+      if (isNaN(workspaceId)) {
+        return next(new BadRequestException("Invalid workspace ID format"));
+      }
+
+      const workspace =
+        await this.workspaceService.getAllRolePermissions(workspaceId);
+
+      generalResponse({
+        req,
+        res,
+        data: workspace,
+        message: "Role and permission fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // -------------------------------------
+  // add role and permission
+  // POST /workspace/roles
+  // -------------------------------------
+  public createRolePermissions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      // const currentUser = req.user as User | undefined;
+      // if (!currentUser?.id || !currentUser.email) {
+      //   throw new UnauthorizedException("Unauthorized");
+      // }
+
+      const workspace_role = await this.workspaceService.createRolePermissions({
+        workspace_id: parseInt(req.params.id as string, 10),
+        ...req.body,
+      });
+
+      generalResponse({
+        req,
+        res,
+        data: workspace_role,
+        message: "Role and permission added successfully",
         statusCode: 200,
       });
     } catch (error) {
