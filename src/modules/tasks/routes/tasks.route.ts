@@ -19,9 +19,22 @@ export class TaskRoutes implements Routes {
 
     private initializeRoutes(): void {
         //Tasks routes
-        this.router.get("/:id",ValidationMiddleware.validate(TaskValidator.GetTaskById), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
+        this.router.get("/:id", ValidationMiddleware.validate(TaskValidator.GetTaskById), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
         this.router.get("/all/:id", ValidationMiddleware.validate(TaskValidator.GetTaskBySectionId), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskBySectionId);
-        this.router.post("/create/:id", ValidationMiddleware.validate(TaskValidator.CreateTask), AuthMiddleware.authenticateAccessToken(), this.taskController.createTask);
+        `url is /task/create/:sectionId/?projectId=:projectId`
+        this.router.post(
+            "/create/project/:projectId",
+            ValidationMiddleware.validate(TaskValidator.CreateTask),
+            AuthMiddleware.authenticateAccessToken(),
+            this.taskController.createTask
+        );
+
+        this.router.post(
+            "/create/section/:sectionId",
+            ValidationMiddleware.validate(TaskValidator.CreateTask),
+            AuthMiddleware.authenticateAccessToken(),
+            this.taskController.createTask
+        );
         this.router.put("/:id", ValidationMiddleware.validate(TaskValidator.UpdateTask), AuthMiddleware.authenticateAccessToken(), this.taskController.updateTask);
         this.router.patch("/:id", ValidationMiddleware.validate(TaskValidator.DeleteTask), AuthMiddleware.authenticateAccessToken(), this.taskController.deleteTask);
 
