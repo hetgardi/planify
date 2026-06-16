@@ -22,7 +22,7 @@ import {
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
-import cookieParser from 'cookie-parser';
+import cookieParser from "cookie-parser";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
 
@@ -48,13 +48,12 @@ export function createApp(): Application {
 
   PassportStrategy.initialize();
 
-
   // --- API Routes ---
   app.use("/", buildApiRouter());
 
   // --- Error Handling (MUST be last) ---
   // app.use(notFoundMiddleware);
-  // app.use(errorMiddleware);
+  app.use(errorMiddleware);
 
   return app;
 }
