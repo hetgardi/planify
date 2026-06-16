@@ -54,7 +54,7 @@ export function createApp(): Application {
 
   // --- Error Handling (MUST be last) ---
   // app.use(notFoundMiddleware);
-  // app.use(errorMiddleware);
+  app.use(errorMiddleware);
 
   return app;
 }
