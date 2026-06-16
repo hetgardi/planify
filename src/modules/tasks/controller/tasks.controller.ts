@@ -1,53 +1,224 @@
 import { generalResponse } from "../../../common/helpers/response/general-response";
 // import { User } from "../../workspace/dto/workspace.dto";
 import { CreateTaskData, UpdateTaskData } from "../interfaces/tasks.interface";
-import TaskService, {TaskAssigneeService, TaskDependencyService}  from "../service/tasks.service";
+import TaskService, { TaskAssigneeService, TaskDependencyService } from "../service/tasks.service";
 import { NextFunction, Request, response, Response } from "express";
-import { BadRequestException } from "../../../common/helpers/response/http-exception";
+import { BadRequestException, ForbiddenException } from "../../../common/helpers/response/http-exception";
 
 export class TaskController {
     private taskService: TaskService;
 
-    constructor(){
+    constructor() {
         this.taskService = new TaskService;
     }
 
-    public createTask = async (req: Request, res: Response, next: NextFunction): Promise<void> =>{
-        const body = req.body as CreateTaskData;
+    // public createTask = async (req: Request, res: Response, next: NextFunction): Promise<void> =>{
+    //     const body = req.body as CreateTaskData;
 
+    //     // note* user will enter section id if they want to create task in a section, otherwise they will must enter project id if they want to create task in a project
+
+    //     const user = req.user;
+
+    //     if(!user || !user.id){
+    //         throw new BadRequestException("User not found");
+    //     }
+
+    //     try{
+    //         if(req.params.sectionId){
+
+    //             const projectData = await this.taskService.getProjectBySectionId(Number(req.params.sectionId));
+    //             const projectId = projectData.project_id;
+
+    //             // check if person is invited to the project or not
+    //             const isUserInvited = await this.taskService.isUserInvitedToProject(projectId, user.id);
+    //             if(!isUserInvited){
+    //                 throw new BadRequestException("User is not invited to the project");
+    //             }
+
+    //             const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
+    //             const workspaceId = workspaceData.workspace_id;
+
+    //             if(!projectId || !workspaceId || !Number(req.params.sectionId)){
+    //                 throw new BadRequestException("Invalid try");
+    //             }
+
+    //             const task = await this.taskService.createTask(
+    //                 Number(req.params.sectionId), projectId, workspaceId, user.id, body
+    //             )
+
+    //             generalResponse({
+    //                 req, 
+    //                 res, 
+    //                 data: task, 
+    //                 message: "Task created successfully",
+    //                 statusCode: 201
+    //             })
+
+    //         }else if(req.params.projectId){
+
+    //             const workspaceData = await this.taskService.getWorkspaceByProjectId(Number(req.params.projectId));
+    //             const workspaceId = workspaceData.workspace_id;
+
+    //             if(!workspaceId || !Number(req.params.projectId)){
+    //                 throw new BadRequestException("Invalid project id");
+    //             }
+
+    //             const task = await this.taskService.createTask(
+    //                 null, Number(req.params.projectId), workspaceId, user.id, body
+    //             )
+
+    //             generalResponse({
+    //                 req, 
+    //                 res, 
+    //                 data: task, 
+    //                 message: "Task created successfully",
+    //                 statusCode: 201
+    //             })
+
+    //         }else{
+    //             throw new BadRequestException("Section id or project id is required");
+    //         }
+    //         // if(req.params.id){
+
+    //         // }
+    //         // const projectData = await this.taskService.getProjectBySectionId(Number(req.params.id));
+    //         // const projectId = projectData.project_id;
+
+    //         // const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
+    //         // const workspaceId = workspaceData.workspace_id;
+
+    //         // if(!projectId || !workspaceId || !Number(req.params.id)){
+    //         //     throw new BadRequestException("Invalid section id");
+    //         // }
+
+    //         // const task = await this.taskService.createTask(
+    //         //     Number(req.params.id), projectId, workspaceId, user.id, body
+    //         // )
+
+    //         // generalResponse({
+    //         //     req, 
+    //         //     res, 
+    //         //     data: task, 
+    //         //     message: "Task created successfully",
+    //         //     statusCode: 201
+    //         // })
+    //     }catch(error){
+    //         next(error);
+    //     }
+
+    // }
+    public createTask = async (
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> => {
+
+        const body = req.body as CreateTaskData;
         const user = req.user;
 
-        if(!user || !user.id){
+        if (!user?.id) {
             throw new BadRequestException("User not found");
         }
 
-        try{
-            const projectData = await this.taskService.getProjectBySectionId(Number(req.params.id));
-            const projectId = projectData.project_id;
+        const sectionId = req.params.sectionId
+            ? Number(req.params.sectionId)
+            : null;
 
-            const workspaceData = await this.taskService.getWorkspaceByProjectId(projectId);
-            const workspaceId = workspaceData.workspace_id;
+        const projectId = req.params.projectId
+            ? Number(req.params.projectId)
+            : null;
 
-            if(!projectId || !workspaceId || !Number(req.params.id)){
-                throw new BadRequestException("Invalid section id");
+        try {
+
+            // Must provide either sectionId or projectId
+            if (!sectionId && !projectId) {
+                throw new BadRequestException(
+                    "Either sectionId or projectId is required"
+                );
             }
 
-            const task = await this.taskService.createTask(
-                Number(req.params.id), projectId, workspaceId, user.id, body
-            )
+            // If section exists, use its project automatically
+            if (sectionId) {
 
-            generalResponse({
-                req, 
-                res, 
-                data: task, 
-                message: "Task created successfully",
-                statusCode: 201
-            })
-        }catch(error){
+                const projectData =
+                    await this.taskService.getProjectBySectionId(sectionId);
+
+                const actualProjectId = projectData.project_id;
+
+                const isMember = await this.taskService.isUserInvitedToProject(
+                    actualProjectId,
+                    user.id
+                );
+
+                if (!isMember) {
+                    throw new ForbiddenException(
+                        "You do not have access to this project"
+                    );
+                }
+
+                const workspaceData =
+                    await this.taskService.getWorkspaceByProjectId(actualProjectId);
+
+                const task = await this.taskService.createTask(
+                    sectionId,
+                    actualProjectId,
+                    workspaceData.workspace_id,
+                    user.id,
+                    body
+                );
+
+                generalResponse({
+                    req,
+                    res,
+                    data: task,
+                    message: "Task created successfully",
+                    statusCode: 201
+                });
+            }
+            else if (projectId) {
+                const isMember = await this.taskService.isUserInvitedToProject(
+                    projectId,
+                    user.id
+                );
+
+                if (!isMember) {
+                    throw new ForbiddenException(
+                        "You do not have access to this project"
+                    );
+                }
+                const workspaceData =
+                    await this.taskService.getWorkspaceByProjectId(projectId);
+
+                const task = await this.taskService.createTask(
+                    null,
+                    projectId!,
+                    workspaceData.workspace_id,
+                    user.id,
+                    body
+                );
+
+                generalResponse({
+                    req,
+                    res,
+                    data: task,
+                    message: "Task created successfully",
+                    statusCode: 201
+                });
+            }
+            else {
+                throw new BadRequestException(
+                    "Invalid request: sectionId or projectId is required"
+                );
+            }
+
+
+
+
+
+        } catch (error) {
             next(error);
         }
-        
-    }
+    };
 
     public getTaskById = async (
         req: Request,
@@ -167,9 +338,9 @@ export class TaskAssigneeController {
         next: NextFunction
     ): Promise<void> => {
 
-        const user = req.user ;
+        const user = req.user;
 
-        if(!user || !user.id || !Number(req.params.taskId)){
+        if (!user || !user.id || !Number(req.params.taskId)) {
             throw new BadRequestException("User not found");
         }
 
