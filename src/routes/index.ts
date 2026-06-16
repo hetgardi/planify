@@ -11,7 +11,6 @@
 import { Router } from "express";
 import { Routes } from "../common/interfaces/routes.interface";
 // Import your route classes here:
-// import { UserRoutes } from '../modules/user/routes/user.routes';
 import { AuthRoutes } from "../modules/auth/routes/auth.routes";
 import { HealthRoutes } from "../modules/health/routes/health.routes";
 import { WorkspaceRoutes } from "../modules/workspace/routes/workspace.route";
@@ -21,6 +20,7 @@ import { ProjectRoutes } from "../modules/project/routes/project.routes";
 import { DashboardViewRoutes } from "../modules/dashboard-view/routes/dashboard-view.route";
 import { SectionsRoutes } from "../modules/sections/routes/sections.routes";
 import { TaskRoutes } from "../modules/tasks/routes/tasks.route";
+import { ProjectViewRoutes } from "../modules/project-view/routes/project-view.route";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -28,21 +28,18 @@ export function buildApiRouter(): Router {
   // Instantiate all route classes
   const routes: Routes[] = [
     /* Api Routes */
-    // new UserRoutes(),
     new AuthRoutes(),
     new HealthRoutes(),
     new WorkspaceRoutes(),
+    new ProjectRoutes(),
+    new SectionsRoutes(),
+    new TaskRoutes(),
 
     /* View Routes */
     new AuthViewRoutes(),
     new DashboardViewRoutes(),
     new WorkspaceViewRoutes(),
-    new ProjectRoutes(),
-    new DashboardViewRoutes(),
-
-    new SectionsRoutes(),
-
-    new TaskRoutes()
+    new ProjectViewRoutes(),
   ];
 
   // Mount each route class on the router

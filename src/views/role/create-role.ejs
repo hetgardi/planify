@@ -1,0 +1,235 @@
+<div class="modal fade" id="createRoleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-shield-lock me-2"></i>
+          Create Role
+        </h5>
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+
+      <form id="createRoleForm">
+        <div class="modal-body">
+          <!-- Role Name -->
+          <div class="mb-3">
+            <label class="form-label"> Role Name </label>
+
+            <input
+              type="text"
+              class="form-control"
+              id="roleName"
+              placeholder="Project Manager"
+            />
+
+            <span id="roleNameError" class="text-danger small"></span>
+          </div>
+
+          <!-- Description -->
+          <div class="mb-4">
+            <label class="form-label"> Description </label>
+
+            <textarea
+              class="form-control"
+              id="roleDescription"
+              rows="3"
+              placeholder="Role description..."
+            ></textarea>
+          </div>
+
+          <h6 class="mb-3">Permissions</h6>
+
+          <div class="row">
+            <!-- Workspace Permissions -->
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">Workspace</div>
+
+                <div class="card-body">
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="workspaceView"
+                    />
+                    <label class="form-check-label" for="workspaceView">
+                      View Workspace
+                    </label>
+                  </div>
+
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="workspaceEdit"
+                    />
+                    <label class="form-check-label" for="workspaceEdit">
+                      Edit Workspace
+                    </label>
+                  </div>
+
+                  <div class="form-check">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="workspaceDelete"
+                    />
+                    <label class="form-check-label" for="workspaceDelete">
+                      Delete Workspace
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Project Permissions -->
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">Projects</div>
+
+                <div class="card-body">
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="projectCreate"
+                    />
+                    <label class="form-check-label" for="projectCreate">
+                      Create Project
+                    </label>
+                  </div>
+
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="projectEdit"
+                    />
+                    <label class="form-check-label" for="projectEdit">
+                      Edit Project
+                    </label>
+                  </div>
+
+                  <div class="form-check">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="projectDelete"
+                    />
+                    <label class="form-check-label" for="projectDelete">
+                      Delete Project
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Task Permissions -->
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">Tasks</div>
+
+                <div class="card-body">
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="taskCreate"
+                    />
+                    <label class="form-check-label" for="taskCreate">
+                      Create Task
+                    </label>
+                  </div>
+
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="taskEdit"
+                    />
+                    <label class="form-check-label" for="taskEdit">
+                      Edit Task
+                    </label>
+                  </div>
+
+                  <div class="form-check">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="taskDelete"
+                    />
+                    <label class="form-check-label" for="taskDelete">
+                      Delete Task
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- User Permissions -->
+            <div class="col-md-6">
+              <div class="card">
+                <div class="card-header">Members</div>
+
+                <div class="card-body">
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="memberInvite"
+                    />
+                    <label class="form-check-label" for="memberInvite">
+                      Invite Members
+                    </label>
+                  </div>
+
+                  <div class="form-check mb-2">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="memberEdit"
+                    />
+                    <label class="form-check-label" for="memberEdit">
+                      Edit Members
+                    </label>
+                  </div>
+
+                  <div class="form-check">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      id="memberRemove"
+                    />
+                    <label class="form-check-label" for="memberRemove">
+                      Remove Members
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Cancel
+          </button>
+
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>
+            Create Role
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

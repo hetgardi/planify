@@ -1,7 +1,6 @@
 import Joi from "joi";
 
 export class TaskValidator {
-
     static CreateTask = Joi.object({
         title: Joi.string()
             .trim()

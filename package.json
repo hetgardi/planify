@@ -23,7 +23,7 @@
     "passport-google-oauth20": "^2.0.0",
     "passport-jwt": "^4.0.1",
     "slug": "^11.0.1",
-    "socket.io": "^4.8.3"
+    "socket.io": "^4.5.4"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
