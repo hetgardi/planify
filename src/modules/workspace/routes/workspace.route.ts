@@ -96,7 +96,7 @@ export class WorkspaceRoutes implements Routes {
     this.router.put(
       "/:id/roles/:roleId",
       AuthMiddleware.authenticateAccessToken(),
-      // this.workspaceController.updateRolePermissions,
+      // this.workspaceController.ubpdateRolePermissions,
     );
     this.router.delete(
       "/:id/roles/:roleId",

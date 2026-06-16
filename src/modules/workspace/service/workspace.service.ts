@@ -175,9 +175,10 @@ export default class WorkspaceService {
   async createWorkspace(data: CreateWorkspaceBody): Promise<Workspace> {
     const slug = slugify(data.name);
     const existing = await this.workspaceRepo.findBySlug(slug);
+
     if (existing) {
       throw new ConflictException(
-        `Workspace name "${data.name}" is already taken. Please choose a different name.`,
+        `Workspace name ${data.name} is already taken. Please choose a different name.`,
       );
     }
 
@@ -265,7 +266,7 @@ export default class WorkspaceService {
       await connection.rollback();
 
       const err = error as { code?: string; message?: string };
-      if (err.code === "ER_DUP_ENTRY" && err.message?.includes("slug")) {
+      if (err.code === "ER_DUP_ENTRY") {
         throw new ConflictException("Workspace with this name already exists");
       }
       throw error;
@@ -353,6 +354,8 @@ export default class WorkspaceService {
       const existingSlug = await this.workspaceRepo.findById(id);
       if (existingSlug?.slug !== slug) {
         const existing = await this.workspaceRepo.findBySlug(slug);
+        console.log(existing, slug, "plpay");
+
         if (existing) {
           throw new ConflictException(
             `Workspace name "${data.name}" is already taken. Please choose a different name.`,
