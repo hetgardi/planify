@@ -13,10 +13,14 @@ import { Request, Response, NextFunction } from "express";
 import { HttpException } from "../common/helpers/response/http-exception";
 import { HttpStatus } from "../common/constants/http.constants";
 
-export function notFoundMiddleware(req: Request, res: Response, next: NextFunction): void {
+export function notFoundMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
   const error = new HttpException(
     `Route not found: ${req.method} ${req.originalUrl}`,
-    HttpStatus.NOT_FOUND
+    HttpStatus.NOT_FOUND,
   );
 
   next();
@@ -35,20 +39,22 @@ export function errorMiddleware(
       : HttpStatus.INTERNAL_SERVER_ERROR;
   const message = error.message || "Internal Server Error";
   const errors = (error as any).errors || []; // Extract errors from error object
+  console.log("error middleware 1");
 
   // Log error in development
   if (process.env.NODE_ENV === "development") {
     console.error("[Error]", {
       statusCode,
       message,
-      stack: error.stack
+      stack: error.stack,
     });
   }
 
+  console.log("error middleware 2");
   res.status(statusCode).json({
     success: false,
     message,
     errors,
-    ...(process.env.NODE_ENV === "development" && { stack: error.stack })
+    ...(process.env.NODE_ENV === "development" && { stack: error.stack }),
   });
 }

@@ -22,7 +22,7 @@ export default class CommentController {
         try {
             const taskId = Number(req.params.taskId);
 
-            if (!taskId) {
+            if (Number.isNaN(taskId) || taskId <= 0) {
                 throw new BadRequestException("Invalid task id");
             }
 
@@ -70,14 +70,14 @@ export default class CommentController {
         const body = req.body as UpdateComment;
         const user = req.user;
 
-        if (!user || !user.id) {
+        if (!user?.id) {
             return next(new BadRequestException("User not found"));
         }
 
         try {
             const commentId = Number(req.params.commentId);
 
-            if (!commentId) {
+            if (Number.isNaN(commentId) || commentId <= 0) {
                 throw new BadRequestException("Invalid comment id");
             }
 
@@ -98,14 +98,14 @@ export default class CommentController {
     public deleteComment = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         const user = req.user;
 
-        if (!user || !user.id) {
+        if (!user?.id) {
             return next(new BadRequestException("User not found"));
         }
 
         try {
             const commentId = Number(req.params.commentId);
 
-            if (!commentId) {
+            if (Number.isNaN(commentId) || commentId <= 0) {
                 throw new BadRequestException("Invalid comment id");
             }
 

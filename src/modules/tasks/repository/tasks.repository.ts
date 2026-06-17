@@ -295,15 +295,12 @@ export class TaskAssigneeRepository {
         return await this.pool.getConnection();
     }
 
-    async findByAsigneeId(asigneeId: number, connection?: PoolConnection): Promise<TaskAssignee | undefined>{
+    async findByAsigneeId(taskId: number, userId: number): Promise<TaskAssignee | undefined>{
         const query = `
-            SELECT * FROM task_assignees WHERE id = ?
+            SELECT * FROM task_assignees WHERE task_id = ? and user_id = ? AND deleted_at IS NULL
         `;
-
-        const runner = connection ?? this.pool;
-
-        const [result] = await runner.query<RowDataPacket[]>(
-            query, [asigneeId]
+        const [result] = await this.pool.query<RowDataPacket[]>(
+            query, [taskId, userId]
         );
 
         return result[0] as TaskAssignee | undefined;
@@ -313,7 +310,6 @@ export class TaskAssigneeRepository {
         taskId: number,
         userId: number,
         assignedBy: number,
-        connection?: PoolConnection
     ): Promise<TaskAssignee | undefined> {
         const query = `
             INSERT INTO task_assignees (
@@ -324,9 +320,8 @@ export class TaskAssigneeRepository {
             VALUES (?, ?, ?)
         `;
 
-        const runner = connection ?? this.pool;
 
-        const [row] = await runner.query<ResultSetHeader>(
+        const [row] = await this.pool.query<ResultSetHeader>(
             query,
             [
                 taskId,
@@ -334,8 +329,13 @@ export class TaskAssigneeRepository {
                 assignedBy
             ]
         );
-
-        return await this.findByAsigneeId(row.insertId, connection);
+        // console.log('rows is ',row);
+            // table has combine primary key of task_id and user_id, so we can use either of them to find the asignee
+        
+        return await this.findByAsigneeId(
+            taskId,
+            userId
+        );
     }
 
     async getAssigneesByTaskId(
@@ -387,7 +387,6 @@ export class TaskAssigneeRepository {
     async removeAssignee(
         taskId: number,
         userId: number,
-        connection?: PoolConnection
     ): Promise<boolean> {
 
         const query = `
@@ -398,10 +397,9 @@ export class TaskAssigneeRepository {
               AND deleted_at IS NULL
         `;
 
-        const runner = connection ?? this.pool;
 
         const [result] =
-            await runner.query<ResultSetHeader>(
+            await this.pool.query<ResultSetHeader>(
                 query,
                 [
                     taskId,
@@ -423,7 +421,6 @@ export class TaskDependencyRepository {
 
     async findByDependencyId(
         dependencyId: number,
-        connection?: PoolConnection
     ): Promise<TaskDependency | undefined> {
 
         const query = `
@@ -432,10 +429,8 @@ export class TaskDependencyRepository {
             WHERE id = ?
         `;
 
-        const runner = connection ?? this.pool;
-
         const [rows] =
-            await runner.query<RowDataPacket[]>(
+            await this.pool.query<RowDataPacket[]>(
                 query,
                 [dependencyId]
             );
@@ -447,22 +442,22 @@ export class TaskDependencyRepository {
         blockingTaskId: number,
         dependentTaskId: number,
         dependencyTypeId: number,
-        connection?: PoolConnection
     ): Promise<TaskDependency | undefined> {
 
-        const query = `
-            INSERT INTO task_dependencies (
-                blocking_task_id,
-                dependent_task_id,
-                dependency_type_id
-            )
-            VALUES (?, ?, ?)
-        `;
+        // const query = `
+        //     INSERT INTO task_dependencies (
+        //         blocking_task_id,
+        //         dependent_task_id,
+        //         dependency_type_id
+        //     )
+        //     VALUES (?, ?, ?)
+        // `;
 
-        const runner = connection ?? this.pool;
+        const query = 'insert into task_dependencies (blocking_task_id, dependent_task_id, dependency_type_id) values (?, ?, ?)';
+
 
         const [result] =
-            await runner.query<ResultSetHeader>(
+            await this.pool.query<ResultSetHeader>(
                 query,
                 [
                     blockingTaskId,
@@ -473,7 +468,6 @@ export class TaskDependencyRepository {
 
         return await this.findByDependencyId(
             result.insertId,
-            connection
         );
     }
 
@@ -516,7 +510,7 @@ export class TaskDependencyRepository {
             SELECT *
             FROM task_dependencies
             WHERE blocking_task_id = ?
-              , dependent_task_id = ?
+              AND dependent_task_id = ?
               AND dependency_type_id = ?
         `;
 
@@ -538,26 +532,20 @@ export class TaskDependencyRepository {
     async removeDependency(
         blockingTaskId: number,
         dependentTaskId: number,
-        dependencyTypeId: number,
-        connection?: PoolConnection
     ): Promise<boolean> {
 
         const query = `
             DELETE FROM task_dependencies
             WHERE blocking_task_id = ?
-              , dependent_task_id = ? 
-              AND dependency_type_id = ?
+              AND dependent_task_id = ? 
         `;
 
-        const runner = connection ?? this.pool;
-
         const [result] =
-            await runner.query<ResultSetHeader>(
+            await this.pool.query<ResultSetHeader>(
                 query,
                 [
                     blockingTaskId,
                     dependentTaskId,
-                    dependencyTypeId
                 ]
             );
 
