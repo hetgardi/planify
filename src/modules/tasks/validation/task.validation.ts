@@ -201,9 +201,9 @@ export class TaskDependencyValidator {
             .positive()
             .required(),
         
-        dependency_type_id: Joi.number()
+        dependency_type_id: Joi.number() 
             .integer()
             .positive()
-            .required()
+            .required() 
     })
 }

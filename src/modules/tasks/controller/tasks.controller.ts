@@ -339,7 +339,7 @@ export class TaskController {
         next: NextFunction
     ): Promise<void> => {
         const user = req.user;
-        
+
         if (!user || !user.id) {
             throw new BadRequestException("User not found");
         }
@@ -393,6 +393,9 @@ export class TaskAssigneeController {
                     Number(req.body.user_id),
                     user.id
                 );
+            console.log(assignee);
+            console.log("assigne successfully");
+
 
             generalResponse({
                 req,
@@ -414,10 +417,16 @@ export class TaskAssigneeController {
     ): Promise<void> => {
 
         try {
+            const user = req.user;
 
+            if (!user || !user.id || !Number(req.params.taskId)) {
+                throw new BadRequestException("User not found");
+            }
+            const user_id = user.id;
             const assignees =
                 await this.taskAssigneeService.getAssigneesByTaskId(
-                    Number(req.params.taskId)
+                    Number(req.params.taskId),
+                    user_id
                 );
 
             generalResponse({
@@ -438,12 +447,17 @@ export class TaskAssigneeController {
         res: Response,
         next: NextFunction
     ): Promise<void> => {
-
+        const user = req.user;
+        if (!user || !user.id || !Number(req.params.taskId) || !Number(req.params.userId)) {
+            throw new BadRequestException("User not found");
+        }
+        const user_id = user.id;
         try {
 
             await this.taskAssigneeService.removeAssignee(
                 Number(req.params.taskId),
-                Number(req.params.userId)
+                Number(req.params.userId),
+                user_id
             );
 
             generalResponse({
@@ -475,12 +489,17 @@ export class TaskDependencyController {
     ): Promise<void> => {
 
         try {
-
+            const user = req.user;  
+            if (!user || !user.id) {
+                throw new BadRequestException("User not found");
+            }
+            const user_id = user.id;
             const dependency =
                 await this.taskDependencyService.createDependency(
                     Number(req.body.blocking_task_id),
                     Number(req.body.dependent_task_id),
-                    Number(req.body.dependency_type_id)
+                    Number(req.body.dependency_type_id),
+                    user_id
                 );
 
             generalResponse({
@@ -503,10 +522,15 @@ export class TaskDependencyController {
     ): Promise<void> => {
 
         try {
-
+            const user = req.user;
+            if (!user || !user.id || !Number(req.params.taskId)) {
+                throw new BadRequestException("User not found");
+            }   
+            const user_id = user.id;
             const dependencies =
                 await this.taskDependencyService.getDependenciesByTaskId(
-                    Number(req.params.taskId)
+                    Number(req.params.taskId),
+                    user_id
                 );
 
             generalResponse({
@@ -529,11 +553,15 @@ export class TaskDependencyController {
     ): Promise<void> => {
 
         try {
-
+            const user = req.user;
+            if (!user || !user.id || !Number(req.params.blockingTaskId) || !Number(req.params.dependentTaskId)) {
+                throw new BadRequestException("User not found");
+            }   
+            const user_id = user.id;
             await this.taskDependencyService.removeDependency(
                 Number(req.params.blockingTaskId),
                 Number(req.params.dependentTaskId),
-                Number(req.params.dependencyTypeId)
+                user_id
             );
 
             generalResponse({
