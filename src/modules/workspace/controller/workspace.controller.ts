@@ -190,7 +190,7 @@ export class WorkspaceController {
         const hasPermission = await this.workspaceService.hasPermission(
           currentUser.id,
           workspaceId,
-          "workspace.update",
+          "workspace:update",
         );
         if (!hasPermission) {
           throw new UnauthorizedException(

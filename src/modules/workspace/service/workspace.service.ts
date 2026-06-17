@@ -356,8 +356,6 @@ export default class WorkspaceService {
       const existingSlug = await this.workspaceRepo.findById(id);
       if (existingSlug?.slug !== slug) {
         const existing = await this.workspaceRepo.findBySlug(slug);
-        console.log(existing, slug, "plpay");
-
         if (existing) {
           throw new ConflictException(
             `Workspace name "${data.name}" is already taken. Please choose a different name.`,
