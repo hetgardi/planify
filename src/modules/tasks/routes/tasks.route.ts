@@ -19,16 +19,30 @@ export class TaskRoutes implements Routes {
 
     private initializeRoutes(): void {
         //Tasks routes
-        this.router.get("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
-        this.router.get("/all/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskBySectionId);
-        this.router.post("/create", AuthMiddleware.authenticateAccessToken(), this.taskController.createTask);
-        this.router.put("/:id", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskValidator.UpdateTask), this.taskController.updateTask);
-        this.router.patch("/:id", AuthMiddleware.authenticateAccessToken(), this.taskController.deleteTask);
+        this.router.get("/:id", ValidationMiddleware.validate(TaskValidator.GetTaskById), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskById);
+        this.router.get("/all/:id", ValidationMiddleware.validate(TaskValidator.GetTaskBySectionId), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskBySectionId);
+        this.router.get("/all/project/:id", ValidationMiddleware.validate(TaskValidator.GetTaskByProjectId), AuthMiddleware.authenticateAccessToken(), this.taskController.getTaskByProjectId);
+        // `url is /task/create/:sectionId/?projectId=:projectId`
+        this.router.post(
+            "/create/project/:projectId",
+            ValidationMiddleware.validate(TaskValidator.CreateTask),
+            AuthMiddleware.authenticateAccessToken(),
+            this.taskController.createTask
+        );
+
+        this.router.post(
+            "/create/section/:sectionId",
+            ValidationMiddleware.validate(TaskValidator.CreateTask),
+            AuthMiddleware.authenticateAccessToken(),
+            this.taskController.createTask
+        );
+        this.router.put("/:id", ValidationMiddleware.validate(TaskValidator.UpdateTask), AuthMiddleware.authenticateAccessToken(), this.taskController.updateTask);
+        this.router.patch("/:id", ValidationMiddleware.validate(TaskValidator.DeleteTask), AuthMiddleware.authenticateAccessToken(), this.taskController.deleteTask);
 
         //Task assignees routes
         this.router.post("/:taskId/assignees", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskAssigneeValidator.taskAssignee), this.taskAssigneeController.assignUser);
         this.router.get("/:taskId/assignees", AuthMiddleware.authenticateAccessToken(), this.taskAssigneeController.getAssigneesByTaskId);
-        this.router.delete("/:taskId/assignees/:userId", AuthMiddleware.authenticateAccessToken(), checkRole(['ADMIN', 'PROJECT_MANAGER', 'DEVELOPER']), this.taskAssigneeController.removeAssignee);
+        this.router.delete("/:taskId/assignees/:userId", AuthMiddleware.authenticateAccessToken(),this.taskAssigneeController.removeAssignee);
 
         //Task dependences routes
         this.router.post("/dependencies", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(TaskDependencyValidator.createDependency), this.taskDependencyController.createDependency);

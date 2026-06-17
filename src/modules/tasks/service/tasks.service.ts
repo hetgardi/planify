@@ -1,8 +1,8 @@
-import { ConflictException, NotFoundException } from "../../../common/helpers/response/http-exception";
+import { ConflictException, NotFoundException, ForbiddenException } from "../../../common/helpers/response/http-exception";
 import { CreateTaskData, Task, UpdateTaskData, Project, Section, TaskAssignee, TaskDependency } from "../interfaces/tasks.interface";
 import TaskRepository, { TaskAssigneeRepository, TaskDependencyRepository } from "../repository/tasks.repository";
 
-export default class TaskService{
+export default class TaskService {
     private taskRepository: TaskRepository;
 
     constructor() {
@@ -10,90 +10,141 @@ export default class TaskService{
     }
 
     async getProjectBySectionId(sectionId: number): Promise<Section> {
-        try{
+        try {
             const project = await this.taskRepository.findProjectBySectionId(sectionId);
 
-            if(!project){
+            if (!project) {
                 throw new ConflictException(
                     `Project not found with section id: ${sectionId}`
                 );
             }
 
             return project;
-        }catch(error){
+        } catch (error) {
             throw error;
         }
     }
 
     async getWorkspaceByProjectId(projectId: number): Promise<Project> {
-        try{
+        try {
             const workspace = await this.taskRepository.findWorkspaceByProjectId(projectId);
 
-            if(!workspace){
+            if (!workspace) {
                 throw new ConflictException(
                     `Workspace not found with project id: ${projectId}`
                 );
             }
 
             return workspace;
-        }catch(error){
+        } catch (error) {
             throw error;
         }
     }
 
-    async getTaskById(id: number): Promise<Task> {
+    async getTaskById(id: number, user_id: number): Promise<Task> {
 
-        try{
+        try {
             const task = await this.taskRepository.findById(id);
-
             if (!task) {
-                throw new ConflictException(
-                        `Task not found`,
+                throw new NotFoundException(
+                    `Task not found`,
+                );
+            }
+            const isInvited = await this.isUserInvitedToProject(user_id, task.project_id);
+            // console.log('task validity',isInvited);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
                 );
             }
 
             return task;
-        }catch(error){
+        } catch (error) {
             throw error;
         }
     }
 
     async getTaskByTitle(title: string): Promise<Task> {
 
-        try{
+        try {
             const task = await this.taskRepository.findByTitle(title);
 
-            if(!task) {
+            if (!task) {
                 throw new ConflictException(
-                        `Task with Title: ${title} not found`,
+                    `Task with Title: ${title} not found`,
                 );
             }
 
             return task;
-        }catch(error){
+        } catch (error) {
             throw error;
         }
     }
 
-    async getTaskBySectionId(id: number): Promise<Task[]> {
+    async getTaskBySectionId(id: number, user_id: number): Promise<Task[]> {
 
-        try{
+        try {
+
+            const project = await this.taskRepository.findProjectBySectionId(id);
+            if (!project) {
+                throw new ConflictException(
+                    `Project not found with section id: ${id}`
+                );
+            }
+
+            const isInvited = await this.isUserInvitedToProject(user_id, project.project_id);
+            // console.log('task validity',isInvited);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
+
             const task = await this.taskRepository.findTaskBySectionId(id);
 
-            if (!task) {
+            if (!task || task.length === 0) {
                 throw new ConflictException(
-                        `Task not found`,
+                    `Task not found`,
                 );
             }
 
             return task;
-        }catch(error){
+        } catch (error) {
+            throw error;
+        }
+    }
+
+    async getTaskByProjectId(id: number, user_id: number): Promise<Task[]> {
+
+        try {
+
+            const isInvited = await this.isUserInvitedToProject(user_id, id);
+            // console.log('task validity',isInvited);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
+
+            const task = await this.taskRepository.findTaskByProjectId(id);
+
+            if (!task || task.length === 0) {
+                throw new ConflictException(
+                    `Task not found`,
+                );
+            }
+
+            return task;
+        } catch (error) {
             throw error;
         }
     }
 
     async createTask(
-        sectionId: number,
+        sectionId: number | null,
         projectId: number,
         workspaceId: number,
         userId: number,
@@ -118,34 +169,41 @@ export default class TaskService{
                     );
 
                 if (!parentTask) {
-                    throw new Error(
+                    throw new ConflictException(
                         "Parent task not found"
                     );
                 }
 
-                if (parentTask.project_id !== projectId) {
-                    throw new Error(
+                if (parentTask.section_id !== sectionId) {
+                    throw new ConflictException(
                         "Parent task must belong to the same project"
                     );
                 }
 
                 if (parentTask.subtask_level >= 3) {
-                    throw new Error(
+                    throw new ConflictException(
                         "Maximum subtask depth reached"
                     );
                 }
 
-                subtaskLevel =parentTask.subtask_level + 1;
+                subtaskLevel = parentTask.subtask_level + 1;
             }
+            // check if person is invited to project
+            const isInvited = await this.isUserInvitedToProject(userId, projectId);
 
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
             const task =
                 await this.taskRepository.create(
                     {
-                        section_id: sectionId,
+                        section_id: sectionId || null,
                         project_id: projectId,
                         workspace_id: workspaceId,
                         user_id: userId,
-                        // subtask_level: subtaskLevel,
+                        subtask_level: subtaskLevel,
                         ...taskData
                     },
                     connection
@@ -168,50 +226,83 @@ export default class TaskService{
 
     async updateTask(
         taskId: number,
-        data: UpdateTaskData
+        data: UpdateTaskData,
+        user_id: number
     ): Promise<Task> {
-        if(data.title){
+
+        // check if person is invited to project
+        const task = await this.taskRepository.findById(taskId);
+        if (!task) {
+            throw new NotFoundException(
+                `Task not found`,
+            );
+        }
+        const isInvited = await this.isUserInvitedToProject(user_id, task.project_id);
+
+        if (!isInvited) {
+            throw new ForbiddenException(
+                "You do not have access to this project"
+            );
+        }
+
+        if (data.title) {
             const existing = await this.taskRepository.findByTitle(data.title);
 
-            if(existing){
+            if (existing) {
                 throw new ConflictException(
-                        `Task Title: "${data.title}" is already taken. Please choose a different Title.`,
+                    `Task Title: "${data.title}" is already taken. Please choose a different Title.`,
                 );
             }
         }
 
         const connection = await this.taskRepository.getConnection();
 
-        try{
-            
+        try {
+
             await connection.beginTransaction();
 
-            const task =await this.taskRepository.update(taskId, data, connection);
+            const task = await this.taskRepository.update(taskId, data, connection);
 
             await connection.commit();
 
             if (!task) {
                 throw new ConflictException(
-                            `Task not found`,
-                    );
+                    `Task not found`,
+                );
             }
 
             return task;
-        }catch(error){
+        } catch (error) {
             await connection.rollback();
             throw error;
-        }finally{
+        } finally {
             connection.release();
         }
     }
 
     async deleteTask(
-        taskId: number
+        taskId: number,
+        user_id: number
     ): Promise<void> {
 
         const connection = await this.taskRepository.getConnection();
 
-        try{
+        try {
+            // check if person is invited to project
+            const task = await this.taskRepository.findById(taskId);
+            if (!task) {
+                throw new NotFoundException(
+                    `Task not found`,
+                );
+            }
+            const isInvited = await this.isUserInvitedToProject(user_id, task.project_id);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
+
             await connection.beginTransaction();
 
             const deleted = await this.taskRepository.delete(taskId);
@@ -220,14 +311,27 @@ export default class TaskService{
 
             if (!deleted) {
                 throw new ConflictException(
-                            `Task not deleted`,
-                    );
+                    `Task not deleted`,
+                );
             }
-        }catch(error){
+        } catch (error) {
             await connection.rollback();
             throw error;
-        }finally{
+        } finally {
             connection.release();
+        }
+    }
+
+    async isUserInvitedToProject(
+        userId: number,
+        projectId: number
+    ): Promise<boolean> {
+        try {
+            return await this.taskRepository.isUserInvitedToProject(userId, projectId);
+        } catch (error) {
+            throw new ForbiddenException(
+                "You do not have access to this project"
+            );
         }
     }
 }
@@ -235,9 +339,15 @@ export default class TaskService{
 export class TaskAssigneeService {
 
     private taskAssigneeRepository: TaskAssigneeRepository;
+    private taskRepository: TaskRepository;
+    private taskService: TaskService;
 
     constructor() {
         this.taskAssigneeRepository = new TaskAssigneeRepository();
+        this.taskRepository = new TaskRepository();
+        // isUserInvitedToProject is part of TaskService but we can use it here as well, so we can create instance of TaskService and use it
+        this.taskService = new TaskService();
+
     }
 
     async assignUser(
@@ -248,74 +358,127 @@ export class TaskAssigneeService {
 
         const connection = await this.taskAssigneeRepository.getConnection();
 
-        try{
+        try {
             await connection.beginTransaction();
 
+            // we need to check if person who want to asssign user to task is invited to project
+            const task = await this.taskRepository.findById(taskId, connection);
+            if (!task) {
+                throw new NotFoundException(
+                    `Task not found`,
+                );
+            }
+            // console.log('assignedBy',assignedBy,'userId',userId,'task.project_id',task.project_id);
+
+            const isInvited = await this.taskService.isUserInvitedToProject(assignedBy, task.project_id);
+            const isUserInvited = await this.taskService.isUserInvitedToProject(userId, task.project_id);
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
+            if (!isUserInvited) {
+                throw new ForbiddenException(
+                    "The user you are trying to assign does not have access to this project"
+                );
+            }
+
             const existing = await this.taskAssigneeRepository.findByTaskAndUser(
-                        taskId,
-                        userId
-                    );
-                
-            if(existing) {
-                throw new Error(
+                taskId,
+                userId
+            );
+
+            if (existing) {
+                throw new ForbiddenException(
                     "User is already assigned to this task"
                 );
             }
 
             const assignee = await this.taskAssigneeRepository.assignUser(
-                    taskId,
-                    userId,
-                    assignedBy
-                );
+                taskId,
+                userId,
+                assignedBy
+            );
 
             if (!assignee) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Failed to assign user"
                 );
             }
+            console.log("before commited");
 
             await connection.commit();
+            console.log("commited");
 
             return assignee;
-        }catch(error){
+        } catch (error) {
             await connection.rollback();
             throw error;
-        }finally{
+        } finally {
             connection.release();
         }
     }
 
     async getAssigneesByTaskId(
-        taskId: number
+        taskId: number, user_id: number
     ): Promise<TaskAssignee[]> {
-        try{
+        try {
+            // check if person is invited to project
+            const task = await this.taskRepository.findById(taskId);
+            if (!task) {
+                throw new NotFoundException(
+                    `Task not found`,
+                );
+            }
+            const isInvited = await this.taskService.isUserInvitedToProject(user_id, task.project_id);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
             return await this.taskAssigneeRepository.getAssigneesByTaskId(taskId);
-        }catch(error){
+        } catch (error) {
             throw error;
         }
     }
 
     async removeAssignee(
         taskId: number,
-        userId: number
+        userId: number,
+        user_id: number
     ): Promise<void> {
         const connection = await this.taskAssigneeRepository.getConnection();
 
-        try{
+        try {
             await connection.beginTransaction();
+            // check if person is invited to project
+            const task = await this.taskRepository.findById(taskId, connection);
+            if (!task) {
+                throw new NotFoundException(
+                    `Task not found`,
+                );
+            }
+            const isInvited = await this.taskService.isUserInvitedToProject(user_id, task.project_id);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
             const removed = await this.taskAssigneeRepository.removeAssignee(taskId, userId);
 
             if (!removed) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Assignee not found"
                 );
             }
 
             await connection.commit();
-        }catch(error){
+        } catch (error) {
             await connection.rollback();
             throw error;
-        }finally{
+        } finally {
             connection.release();
         }
     }
@@ -326,10 +489,14 @@ export class TaskDependencyService {
     private taskDependencyRepository =
         new TaskDependencyRepository();
 
+    private taskRepository = new TaskRepository();
+    private taskService = new TaskService();
+
     async createDependency(
         blockingTaskId: number,
         dependentTaskId: number,
-        dependencyTypeId: number
+        dependencyTypeId: number,
+        user_id: number
     ): Promise<TaskDependency> {
 
         const connection =
@@ -338,10 +505,45 @@ export class TaskDependencyService {
         try {
 
             await connection.beginTransaction();
-
             if (blockingTaskId === dependentTaskId) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Task cannot depend on itself"
+                );
+            }
+
+            // check to both taskid exist and belong to same project and user has access to project
+            const blockingTask =
+                await this.taskRepository.findById(
+                    blockingTaskId,
+                );
+
+            if (!blockingTask) {
+                throw new NotFoundException(
+                    "Blocking task not found"
+                );
+            }
+
+            const dependentTask =
+                await this.taskRepository.findById(
+                    dependentTaskId,
+                );
+
+            if (!dependentTask) {
+                throw new NotFoundException(
+                    "Dependent task not found"
+                );
+            }
+            if (blockingTask.project_id !== dependentTask.project_id) {
+                throw new ForbiddenException(
+                    "Tasks must belong to the same project"
+                );
+            }
+            // check if user has access to project of blocking task (both tasks belong to same project so we can check one of them)
+            const isInvited = await this.taskService.isUserInvitedToProject(user_id, blockingTask.project_id);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
                 );
             }
 
@@ -354,7 +556,7 @@ export class TaskDependencyService {
                 );
 
             if (existing) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Dependency already exists"
                 );
             }
@@ -364,11 +566,10 @@ export class TaskDependencyService {
                     blockingTaskId,
                     dependentTaskId,
                     dependencyTypeId,
-                    connection
                 );
 
             if (!dependency) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Failed to create dependency"
                 );
             }
@@ -389,22 +590,72 @@ export class TaskDependencyService {
     }
 
     async getDependenciesByTaskId(
-        taskId: number
+        taskId: number,
+        user_id: number
     ): Promise<TaskDependency[]> {
+        // check if user has access to project of task
+        const task = await this.taskRepository.findById(taskId);
+        if (!task) {
+            throw new NotFoundException(
+                `Task not found`,
+            );
+        }
+        const isInvited = await this.taskService.isUserInvitedToProject(user_id, task.project_id);
 
+        if (!isInvited) {
+            throw new ForbiddenException(
+                "You do not have access to this project"
+            );
+        }
         return await this.taskDependencyRepository.getDependenciesByTaskId(taskId);
     }
 
     async removeDependency(
         blockingTaskId: number,
         dependentTaskId: number,
-        dependencyTypeId: number
+        user_id: number
     ): Promise<void> {
 
         const connection =
             await this.taskDependencyRepository.getConnection();
 
         try {
+            
+            // check to both taskid exist and belong to same project and user has access to project
+            const blockingTask =
+                await this.taskRepository.findById(
+                    blockingTaskId,
+                );
+
+            if (!blockingTask) {
+                throw new NotFoundException(
+                    "Blocking task not found"
+                );
+            }
+
+            const dependentTask =
+                await this.taskRepository.findById(
+                    dependentTaskId,
+                );
+
+            if (!dependentTask) {
+                throw new NotFoundException(
+                    "Dependent task not found"
+                );
+            }
+            if (blockingTask.project_id !== dependentTask.project_id) {
+                throw new ForbiddenException(
+                    "Tasks must belong to the same project"
+                );
+            }
+            // check if user has access to project of blocking task (both tasks belong to same project so we can check one of them)
+            const isInvited = await this.taskService.isUserInvitedToProject(user_id, blockingTask.project_id);
+
+            if (!isInvited) {
+                throw new ForbiddenException(
+                    "You do not have access to this project"
+                );
+            }
 
             await connection.beginTransaction();
 
@@ -412,13 +663,11 @@ export class TaskDependencyService {
                 await this.taskDependencyRepository
                     .removeDependency(
                         blockingTaskId,
-                        dependentTaskId,
-                        dependencyTypeId,
-                        connection
+                        dependentTaskId
                     );
 
             if (!removed) {
-                throw new Error(
+                throw new ForbiddenException(
                     "Dependency not found"
                 );
             }

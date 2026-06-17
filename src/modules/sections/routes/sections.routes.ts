@@ -16,7 +16,6 @@ import { Router } from 'express';
 import { Routes } from '../../../common/interfaces/routes.interface';
 import { SectionController } from '../controller/sections.controller';
 import { ValidationMiddleware, AuthMiddleware } from '../../../middlewares/auth.middleware';
-import { AuthValidator } from '../../auth/validation/auth.validation';
 import { SectionValidation } from '../validation/sections.validation';
 
 export class SectionsRoutes implements Routes {
@@ -29,10 +28,10 @@ export class SectionsRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
-    this.router.post('/create',ValidationMiddleware.validate(SectionValidation.createSection), this.controller.createSection);
-    this.router.get('/:id', this.controller.getSectionById);
-    this.router.get('/project/:projectId', this.controller.getSectionsByProjectId);
-    this.router.put('/update/:id', ValidationMiddleware.validate(SectionValidation.updateSection), this.controller.updateSection);
-    this.router.patch('/delete/:id', this.controller.deleteSection);
+    this.router.post('/create',ValidationMiddleware.validate(SectionValidation.createSection),AuthMiddleware.authenticateAccessToken(), this.controller.createSection);
+    this.router.get('/:id', AuthMiddleware.authenticateAccessToken(), this.controller.getSectionById);
+    this.router.get('/project/:projectId', AuthMiddleware.authenticateAccessToken(), this.controller.getSectionsByProjectId);
+    this.router.put('/update/:id', ValidationMiddleware.validate(SectionValidation.updateSection), AuthMiddleware.authenticateAccessToken(), this.controller.updateSection);
+    this.router.patch('/delete/:id', AuthMiddleware.authenticateAccessToken(), this.controller.deleteSection);
   }
 }

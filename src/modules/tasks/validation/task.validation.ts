@@ -1,7 +1,6 @@
 import Joi from "joi";
 
 export class TaskValidator {
-
     static CreateTask = Joi.object({
         title: Joi.string()
             .trim()
@@ -46,6 +45,11 @@ export class TaskValidator {
             .integer()
             .min(0)
             .max(255)
+            .optional(),
+
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
             .optional(),
 
         start_date: Joi.date()
@@ -101,6 +105,11 @@ export class TaskValidator {
             .min(0)
             .max(255)
             .allow(null),
+        
+        subtask_level: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
         start_date: Joi.date()
             .allow(null),
@@ -129,26 +138,54 @@ export class TaskValidator {
         is_archived: Joi.boolean()
 
     }).min(1) // At least one field must be provided
+
+    static GetTaskById = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static GetTaskBySectionId = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static GetTaskByProjectId = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
+
+    static DeleteTask = Joi.object({
+        id: Joi.number()
+            .integer()
+            .positive()
+            .required()
+    });
 }
 
 
 export class TaskAssigneeValidator {
 
     static taskAssignee = Joi.object({ 
-        task_id: Joi.number()
-            .integer()
-            .positive()
-            .required(),
+        // task_id: Joi.number()
+        //     .integer()
+        //     .positive()
+        //     .required(),
 
         user_id: Joi.number()
             .integer()
             .positive()
             .required(),
         
-        assigned_by: Joi.number()
-            .integer()
-            .positive()
-            .required()
+        // assigned_by: Joi.number()
+        //     .integer()
+        //     .positive()
+        //     .required()
     });
 }
 
@@ -164,9 +201,9 @@ export class TaskDependencyValidator {
             .positive()
             .required(),
         
-        dependency_type_id: Joi.number()
+        dependency_type_id: Joi.number() 
             .integer()
             .positive()
-            .required()
+            .required() 
     })
 }

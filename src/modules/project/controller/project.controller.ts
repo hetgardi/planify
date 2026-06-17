@@ -116,4 +116,80 @@ public getMyProjects = async (
         next(error);
     }
 };
+
+
+// ----------------------------------------
+// PUT /workspace/:workspaceId/projects/:projectId
+// ----------------------------------------
+public updateProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+): Promise<void> => {
+    try {
+
+        req.user = req.user || ({} as User);
+        (req.user as User).id = 1;
+
+        const projectId = Number(
+            req.params.projectId,
+        );
+
+        const project =
+            await this.projectService.updateProject(
+                projectId,
+                (req.user as User).id,
+                req.body,
+            );
+
+        generalResponse({
+            req,
+            res,
+            data: project,
+            message: "Project updated successfully",
+            statusCode: 200,
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+// ----------------------------------------
+// DELETE /workspace/:workspaceId/projects/:projectId
+// ----------------------------------------
+public deleteProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+): Promise<void> => {
+    try {
+
+        // testing only
+        req.user = req.user || ({} as User);
+        (req.user as User).id = 1;
+
+        const projectId = Number(
+            req.params.projectId,
+        );
+
+        await this.projectService.deleteProject(
+            projectId,
+            (req.user as User).id,
+        );
+
+        generalResponse({
+            req,
+            res,
+            data: null,
+            message: "Project deleted successfully",
+            statusCode: 200,
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
 }
