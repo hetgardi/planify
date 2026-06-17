@@ -1,0 +1,103 @@
+// constants/workspace-permissions.ts
+
+export const WORKSPACE_PERMISSIONS = {
+  // Workspace management
+  WORKSPACE_UPDATE: "workspace:update",
+  WORKSPACE_DELETE: "workspace:delete",
+  WORKSPACE_VIEW_SETTINGS: "workspace:settings:view",
+
+  // Member management
+  MEMBER_INVITE: "workspace:member:invite",
+  MEMBER_REMOVE: "workspace:member:remove",
+  MEMBER_VIEW: "workspace:member:view",
+  MEMBER_ROLE_CHANGE: "workspace:member:role:change",
+
+  // Role management
+  ROLE_CREATE: "workspace:role:create",
+  ROLE_UPDATE: "workspace:role:update",
+  ROLE_DELETE: "workspace:role:delete",
+  ROLE_VIEW: "workspace:role:view",
+
+  // Billing
+  BILLING_VIEW: "workspace:billing:view",
+  BILLING_MANAGE: "workspace:billing:manage",
+
+  // Project management
+  PROJECT_CREATE: "workspace:project:create",
+  PROJECT_UPDATE: "workspace:project:update",
+  PROJECT_DELETE: "workspace:project:delete",
+  PROJECT_VIEW: "workspace:project:view",
+  PROJECT_ARCHIVE: "workspace:project:archive",
+  PROJECT_MEMBER_ADD: "workspace:project:member:add",
+  PROJECT_MEMBER_REMOVE: "workspace:project:member:remove",
+
+  // Task management
+  TASK_CREATE: "workspace:task:create",
+  TASK_UPDATE: "workspace:task:update",
+  TASK_DELETE: "workspace:task:delete",
+  TASK_VIEW: "workspace:task:view",
+  TASK_ASSIGN: "workspace:task:assign",
+  TASK_COMMENT: "workspace:task:comment",
+
+  // Audit
+  AUDIT_LOG_VIEW: "workspace:audit:view",
+} as const;
+
+// ─── Role matrices ───────────────────────────────────────────
+
+export const WORKSPACE_ROLE_PERMISSIONS: Record<string, string[]> = {
+  Owner: Object.values(WORKSPACE_PERMISSIONS), // all
+
+  Admin: [
+    WORKSPACE_PERMISSIONS.WORKSPACE_UPDATE,
+    WORKSPACE_PERMISSIONS.WORKSPACE_VIEW_SETTINGS,
+    WORKSPACE_PERMISSIONS.MEMBER_INVITE,
+    WORKSPACE_PERMISSIONS.MEMBER_REMOVE,
+    WORKSPACE_PERMISSIONS.MEMBER_VIEW,
+    WORKSPACE_PERMISSIONS.MEMBER_ROLE_CHANGE,
+    WORKSPACE_PERMISSIONS.ROLE_CREATE,
+    WORKSPACE_PERMISSIONS.ROLE_UPDATE,
+    WORKSPACE_PERMISSIONS.ROLE_DELETE,
+    WORKSPACE_PERMISSIONS.ROLE_VIEW,
+    WORKSPACE_PERMISSIONS.BILLING_VIEW,
+    WORKSPACE_PERMISSIONS.PROJECT_CREATE,
+    WORKSPACE_PERMISSIONS.PROJECT_UPDATE,
+    WORKSPACE_PERMISSIONS.PROJECT_DELETE,
+    WORKSPACE_PERMISSIONS.PROJECT_VIEW,
+    WORKSPACE_PERMISSIONS.PROJECT_ARCHIVE,
+    WORKSPACE_PERMISSIONS.PROJECT_MEMBER_ADD,
+    WORKSPACE_PERMISSIONS.PROJECT_MEMBER_REMOVE,
+    WORKSPACE_PERMISSIONS.TASK_CREATE,
+    WORKSPACE_PERMISSIONS.TASK_UPDATE,
+    WORKSPACE_PERMISSIONS.TASK_DELETE,
+    WORKSPACE_PERMISSIONS.TASK_VIEW,
+    WORKSPACE_PERMISSIONS.TASK_ASSIGN,
+    WORKSPACE_PERMISSIONS.TASK_COMMENT,
+    WORKSPACE_PERMISSIONS.AUDIT_LOG_VIEW,
+    // ❌ NOT: WORKSPACE_DELETE, BILLING_MANAGE (Owner only)
+  ],
+
+  Member: [
+    WORKSPACE_PERMISSIONS.MEMBER_VIEW,
+    WORKSPACE_PERMISSIONS.ROLE_VIEW,
+    WORKSPACE_PERMISSIONS.PROJECT_CREATE,
+    WORKSPACE_PERMISSIONS.PROJECT_UPDATE,
+    WORKSPACE_PERMISSIONS.PROJECT_VIEW,
+    WORKSPACE_PERMISSIONS.PROJECT_MEMBER_ADD,
+    WORKSPACE_PERMISSIONS.TASK_CREATE,
+    WORKSPACE_PERMISSIONS.TASK_UPDATE,
+    WORKSPACE_PERMISSIONS.TASK_VIEW,
+    WORKSPACE_PERMISSIONS.TASK_ASSIGN,
+    WORKSPACE_PERMISSIONS.TASK_COMMENT,
+    // ❌ NOT: delete anything, manage roles, billing
+  ],
+
+  Viewer: [
+    WORKSPACE_PERMISSIONS.MEMBER_VIEW,
+    WORKSPACE_PERMISSIONS.ROLE_VIEW,
+    WORKSPACE_PERMISSIONS.PROJECT_VIEW,
+    WORKSPACE_PERMISSIONS.TASK_VIEW,
+    WORKSPACE_PERMISSIONS.TASK_COMMENT,
+    // read-only + can comment
+  ],
+};

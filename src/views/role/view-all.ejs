@@ -1,0 +1,123 @@
+<!-- Roles Modal -->
+<div class="modal fade" id="rolesModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-shield-lock me-2"></i>
+          Workspace Roles
+        </h5>
+
+        <button
+          class="btn btn-primary btn-sm me-2 m-2"
+          data-bs-toggle="modal"
+          data-bs-target="#createRoleModal"
+          data-bs-dismiss="modal"
+        >
+          <i class="bi bi-plus-lg me-2"></i>
+          Create Role
+        </button>
+
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+        ></button>
+      </div>
+
+      <div class="modal-body p-0">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Description</th>
+              <th>Users</th>
+              <th width="150">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td>
+                <span class="badge text-bg-danger"> Owner </span>
+              </td>
+
+              <td>Full workspace access</td>
+
+              <td>1</td>
+
+              <td>
+                <div class="btn-group btn-group-sm">
+                  <button
+                    class="btn btn-info"
+                    data-bs-toggle="modal"
+                    data-bs-target="#viewRoleModal"
+                    title="View Permissions"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+
+                  <button
+                    class="btn btn-warning"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editRoleModal"
+                    title="Edit Role"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+
+                  <button
+                    class="btn btn-danger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteRoleModal"
+                    title="Delete Role"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr>
+              <td>
+                <span class="badge text-bg-primary"> Project Manager </span>
+              </td>
+
+              <td>Manage projects and tasks</td>
+
+              <td>4</td>
+
+              <td>
+                <div class="btn-group btn-group-sm">
+                  <button
+                    class="btn btn-info"
+                    data-bs-toggle="modal"
+                    data-bs-target="#viewRoleModal"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+
+                  <button
+                    class="btn btn-warning"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editRoleModal"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+
+                  <button
+                    class="btn btn-danger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteRoleModal"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
