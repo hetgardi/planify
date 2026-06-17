@@ -10,10 +10,12 @@ interface Comment {
 interface CreateComment {
     task_id: number;
     body_markdown: string;
+    mentioned_user_id?: number;
 }
 
 interface UpdateComment {
     body_markdown: string;
+    mention_user_id?: number;
 }
 
 interface CommentMention {

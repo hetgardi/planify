@@ -44,7 +44,7 @@ export default class CommentRepository {
         return rows as Comment[];
     }
 
-    async createComment(data: CreateComment & {user_id: number}, connection?: PoolConnection): Promise<Comment> {
+    async createComment(data: CreateComment & {user_id: number, mentioned_user_id?: number}, connection?: PoolConnection): Promise<Comment> {
         const query = `
             INSERT INTO comments (task_id, user_id, body_markdown) VALUES (?, ?, ?)
         `;
@@ -57,12 +57,19 @@ export default class CommentRepository {
             query, values
         );
 
-        const comment = await this.findById(result.insertId, connection);
+        const commentId = result.insertId;
 
-        return comment!;
+        if(data.mentioned_user_id){
+            await runner.query(
+                `INSERT INTO comment_mentions (comment_id, task_id, mentioned_user_id) VALUES (?, ?, ?)`,
+                [commentId, data.task_id, data.mentioned_user_id]
+            )
+        }
+
+        return (await this.findById(commentId, connection))!;
     }
 
-    async updateComment(data: {commentId: number} & UpdateComment, connection?: PoolConnection): Promise<Comment | null> {
+    async updateComment(data: {commentId: number; body_markdown: string; mentioned_user_id?: number}, connection?: PoolConnection): Promise<Comment | null> {
         const query = `
             UPDATE comments SET body_markdown = ? WHERE comment_id = ?
         `;
@@ -73,12 +80,33 @@ export default class CommentRepository {
 
         await runner.query<ResultSetHeader>(query, values);
 
+        const [mentions] = await runner.query<RowDataPacket[]>(
+            ` SELECT mentioned_user_id FROM comment_mentions WHERE comment_id = ?`,
+            [data.commentId]
+        );
+
+        const currentMention = mentions[0]?.mentioned_user_id;
+
+        if(currentMention !== data.mentioned_user_id){
+            if(data.mentioned_user_id){
+                await runner.query(
+                `UPDATE comment_mentions SET mentioned_user_id = ? WHERE comment_id = ?`,
+                [data.mentioned_user_id, data.commentId]
+            )
+            }else{
+                await runner.query(
+                    `DELETE FROM comment_mentions WHERE comment_id = ?`,
+                    [data.commentId]
+                )
+            }
+        }
+
         return await this.findById(data.commentId, connection);
     }
 
     async deleteComment(commentId: number, connection?: PoolConnection): Promise<Boolean>{
         const query = `
-            DELETE INTO comments WHERE comment_id = ?
+            DELETE FROM comments WHERE id = ?
         `;
 
         const values = [commentId];
