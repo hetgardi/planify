@@ -15,6 +15,7 @@ import {
   UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
 import { catchAsync } from "../../../common/helpers/catch-async";
+import { x } from "joi";
 
 export class WorkspaceController {
   private workspaceService: WorkspaceService;
@@ -101,7 +102,7 @@ export class WorkspaceController {
         if (!currentUser?.id) {
           throw new UnauthorizedException("Unauthorized");
         }
-
+        console.log(currentUser.id);
         const workspace = await this.workspaceService.getWorkspaceByUserId(
           currentUser.id,
         );
@@ -267,17 +268,17 @@ export class WorkspaceController {
   //--------------------------------------
   // invite a user to workspace
   // POST /workspace/:id/invite
-  // Body: { email: string }
+  // Body: { email: string , roleId: number }
   // Auth middleware must run before this — req.user.id must exist
   // ------------------------------------------------------------------
   public inviteToWorkspace = catchAsync(
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const currentUser = req.user as User | undefined;
+
         if (!currentUser?.id) {
           throw new UnauthorizedException("Unauthorized");
         }
-
         const workspaceId = parseInt(req.params.id as string, 10);
 
         if (isNaN(workspaceId)) {
@@ -287,7 +288,7 @@ export class WorkspaceController {
         const hasPermission = await this.workspaceService.hasPermission(
           currentUser.id,
           workspaceId,
-          "workspace.invite",
+          "workspace:member:invite",
         );
         if (!hasPermission) {
           throw new UnauthorizedException(
@@ -365,7 +366,7 @@ export class WorkspaceController {
         const hasPermission = await this.workspaceService.hasPermission(
           currentUser.id,
           workspaceId,
-          "workspace.invite",
+          "workspace:member:invite",
         );
 
         if (!hasPermission) {
@@ -472,9 +473,9 @@ export class WorkspaceController {
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const currentUser = req.user as User | undefined;
-        // if (!currentUser?.id || !currentUser.email) {
-        //   throw new UnauthorizedException("Unauthorized");
-        // }
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
         const workspaceId = parseInt(req.params.id as string, 10);
         if (isNaN(workspaceId)) {
           return next(new BadRequestException("Invalid workspace ID format"));
@@ -503,16 +504,17 @@ export class WorkspaceController {
   public createRolePermissions = catchAsync(
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
-        // const currentUser = req.user as User | undefined;
-        // if (!currentUser?.id || !currentUser.email) {
-        //   throw new UnauthorizedException("Unauthorized");
-        // }
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
         const body = req.body;
 
         const workspace_role =
           await this.workspaceService.createRolePermissions({
             workspace_id: parseInt(req.params.id as string, 10),
             ...body,
+            userId: currentUser?.id,
           });
 
         generalResponse({
