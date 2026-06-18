@@ -13,6 +13,7 @@ export class AuthViewRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
+    this.router.get("/", this.controller.login);
     this.router.get("/login", this.controller.login);
     this.router.get("/register", this.controller.register);
     this.router.get("/forget-password", this.controller.forgetPassword);
@@ -31,7 +32,7 @@ export class AuthViewRoutes implements Routes {
         failureRedirect: "/login",
       }),
       (req, res) => {
-        return res.redirect("/dashboard");
+        return res.redirect("/dashboard/workspaces");
         /*         generalResponse({ req, res, data: req.user, message: 'User Logged In Successfully !', statusCode: HttpStatus.OK }); */
       },
     );

@@ -27,8 +27,9 @@ export interface CreateProjectData {
   name: string;
   description?: string;
 
-  template_type_id: number;
-  visibility_type_id: number;
+  template_type_id?: number;
+  visibility_type_id?: number;
+  status_id?: number;
 
   start_date?: Date;
   end_date?: Date;

@@ -21,6 +21,8 @@ import { DashboardViewRoutes } from "../modules/dashboard-view/routes/dashboard-
 import { SectionsRoutes } from "../modules/sections/routes/sections.routes";
 import { TaskRoutes } from "../modules/tasks/routes/tasks.route";
 import { ProjectViewRoutes } from "../modules/project-view/routes/project-view.route";
+import { CommentRoutes } from "../modules/comments/routes/comment.route";
+import { AttachmentRoutes } from "../modules/attachment/routes/attachment.routes";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -34,6 +36,8 @@ export function buildApiRouter(): Router {
     new ProjectRoutes(),
     new SectionsRoutes(),
     new TaskRoutes(),
+    new CommentRoutes(),
+    new AttachmentRoutes(),
 
     /* View Routes */
     new AuthViewRoutes(),

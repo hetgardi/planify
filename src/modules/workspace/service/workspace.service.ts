@@ -14,6 +14,7 @@ import {
   CreateWorkspaceData,
   UpdateWorkspaceData,
   User,
+  UserRolePermissionWorkspace,
   Workspace,
   WorkspaceInvitation,
 } from "../dto/workspace.dto";
@@ -21,6 +22,7 @@ import slugify from "slug";
 import { SocketManager } from "../../../common/socket/socket.manager";
 import { UserRepository } from "../../user/repository/user.repository";
 import { WORKSPACE_ROLE_PERMISSIONS } from "../../../common/constants/workspace-permissions";
+import { RowDataPacket } from "mysql2";
 
 const ROLE_RANK: Record<string, number> = {
   Owner: 3,
@@ -319,7 +321,7 @@ export default class WorkspaceService {
     try {
       const workspace = await this.workspaceRepo.findWorkspaceByUserId(id);
       if (!workspace) {
-        throw new NotFoundException(`Workspace not found with id ${id}`);
+        throw new NotFoundException(`No workspace found with user id ${id}`);
       }
       return workspace;
     } catch (error) {
@@ -418,24 +420,11 @@ export default class WorkspaceService {
         );
       }
 
-      const inviterRole = await this.workspaceRepo.findWorkspaceMemberRoleName(
-        workspaceId,
-        invited_by,
-      );
-      if (!inviterRole) {
-        throw new UnauthorizedException(
-          "You are not a member of this workspace",
-        );
-      }
-
-      // if (!WORKSPACE_ACTION_ROLES["workspace.invite"].includes(inviterRole)) {
-      //   throw new ForbiddenException("You are not allowed to invite members");
-      // }
-
       const targetRole = await this.workspaceRepo.findWorkspaceRoleById(
         workspaceId,
         data.role_id,
       );
+
       if (!targetRole) {
         throw new BadRequestException("Invalid workspace role");
       }
@@ -443,12 +432,6 @@ export default class WorkspaceService {
       if (targetRole.name === "Owner") {
         throw new ForbiddenException(
           "Owner role cannot be assigned through invitation",
-        );
-      }
-
-      if ((ROLE_RANK[inviterRole] ?? -1) < (ROLE_RANK[targetRole.name] ?? -1)) {
-        throw new ForbiddenException(
-          "You cannot invite a user to a higher role",
         );
       }
 
@@ -573,12 +556,19 @@ export default class WorkspaceService {
       }
       const connection = await this.workspaceRepo.getConnection();
 
+      const status_id =
+        await this.workspaceRepo.findStatusIdByStatusName("Accepted");
+
+      if (!status_id) {
+        throw new Error("Invalid status id");
+      }
+
       try {
         await connection.beginTransaction();
 
         const acceptedInvitation = await this.workspaceRepo.acceptInvitation(
           invitationId,
-          2,
+          status_id,
           connection,
         );
 
@@ -586,7 +576,7 @@ export default class WorkspaceService {
           {
             workspace_id: invitation.workspace_id,
             user_id: userId,
-            role_id: invitation.role_id || 2,
+            role_id: invitation.role_id,
           },
           connection,
         );
@@ -650,13 +640,18 @@ export default class WorkspaceService {
         );
       }
 
+      const status_id =
+        await this.workspaceRepo.findStatusIdByStatusName("Declined");
+      if (!status_id) {
+        throw new Error("Invalid status id");
+      }
       const connection = await this.workspaceRepo.getConnection();
       try {
         await connection.beginTransaction();
 
         const rejectedInvitation = await this.workspaceRepo.rejectInvitation(
           invitationId,
-          4,
+          status_id,
           connection,
         );
 
@@ -680,37 +675,43 @@ export default class WorkspaceService {
     userId: number,
     workspaceId: number,
     permission: string,
-    projectId?: number, // optional — only passed for project-level operations
   ): Promise<boolean> {
     if (await this.isPlatformSuperAdmin(userId)) {
       return true;
     }
 
-    const workspaceRole = await this.workspaceRepo.findWorkspaceMemberRoleName(
-      workspaceId,
+    const workspacePerms = await this.getUserWorkspaceRolePermissions(
       userId,
+      workspaceId,
     );
-    // if (
-    //   workspaceRole &&
-    //   WORKSPACE_ACTION_ROLES[permission]?.includes(workspaceRole)
-    // ) {
-    //   return true;
-    // }
 
-    const workspacePerms = await this.getAllRolePermissions(workspaceId);
+    if (!workspacePerms) {
+      throw new UnauthorizedException("Unauthorized");
+    }
+
     const permissions = workspacePerms.map((p) => p.permission_name);
     if (permissions.includes(permission)) return true;
 
-    // // if projectId provided, also check project-level permissions
-    // if (projectId) {
-    //   const projectPerms = await this.workspaceRepo.getProjectPermissions(
-    //     userId,
-    //     projectId,
-    //   );
-    //   if (projectPerms.includes(permission)) return true;
-    // }
-
     return false;
+  }
+
+  //--------------------------------
+  // get user role permissions workspace
+  //--------------------------------
+  async getUserWorkspaceRolePermissions(
+    userId: number,
+    workspaceId: number,
+  ): Promise<RowDataPacket[]> {
+    try {
+      const rolePermission =
+        await this.workspaceRepo.getUserWorkspaceRolePermissions(
+          userId,
+          workspaceId,
+        );
+      return rolePermission;
+    } catch (error) {
+      throw error;
+    }
   }
 
   //--------------------------------

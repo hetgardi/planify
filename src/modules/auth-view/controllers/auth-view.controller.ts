@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 
 export class AuthViewController {
   login = (req: Request, res: Response) => {
-    return res.render("./auth/login");
+    return res.render("auth/login");
   };
   register = (req: Request, res: Response) => {
     return res.render("auth/register");

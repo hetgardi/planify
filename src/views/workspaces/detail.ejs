@@ -1,0 +1,42 @@
+<section class="stack">
+  <div class="card" id="workspace-summary" data-workspace-id="<%= workspaceId %>">
+    <div class="card__head">
+      <h3>Workspace</h3>
+      <a id="workspace-projects-link" class="button" href="#">Open projects</a>
+    </div>
+    <div class="muted" id="workspace-meta">Loading workspace...</div>
+  </div>
+
+  <div class="grid grid--2">
+    <div class="card">
+      <div class="card__head"><h3>Invite user</h3></div>
+      <form id="invite-form" class="form stack">
+        <label>
+          <span>Email</span>
+          <input name="email" type="email" placeholder="member@example.com" required />
+        </label>
+        <label>
+          <span>Role</span>
+          <select name="role_id" id="invite-role-select"></select>
+        </label>
+        <button class="button" type="submit">Send invite</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card__head"><h3>Workspace roles</h3></div>
+      <div id="workspace-roles" class="chips"></div>
+    </div>
+  </div>
+
+  <div class="grid grid--2">
+    <div class="card">
+      <div class="card__head"><h3>Invitations</h3></div>
+      <div id="workspace-invitations" class="stack"></div>
+    </div>
+    <div class="card">
+      <div class="card__head"><h3>Live invite feed</h3></div>
+      <div id="workspace-feed" class="stack"></div>
+    </div>
+  </div>
+</section>
