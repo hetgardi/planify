@@ -1,10 +1,12 @@
 import ProjectRepository from "../repository/project.repository";
 import WorkspaceService from "../../workspace/service/workspace.service";
 
+
 import {
   BadRequestException,
   ConflictException,
   UnauthorizedException,
+  InternalServerException,
 } from "../../../common/helpers/response/http-exception";
 
 import {
@@ -20,8 +22,8 @@ export default class ProjectService {
   // ----------------------------------------
   // create project
   // ----------------------------------------
-  async createProject(data: CreateProjectData): Promise<Project> {
-    console.log("from services", data);
+  async createProject(data: CreateProjectData, workspace_id: number, user_id: number): Promise<Project> {
+    // console.log("from services", data);
 
     // * validation did in joi schema, so skipping here for now
     // if (
@@ -65,38 +67,34 @@ export default class ProjectService {
     try {
       await connection.beginTransaction();
 
-      console.log("in transaction before getWorkspaceMemberRole");
+      // console.log("in transaction before getWorkspaceMemberRole");
       //get creator role id
       const creatorRoleId = await this.projectRepo.getWorkspaceMemberRole(
-        data.workspace_id,
-        data.user_id,
+        workspace_id,
+        user_id,
         connection,
       );
+      console.log('role id is ', creatorRoleId);
 
       if (!creatorRoleId) {
         throw new UnauthorizedException("User is not a workspace member");
       }
 
       // 3. create project
-      const project = await this.projectRepo.createProject(data, connection);
+      const project = await this.projectRepo.createProject(data, workspace_id, user_id, connection);
 
-      // 4. add creator as member
-
-      await this.projectRepo.addMember(
-        {
-          project_id: project.id,
-          user_id: data.user_id,
-          role_id: creatorRoleId,
-        },
-        connection,
-      );
+      // add creator as owner of the project
+      // await this.projectRepo.addOwner(
+      //   { project_id: project.id, workspace_id: workspace_id, user_id: user_id },
+      //   connection,
+      // );
 
       await connection.commit();
 
       return project;
     } catch (error) {
       await connection.rollback();
-      throw error;
+      throw new InternalServerException("Failed to create project");
     } finally {
       connection.release();
     }
@@ -107,7 +105,8 @@ export default class ProjectService {
   // ----------------------------------------
   async getProjectById(projectId: number, userId: number): Promise<Project> {
     const project = await this.projectRepo.findById(projectId);
-
+    // console.log('project ',project);
+    
     if (!project) {
       throw new BadRequestException("Project not found");
     }

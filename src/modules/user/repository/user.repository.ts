@@ -112,6 +112,7 @@ export class UserRepository {
        LIMIT 1`,
       [email]
     );
+    // console.log('rows is ',rows);
     
     return rows[0] ?? null;
   }

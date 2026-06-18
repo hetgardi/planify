@@ -48,7 +48,13 @@ export class AuthController {
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
+    // console.log("controller reached");
+    // console.log("user object in req",req.body);
+    
+    
     const result = await this.authService.login(req.body);
+    // console.log('result',result);
+    
     res.cookie("access_token", result.accessToken);
     res.cookie("refresh_token", result.refreshToken);
 

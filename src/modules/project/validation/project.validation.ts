@@ -2,16 +2,7 @@ import Joi from "joi";
 
 export class ProjectValidator {
     static CreateProject = Joi.object({
-        workspace_id: Joi.number()
-            .integer()
-            .positive()
-            .required(),
-
-        user_id: Joi.number()
-            .integer()
-            .positive()
-            .required(),
-
+        
         name: Joi.string()
             .trim()
             .max(200)
@@ -31,6 +22,10 @@ export class ProjectValidator {
             .integer()
             .positive()
             .required(),
+        status_id: Joi.number()
+            .integer()
+            .positive()
+            .optional(),
 
         start_data: Joi.date()
             .optional(),

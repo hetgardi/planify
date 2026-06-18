@@ -20,40 +20,41 @@ export default class ProjectRepository {
   // -----------------------------
   async createProject(
     data: CreateProjectData,
-    connection?: PoolConnection,
+    workspace_id: number,
+    user_id: number,
+    connection: PoolConnection,
   ): Promise<Project> {
-    console.log("in create project repository", data);
-    const query = `
-         INSERT INTO projects (
-        workspace_id,
-        user_id,
-        name,
-        description,
-        template_type_id,
-        visibility_type_id,
-        status_id,
-        start_date,
-        end_date
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `;
+    // console.log("in create project repository", data);
+    // console.log("in create project repository workspace_id", workspace_id);
+    // console.log("in create project repository user_id", user_id);
+    const query = `insert into projects (workspace_id,user_id,name,description,template_type_id,visibility_type_id,status_id,start_date,end_date) 
+    values (?,?,?,?,?,?,?,?,?);`;
 
     const values = [
-      data.workspace_id,
-      data.user_id,
+      workspace_id,
+      user_id,
       data.name,
       data.description ?? null,
       data.template_type_id ?? 1, // default template type id
       data.visibility_type_id ?? 1, // default visibility type id
       data.status_id ?? 1, // default status id
-      data.start_date ?? null,
-      data.end_date ?? null,
+      data.start_date ?? new Date(), // default start date is now
+      data.end_date ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // default end date is one week from now
     ];
-
-    const runner = connection ?? this.pool;
-
+    const runner = connection;
+    // console.log('values', values);
     const [result] = await runner.query<ResultSetHeader>(query, values);
-    return (await this.findById(result.insertId, connection))!;
+
+    // console.log('created.',result);
+
+    // add creator as owner of the project
+    await this.addOwner(
+      { project_id: result.insertId, workspace_id: workspace_id, user_id: user_id },
+      connection,
+    );
+    console.log('add owner work');
+
+    return (await this.findById(result.insertId, connection)) as Project;
   }
 
   // -----------------------------
@@ -62,22 +63,54 @@ export default class ProjectRepository {
   async findById(
     id: number,
     connection?: PoolConnection,
-  ): Promise<Project | null> {
+  ): Promise<Project> {
     const runner = connection ?? this.pool;
-
     const [rows] = await runner.query<RowDataPacket[]>(
       `select * from projects where id = ? and deleted_at is null`,
       [id],
     );
-
-    return (rows[0] as Project) || null;
+    // console.log('rows in findbyid is ',rows);
+    const row = rows[0] as Project | undefined;
+    if (!row) {
+      throw new Error(`Project with id ${id} not found`);
+    }
+    return row;
   }
 
   // -----------------------------
   // add project member
   // -----------------------------
 
-  //pass project role here
+  async addOwner(
+    data: { project_id: number; workspace_id: number; user_id: number },
+    connection: PoolConnection,
+  ): Promise<void> {
+    const query = `
+      insert into project_roles (project_id,workspace_id,name,is_system) values (?, ?, 'Owner', 1);
+    `;
+    const runner = connection;
+    const [roleResult] = await runner.query<ResultSetHeader>(query, [data.project_id, data.workspace_id]);
+
+    const addProjectRoleQuery = `insert into project_role_permissions (project_role_id,permission_id) values
+    (${roleResult.insertId},6),
+    (${roleResult.insertId},7),
+    (${roleResult.insertId},8),
+    (${roleResult.insertId},9);`
+
+    await runner.query(addProjectRoleQuery);
+
+    console.log("2 query run");
+
+
+    const addProjectMemberQuery = `
+      insert into project_members (project_id, user_id, role_id) values
+      (?, ?, ?);
+    `;
+    console.log('project_id',data.project_id,'userid is ',data.user_id,'role id',roleResult.insertId);
+    
+    await runner.query(addProjectMemberQuery, [data.project_id, data.user_id, roleResult.insertId]);
+  }
+
 
   async addMember(
     data: { project_id: number; user_id: number; role_id: number },
@@ -155,6 +188,7 @@ export default class ProjectRepository {
         `,
       [projectId, userId],
     );
+    // console.log('is project member reached',rows);
 
     return rows.length > 0;
   }
