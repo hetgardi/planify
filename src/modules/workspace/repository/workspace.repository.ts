@@ -92,6 +92,8 @@ export default class WorkspaceRepository {
       WHERE slug = ? AND deleted_at IS NULL
     `;
     const [rows] = await this.pool.query<RowDataPacket[]>(query, [slug]);
+    console.log(rows);
+
     return rows[0] as Workspace | undefined;
   }
 
