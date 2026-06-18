@@ -33,4 +33,20 @@ export class AttachmentController {
             data: attachment
         });
     });
+
+    listByTask = catchAsync(async (req: Request, res: Response): Promise<void> => {
+        const user = req.user as User | undefined;
+        const taskId = Number(req.params.taskId);
+        if (!user || !taskId || user.id === undefined) {
+            throw new BadRequestException("User authentication and taskId are required");
+        }
+        const attachments = await this.attachmentService.listByTask(taskId, user.id);
+        generalResponse({
+            req,
+            res,
+            message: 'Attachments fetched',
+            statusCode: HttpStatus.OK,
+            data: attachments
+        });
+    });
 }

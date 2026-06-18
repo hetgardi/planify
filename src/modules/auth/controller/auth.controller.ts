@@ -111,9 +111,8 @@ export class AuthController {
     //   res.redirect('/dashboard');
     //   return;
     // }
-    const token = req.params.token as string
+    const token = req.cookies.forgetPasswordToken as string;
     const { newPassword, otp } = req.body;
-    console.log("token is", token);
 
     const result = await this.authService.resetPassword(token, newPassword, otp)
     generalResponse({ req, res, data: result, message: 'password updated' });
@@ -154,4 +153,3 @@ export class AuthController {
     generalResponse({ req, res, message: 'Logout successful' });
   });
 }
-

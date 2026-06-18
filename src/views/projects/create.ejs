@@ -1,0 +1,41 @@
+<section class="card form-card">
+  <form id="project-form" class="form stack" data-workspace-id="<%= workspaceId %>">
+    <label>
+      <span>Name</span>
+      <input name="name" type="text" placeholder="Sprint 12" required />
+    </label>
+    <label>
+      <span>Description</span>
+      <textarea name="description" rows="4" placeholder="Project details"></textarea>
+    </label>
+    <div class="grid grid--2">
+      <label>
+        <span>Template</span>
+        <select name="template_type_id">
+          <option value="1">Scrum</option>
+          <option value="2">Kanban</option>
+          <option value="3">Roadmap</option>
+          <option value="4">Custom</option>
+        </select>
+      </label>
+      <label>
+        <span>Visibility</span>
+        <select name="visibility_type_id">
+          <option value="1">Private</option>
+          <option value="2">Public</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid grid--2">
+      <label>
+        <span>Start date</span>
+        <input name="start_date" type="date" />
+      </label>
+      <label>
+        <span>End date</span>
+        <input name="end_date" type="date" />
+      </label>
+    </div>
+    <button class="button" type="submit">Create project</button>
+  </form>
+</section>
