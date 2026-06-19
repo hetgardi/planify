@@ -18,5 +18,7 @@ export class ProjectRoutes implements Routes {
         this.router.get("/:projectId", AuthMiddleware.authenticateAccessToken(), this.controller.getProjectById);
         this.router.put("/:projectId" , AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(ProjectValidator.UpdateProject), this.controller.updateProject);
         this.router.delete("/:projectId" , AuthMiddleware.authenticateAccessToken(), this.controller.deleteProject);
+        this.router.post("/:projectId/invite", AuthMiddleware.authenticateAccessToken(), this.controller.sendInvitationToProject);
+        this.router.post("/:projectId/members", AuthMiddleware.authenticateAccessToken(), this.controller.addMemberToProject);
     }
 }
