@@ -1,66 +1,39 @@
-<!-- begin::workspace -->
-<%- include("../workspaces/index.ejs") -%>
-<!-- end::workspace -->
-
-<!-- begin::workspace invitation -->
-<%- include("../workspace-invitation/index.ejs") -%>
-<!-- end::workspace invitation -->
-
-<!-- begin::workspace invitation -->
-<%- include("../role/index.ejs") -%>
-<!-- end::workspace invitation -->
-
-<div class="d-flex justify-content-between align-items-center m-4">
-  <h4 class="mb-0">Recent Projects</h4>
-
-  <div>
-    <button
-      class="btn btn-primary btn-sm"
-      data-bs-toggle="modal"
-      data-bs-target="#createProjectModal"
-    >
-      <i class="bi bi-plus-lg"></i>
-      New Project
-    </button>
-
-    <a href="/projects" class="btn btn-outline-secondary btn-sm"> View All </a>
-  </div>
-</div>
-<div class="row mx-2">
-  <div class="col-lg-3 col-md-6 my-2">
-    <div class="card">
-      <div class="card-header">
-        <div class="d-flex justify-content-between">
-          <h6 class="mb-0">CRM System</h6>
-
-          <span class="badge text-bg-success"> Active </span>
-        </div>
-      </div>
-
-      <div class="card-body">
-        <p class="text-muted small mb-3">Customer Management</p>
-
-        <div class="row text-center">
-          <div class="col-6">
-            <strong>12</strong>
-            <br />
-            <small>Tasks</small>
-          </div>
-
-          <div class="col-6">
-            <strong>8</strong>
-            <br />
-            <small>Members</small>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-footer p-2">
-        <a href="/dashboard/projects/1" class="btn btn-primary btn-sm w-100">
-          Open Project
-        </a>
-      </div>
+<section class="stack">
+  <div class="hero card">
+    <div>
+      <p class="eyebrow">Overview</p>
+      <h2>Everything in one place.</h2>
+      <p class="muted">Use the workspace and project modules to manage invites, boards, tasks, and comments.</p>
+    </div>
+    <div class="hero__actions">
+      <a class="button" href="/dashboard/workspaces">Open workspaces</a>
+      <a class="button button--ghost" href="/dashboard/workspaces/create">Create workspace</a>
     </div>
   </div>
-</div>
-<script src="/js/workspace/index.js" type="module"></script>
+
+  <div class="grid grid--3">
+    <div class="card metric">
+      <span class="muted">Workspaces</span>
+      <strong id="metric-workspaces">--</strong>
+    </div>
+    <div class="card metric">
+      <span class="muted">Pending invites</span>
+      <strong id="metric-invites">--</strong>
+    </div>
+    <div class="card metric">
+      <span class="muted">Live updates</span>
+      <strong>Socket ready</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__head">
+      <h3>Quick links</h3>
+    </div>
+    <div class="chips">
+      <a class="chip" href="/dashboard/workspaces">Workspace list</a>
+      <a class="chip" href="/dashboard/workspaces/pending">Invitation inbox</a>
+      <a class="chip" href="/dashboard/workspaces/create">New workspace</a>
+    </div>
+  </div>
+</section>

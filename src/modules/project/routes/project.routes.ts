@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
 import { ProjectController } from "../controller/project.controller";
-//use when authentication required 
-// import { AuthMiddleware } from "../../../middlewares/auth.middleware";
+import { AuthMiddleware, ValidationMiddleware } from "../../../middlewares/auth.middleware";
+import { ProjectValidator } from "../validation/project.validation";
 
 
 export class ProjectRoutes implements Routes {
@@ -13,10 +13,10 @@ export class ProjectRoutes implements Routes {
         this.initializeRoutes();
     }
     private initializeRoutes(): void {
-        this.router.post("/", this.controller.createProject);
-        this.router.get("/myProjects", this.controller.getMyProjects);
-        this.router.get("/:projectId", this.controller.getProjectById);
-        this.router.put("/:projectId" , this.controller.updateProject);
-        this.router.delete("/:projectId" , this.controller.deleteProject);
+        this.router.post("/", AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(ProjectValidator.CreateProject), this.controller.createProject);
+        this.router.get("/myProjects", AuthMiddleware.authenticateAccessToken(), this.controller.getMyProjects);
+        this.router.get("/:projectId", AuthMiddleware.authenticateAccessToken(), this.controller.getProjectById);
+        this.router.put("/:projectId" , AuthMiddleware.authenticateAccessToken(), ValidationMiddleware.validate(ProjectValidator.UpdateProject), this.controller.updateProject);
+        this.router.delete("/:projectId" , AuthMiddleware.authenticateAccessToken(), this.controller.deleteProject);
     }
 }

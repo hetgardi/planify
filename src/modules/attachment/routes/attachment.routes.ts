@@ -30,6 +30,7 @@ export class AttachmentRoutes {
     }
 
     private initializeRoutes(): void {
+        this.router.get('/task/:taskId', AuthMiddleware.authenticateAccessToken(), this.AttachmentController.listByTask);
         this.router.post('/', AuthMiddleware.authenticateAccessToken(), uploadTaskAttachment.single('file'), this.AttachmentController.create);
     }
 }

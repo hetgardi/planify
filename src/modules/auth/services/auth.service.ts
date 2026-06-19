@@ -59,12 +59,12 @@ export class AuthService {
 
   async login(data: { email: string; password: string }) {
     const user = await this.userRepo.findByEmail(data.email);
-    if (!user) throw new UnauthorizedException("Invalid Email & Password !");
+    if (!user) throw new UnauthorizedException("Invalid Email !");
 
     const isMatch = await bcrypt.compare(data.password, user.password_hash);
-    if (!isMatch) throw new UnauthorizedException("Invalid Email & Password !");
+    if (!isMatch) throw new UnauthorizedException("Invalid Password !");
 
-    console.log("user deleted at " ,user.deleted_at);
+    // console.log("user deleted at " ,user.deleted_at);
     
     if(user.deleted_at) {
       throw new UnauthorizedException("Your Account Has Been Deleted !");

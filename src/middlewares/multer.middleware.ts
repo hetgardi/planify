@@ -17,15 +17,18 @@
  *   );
  */
 
-import multer from 'multer';
+import multer = require("multer");
 import path from 'path';
+import type { Request } from 'express';
 import { env } from '../config';
 
+type FileFilterCallback = (error: Error | null, acceptFile: boolean) => void;
+
 const localStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
+    destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination?: string) => void) => {
         cb(null, env.LOCAL_UPLOAD_DIR);
     },
-    filename: (_req, file, cb) => {
+    filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename?: string) => void) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
         cb(null, uniqueSuffix + path.extname(file.originalname));
     },
@@ -38,7 +41,7 @@ const localStorage = multer.diskStorage({
 export const uploadTaskAttachment = multer({
     storage: localStorage,
     limits: { fileSize: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => {
+    fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
         const allowedTypes = [
             'application/pdf',
             'image/jpeg',
@@ -51,7 +54,7 @@ export const uploadTaskAttachment = multer({
         if (allowedTypes.includes(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error('Invalid file type'));
+            cb(new Error('Invalid file type'), false);
         }
     },
 });

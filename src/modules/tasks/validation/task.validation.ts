@@ -14,7 +14,7 @@ export class TaskValidator {
         section_id: Joi.number()
             .integer()
             .positive()
-            .optional(),
+            .required(),
 
         sprint_id: Joi.number()
             .integer()

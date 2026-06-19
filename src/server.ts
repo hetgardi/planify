@@ -20,7 +20,7 @@ import { env } from "./config";
 import connectionPool from "./database/mysql/client";
 import { SocketManager } from "./common/socket/socket.manager";
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 
 async function bootstrap(): Promise<void> {
   try {

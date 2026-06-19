@@ -28,6 +28,17 @@ declare global {
         sortBy: string;
         sortOrder: "ASC" | "DESC";
       };
+      file?: Express.Multer.File;
+      files?: Express.Multer.File[];
+    }
+
+    namespace Multer {
+      interface File {
+        originalname: string;
+        mimetype: string;
+        path: string;
+        size: number;
+      }
     }
   }
 }

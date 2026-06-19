@@ -106,13 +106,10 @@ export interface ActivityLog {
   new_value_json?: {};
 }
 
-// //------------------------------------------------------------
-// // UserData
-// //---------------------------------------------
-
-// export interface UserData {
-//   id: number;
-//   email: string;
-//   first_name: string;
-//   last_name: string;
-// }
+//
+export interface UserRolePermissionWorkspace {
+  id: number;
+  workspace_id: number;
+  name: string;
+  permission_name: string;
+}
