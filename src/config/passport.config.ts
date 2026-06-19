@@ -19,7 +19,7 @@ export class PassportStrategy {
     }
 
     passport.use(
-      "access-token",
+      "access_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.accessTokenExtractor,
@@ -51,7 +51,7 @@ export class PassportStrategy {
     );
 
     passport.use(
-      "refresh-token",
+      "refresh_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.refreshTokenExtractor,
@@ -76,7 +76,7 @@ export class PassportStrategy {
     );
 
     passport.use(
-      "forget-password-token",
+      "forgetPasswordToken",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.forgotPasswordTokenExtractor,
@@ -87,7 +87,7 @@ export class PassportStrategy {
           try {
             const userRepository = new UserRepository();
             const user = await userRepository.findById(payload.id);
-
+            console.log("user from repo: ", user)
             if (!user) {
               return done(null, false);
             }

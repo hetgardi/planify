@@ -16,10 +16,14 @@
       <form id="register-form" class="form stack">
         <div class="grid grid--2">
           <label><span>First name</span><input name="first_name" type="text" required /></label>
+          <p id="firstname-error-message" style="color: red;"></p>
           <label><span>Last name</span><input name="last_name" type="text" required /></label>
+          <p id="lastname-error-message" style="color: red;"></p>
         </div>
         <label><span>Email</span><input name="email" type="email" required /></label>
+        <p id="email-error-message" style="color: red;"></p>
         <label><span>Password</span><input name="password" type="password" required /></label>
+        <p id="password-error-message" style="color: red;"></p>
         <button class="button" type="submit">Register</button>
       </form>
       <div class="auth-links">

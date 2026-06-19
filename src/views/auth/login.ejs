@@ -15,7 +15,9 @@
       </div>
       <form id="login-form" class="form stack">
         <label><span>Email</span><input name="email" type="email" required /></label>
+        <p id="error-message" style="color: red;"></p>
         <label><span>Password</span><input name="password" type="password" required /></label>
+        <p id="password-error-message" style="color: red;"></p>
         <button class="button" type="submit">Login</button>
       </form>
       <a class="button button--ghost" href="/auth/google">Continue with Google</a>

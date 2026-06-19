@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enter OTP | Planify</title>
+    <link rel="stylesheet" href="/public/css/app.css" />
+  </head>
+  <body class="auth-shell">
+    <main class="auth-card card">
+      <div style="max-width:600px;margin:auto;font-family:Arial,sans-serif;padding:20px;border:1px solid #e5e7eb;border-radius:8px">
+        <h2 class="eyebrow">Planify</h2>
+
+        <p>Hello,</p>
+
+        <p>We received a request to reset your password.</p>
+
+        <p>Your verification code is:</p>
+
+        <div id="showOtp" style="font-size:32px;font-weight:bold;text-align:center;padding:20px;background:#f3f4f6;border-radius:8px;letter-spacing:8px">
+          OTP
+        </div>
+      
+        <p>This code will expire in 2 minutes.</p>
+
+        <a style="color: blue; text-decoration: underline" href="/reset-password">Verify here</a>
+      
+        <p>If you didn't request this password reset, you can safely ignore this email.</p>
+      
+        <p>Regards,<br><strong>Planify Team</strong></p>
+      </div>
+    </main>
+    </body>
+    <script src="/public/js/app.js"></script>
+    <script src="/public/js/auth.js"></script>
+  </body>
+</html>
