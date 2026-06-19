@@ -269,7 +269,6 @@ export default class ProjectRepository {
       `
             SELECT
                 p.*,
-
                 ptt.name AS template_type,
                 pvt.name AS visibility_type,
                 ps.name AS status
