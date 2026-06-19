@@ -76,7 +76,7 @@ export class ProjectController {
         projectId,
         invitedById,
         user_id,
-        role_id
+        role_id,
       );
 
       generalResponse({
@@ -89,7 +89,7 @@ export class ProjectController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 
   public addMemberToProject = async (
     req: Request,
@@ -97,7 +97,7 @@ export class ProjectController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const currentUser = req.user
+      const currentUser = req.user;
       if (!currentUser || !currentUser.id) {
         throw new UnauthorizedException("Unauthorized");
       }
@@ -107,7 +107,9 @@ export class ProjectController {
       const { user_id, role_id, status_id } = req.body;
 
       if (!user_id || !role_id || !status_id) {
-        throw new BadRequestException("user_id, role_id, and status_id are required");
+        throw new BadRequestException(
+          "user_id, role_id, and status_id are required",
+        );
       }
 
       if (isNaN(projectId) || !projectId) {
@@ -119,7 +121,7 @@ export class ProjectController {
         invitedById,
         user_id,
         role_id,
-        status_id
+        status_id,
       );
 
       generalResponse({
@@ -193,19 +195,16 @@ export class ProjectController {
         throw new UnauthorizedException("Unauthorized");
       }
 
-      const workspaceId = Number(
-        req.params.workspaceId,
-      );
+      const workspaceId = Number(req.params.workspaceId);
 
       if (isNaN(workspaceId) || !workspaceId) {
         throw new BadRequestException("Invalid workspace id");
       }
 
-      const projects =
-        await this.projectService.getMyProjects(
-          workspaceId,
-          currentUser.id,
-        );
+      const projects = await this.projectService.getMyProjects(
+        workspaceId,
+        currentUser.id,
+      );
 
       generalResponse({
         req,
@@ -214,12 +213,10 @@ export class ProjectController {
         message: "Projects fetched successfully",
         statusCode: 200,
       });
-
     } catch (error) {
       next(error);
     }
   };
-
 
   // ----------------------------------------
   // PUT /workspace/:workspaceId/projects/:projectId
@@ -235,16 +232,13 @@ export class ProjectController {
         throw new UnauthorizedException("Unauthorized");
       }
 
-      const projectId = Number(
-        req.params.projectId,
-      );
+      const projectId = Number(req.params.projectId);
 
-      const project =
-        await this.projectService.updateProject(
-          projectId,
-          currentUser.id,
-          req.body,
-        );
+      const project = await this.projectService.updateProject(
+        projectId,
+        currentUser.id,
+        req.body,
+      );
 
       generalResponse({
         req,
@@ -253,13 +247,10 @@ export class ProjectController {
         message: "Project updated successfully",
         statusCode: 200,
       });
-
     } catch (error) {
       next(error);
     }
   };
-
-
 
   // ----------------------------------------
   // DELETE /workspace/:workspaceId/projects/:projectId
@@ -275,14 +266,9 @@ export class ProjectController {
         throw new UnauthorizedException("Unauthorized");
       }
 
-      const projectId = Number(
-        req.params.projectId,
-      );
+      const projectId = Number(req.params.projectId);
 
-      await this.projectService.deleteProject(
-        projectId,
-        currentUser.id,
-      );
+      await this.projectService.deleteProject(projectId, currentUser.id);
 
       generalResponse({
         req,
@@ -291,7 +277,33 @@ export class ProjectController {
         message: "Project deleted successfully",
         statusCode: 200,
       });
+    } catch (error) {
+      next(error);
+    }
+  };
 
+  public getAvailableRoles = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      const roles = await this.projectService.getAvailableRoles(projectId);
+
+      generalResponse({
+        req,
+        res,
+        data: roles,
+        message: "Roles fetched successfully",
+        statusCode: 200,
+      });
     } catch (error) {
       next(error);
     }
