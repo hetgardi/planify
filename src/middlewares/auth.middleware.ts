@@ -60,9 +60,7 @@ export class ValidationMiddleware {
                 return res.status(400).json({
                     status: "error",
                     message: "Validation failed",
-                    errors: error.details.map(
-                        (err) => err.message
-                    ),
+                    errors: error.details[0].message,
                 });
             }
 
@@ -76,8 +74,6 @@ export class ValidationMiddleware {
 
 export class AuthMiddleware {
     static authenticateAccessToken() {
-        // console.log("hello from passport middleware");
-        
         return passport.authenticate(
             "access-token",
             { session: false }

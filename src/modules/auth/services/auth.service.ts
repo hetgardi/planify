@@ -57,6 +57,14 @@ export class AuthService {
     return { user, ...tokens };
   }
 
+  async getOtp(email: string){
+    console.log("service forget email: ", email)
+    const row = await this.userRepo.getOtp(email);
+    if(!row) throw new ConflictException("Email is not valid");
+
+    return row.otp;
+  }
+
   async login(data: { email: string; password: string }) {
     const user = await this.userRepo.findByEmail(data.email);
     if (!user) throw new UnauthorizedException("Invalid Email !");
