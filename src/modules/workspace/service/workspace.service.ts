@@ -292,7 +292,7 @@ export default class WorkspaceService {
 
   async isPlatformSuperAdmin(userId: number): Promise<boolean> {
     const user = await this.userRepo.findById(userId);
-    return user?.role === "SUPERADMIN";
+    return user?.role === 1;
   }
 
   //----------------------------------------

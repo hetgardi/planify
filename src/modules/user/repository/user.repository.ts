@@ -104,15 +104,15 @@ export class UserRepository {
   //   return rows[0]?.refresh_token ?? null;
   // }
 
-  async findByEmail(email: string): Promise<IUser | null> {
+  async  findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
+      `SELECT id, first_name, last_name, email, password_hash,role_id, created_at, updated_at, refresh_token, deleted_at
        FROM users
        WHERE email = ? and deleted_at is null
        LIMIT 1`,
       [email]
     );
-    // console.log('rows is ',rows);
+    console.log('rows is ',rows);
     
     return rows[0] ?? null;
   }
