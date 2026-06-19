@@ -1,99 +1,1484 @@
-<section class="stack">
-  <div class="card" id="project-summary" data-workspace-id="<%= workspaceId %>" data-project-id="<%= projectId %>">
-    <div class="card__head">
-      <h3>Project board</h3>
-      <a id="back-to-projects" class="button button--ghost" href="/dashboard/workspaces/<%= workspaceId %>/projects">Back</a>
-    </div>
-    <div class="muted" id="project-meta">Loading project...</div>
-  </div>
+<!doctype html>
+<html lang="en">
 
-  <div class="grid grid--2">
-    <div class="card">
-      <div class="card__head"><h3>New section</h3></div>
-      <form id="section-form" class="form stack">
-        <label>
-          <span>Name</span>
-          <input name="name" type="text" placeholder="Backlog" required />
-        </label>
-        <div class="grid grid--2">
-          <label>
-            <span>Order</span>
-            <input name="display_order" type="number" min="1" value="1" />
-          </label>
-          <label>
-            <span>Color</span>
-            <input name="color" type="text" maxlength="7" placeholder="#6b7280" />
-          </label>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plnify — Project Settings</title>
+  <style>
+    :root {
+      --ink-900: #15181f;
+      --ink-700: #3a3f4b;
+      --ink-500: #6b7180;
+      --ink-300: #a8adba;
+      --ink-100: #e7e9ee;
+      --paper-0: #ffffff;
+      --paper-50: #f7f8fa;
+      --paper-100: #eef0f4;
+
+      --accent-600: #3c4ee3;
+      --accent-500: #4d5ef0;
+      --accent-100: #e7e9fd;
+      --accent-50: #f3f4fe;
+
+      --danger-500: #d4453c;
+      --danger-100: #fbe9e7;
+      --success-500: #1f9d6c;
+      --success-100: #e3f6ec;
+      --warn-500: #c47f17;
+      --warn-100: #fef3d7;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 2px rgba(21, 24, 31, .04), 0 1px 1px rgba(21, 24, 31, .03);
+      --shadow-pop: 0 16px 40px rgba(21, 24, 31, .16), 0 4px 10px rgba(21, 24, 31, .08);
+
+      --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper-50);
+      color: var(--ink-900);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid--2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid--3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width:760px) {
+
+      .grid--2,
+      .grid--3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    section.stack {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    .muted {
+      color: var(--ink-500);
+      font-size: 13px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--paper-0);
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px;
+    }
+
+    .card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card__head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink-900);
+    }
+
+    .card__head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Buttons ── */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--ink-100);
+      background: var(--paper-0);
+      color: var(--ink-900);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color .15s ease, background .15s ease;
+    }
+
+    .button:hover {
+      border-color: var(--ink-300);
+      background: var(--paper-50);
+    }
+
+    .button:focus-visible {
+      outline: 2px solid var(--accent-500);
+      outline-offset: 2px;
+    }
+
+    .button--primary {
+      background: var(--accent-600);
+      border-color: var(--accent-600);
+      color: #fff;
+    }
+
+    .button--primary:hover {
+      background: var(--accent-500);
+      border-color: var(--accent-500);
+    }
+
+    .button--ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ink-500);
+    }
+
+    .button--ghost:hover {
+      background: var(--paper-100);
+      color: var(--ink-900);
+    }
+
+    .button--danger {
+      background: var(--danger-100);
+      border-color: #f6cfc9;
+      color: var(--danger-500);
+    }
+
+    .button--danger:hover {
+      background: #f8d8d4;
+    }
+
+    .button--sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    /* ── Forms ── */
+    .form label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-700);
+    }
+
+    .form input[type="text"],
+    .form input[type="email"],
+    .form input[type="number"],
+    .form input[type="color"],
+    .form select,
+    .form textarea {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 9px 11px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      background: var(--paper-0);
+      color: var(--ink-900);
+      resize: vertical;
+    }
+
+    .form input:focus-visible,
+    .form select:focus-visible,
+    .form textarea:focus-visible {
+      outline: none;
+      border-color: var(--accent-500);
+      box-shadow: 0 0 0 3px var(--accent-100);
+    }
+
+    .form input::placeholder,
+    .form textarea::placeholder {
+      color: var(--ink-300);
+    }
+
+    /* color swatch input */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-row input[type="color"] {
+      width: 34px;
+      height: 34px;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .color-row input[type="text"] {
+      flex: 1;
+    }
+
+    /* ── Chips (roles / assignees) ── */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-50);
+      border: 1px solid var(--accent-100);
+      color: var(--accent-600);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chip[data-role="admin"] {
+      background: var(--danger-100);
+      border-color: #f6cfc9;
+      color: var(--danger-500);
+    }
+
+    .chip[data-role="guest"] {
+      background: var(--paper-100);
+      border-color: var(--ink-100);
+      color: var(--ink-500);
+    }
+
+    .chip__count {
+      font-weight: 500;
+      color: inherit;
+      opacity: .7;
+      font-size: 11px;
+    }
+
+    /* ── Priority / status pills ── */
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge--urgent {
+      background: #fbe9e7;
+      color: var(--danger-500);
+    }
+
+    .badge--high {
+      background: #fff3e0;
+      color: #c47f17;
+    }
+
+    .badge--medium {
+      background: var(--accent-50);
+      color: var(--accent-600);
+    }
+
+    .badge--low {
+      background: var(--paper-100);
+      color: var(--ink-500);
+    }
+
+    .badge--todo {
+      background: var(--paper-100);
+      color: var(--ink-500);
+    }
+
+    .badge--in-progress {
+      background: var(--accent-50);
+      color: var(--accent-600);
+    }
+
+    .badge--review {
+      background: var(--warn-100);
+      color: var(--warn-500);
+    }
+
+    .badge--done {
+      background: var(--success-100);
+      color: var(--success-500);
+    }
+
+    /* ── Status pill (invite) ── */
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: capitalize;
+    }
+
+    .status-pill[data-status="pending"] {
+      background: var(--accent-50);
+      color: var(--accent-600);
+    }
+
+    .status-pill[data-status="accepted"] {
+      background: var(--success-100);
+      color: var(--success-500);
+    }
+
+    .status-pill[data-status="expired"] {
+      background: var(--danger-100);
+      color: var(--danger-500);
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1px dashed var(--ink-100);
+      border-radius: var(--radius-md);
+      color: var(--ink-500);
+      font-size: 13px;
+    }
+
+    /* ── Section board ── */
+    .board {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-block {
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .section-block__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--paper-50);
+      border-bottom: 1px solid var(--ink-100);
+      gap: 10px;
+    }
+
+    .section-block__title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .section-color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .section-block__tasks {
+      padding: 6px 0;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--paper-100);
+      cursor: pointer;
+      transition: background .1s ease;
+    }
+
+    .task-row:last-child {
+      border-bottom: none;
+    }
+
+    .task-row:hover {
+      background: var(--paper-50);
+    }
+
+    .task-row.is-selected {
+      background: var(--accent-50);
+    }
+
+    .task-row__title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .task-row__meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ── Task detail panel ── */
+    #task-panel .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 760px) {
+      #task-panel .detail-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .detail-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-cell__label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-300);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .detail-cell__value {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-900);
+    }
+
+    /* sub-sections inside task panel */
+    .panel-section {
+      margin-top: 16px;
+    }
+
+    .panel-section__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .panel-section__head h4 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-700);
+    }
+
+    /* comments */
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comment {
+      background: var(--paper-50);
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .comment__meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .comment__author {
+      font-weight: 600;
+      color: var(--ink-900);
+      font-size: 12px;
+    }
+
+    .comment__time {
+      font-size: 11px;
+      color: var(--ink-300);
+      font-family: var(--font-mono);
+    }
+
+    .comment-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .comment-input-row textarea {
+      flex: 1;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      resize: none;
+      height: 66px;
+      background: var(--paper-0);
+      color: var(--ink-900);
+    }
+
+    .comment-input-row textarea:focus-visible {
+      outline: none;
+      border-color: var(--accent-500);
+      box-shadow: 0 0 0 3px var(--accent-100);
+    }
+
+    /* attachments */
+    .attachment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .attachment-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      background: var(--paper-50);
+    }
+
+    .attachment-row__icon {
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .attachment-row__name {
+      flex: 1;
+      font-weight: 500;
+      color: var(--ink-900);
+    }
+
+    .attachment-row__size {
+      color: var(--ink-300);
+    }
+
+    .upload-zone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed var(--ink-100);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      font-size: 13px;
+      color: var(--ink-300);
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+      text-align: center;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent-500);
+      background: var(--accent-50);
+      color: var(--accent-600);
+    }
+
+    /* assignee rows */
+    .assignee-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .assignee-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-100);
+      color: var(--accent-600);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* dependency rows */
+    .dep-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      background: var(--paper-50);
+    }
+
+    .dep-row__label {
+      color: var(--ink-300);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .dep-row__name {
+      flex: 1;
+      font-weight: 500;
+      color: var(--ink-900);
+    }
+
+    /* ── Invite row ── */
+    .invite-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--paper-100);
+    }
+
+    .invite-row:last-child {
+      border-bottom: none;
+    }
+
+    .invite-row__email {
+      font-weight: 500;
+      color: var(--ink-900);
+      font-size: 13px;
+    }
+
+    .invite-row__meta {
+      font-size: 12px;
+      color: var(--ink-500);
+    }
+
+    /* ── Live feed ── */
+    .feed-item {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-500);
+      padding: 6px 0;
+    }
+
+    .feed-item time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-300);
+      white-space: nowrap;
+    }
+
+    .feed-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success-500);
+      margin-top: 5px;
+      flex-shrink: 0;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: .35;
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .feed-dot {
+        animation: none;
+      }
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 24, 31, .45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      background: var(--paper-0);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-pop);
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--paper-100);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-500);
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .modal-close:hover {
+      background: var(--paper-100);
+      color: var(--ink-900);
+    }
+
+    .modal-close:focus-visible {
+      outline: 2px solid var(--accent-500);
+      outline-offset: 1px;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+    }
+
+    .modal-body .form {
+      gap: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 22px;
+      border-top: 1px solid var(--paper-100);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* ── Divider label ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--ink-300);
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <section class="stack">
+
+    <!-- ① Project summary -->
+    <div class="card" id="project-summary" data-workspace-id="<%= workspaceId %>" data-project-id="<%= projectId %>">
+      <div class="card__head">
+        <h3>Project board</h3>
+        <div class="card__head-actions">
+          <a id="back-to-projects" class="button button--ghost"
+            href="/dashboard/workspaces/<%= workspaceId %>/projects">← Back</a>
+          <a id="open-workspace-settings" class="button"
+            href="/dashboard/workspaces/<%= workspaceId %>/settings">Workspace settings</a>
         </div>
-        <button class="button" type="submit">Add section</button>
+      </div>
+      <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
+    </div>
+
+    <!-- ② Add section  +  Invite member (mirrors workspace layout) -->
+    <div class="grid grid--2">
+
+      <div class="card">
+        <div class="card__head">
+          <h3>New section</h3>
+        </div>
+        <form id="section-form" class="form stack" novalidate>
+          <label for="section-name">
+            Name
+            <input id="section-name" name="name" type="text" placeholder="Backlog" required />
+          </label>
+          <div class="grid grid--2">
+            <label for="section-order">
+              Display order
+              <input id="section-order" name="display_order" type="number" min="1" value="1" />
+            </label>
+            <label for="section-color">
+              Color
+              <div class="color-row">
+                <input id="section-color-swatch" type="color" value="#6b7280" aria-label="Pick section color" />
+                <input id="section-color" name="color" type="text" maxlength="7" placeholder="#6b7280" />
+              </div>
+            </label>
+          </div>
+          <button class="button button--primary" type="submit">Add section</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Invite to project</h3>
+        </div>
+        <form id="project-invite-form" class="form stack" novalidate>
+          <label for="project-invite-email">
+            Email
+            <input id="project-invite-email" name="email" type="email" placeholder="member@example.com"
+              autocomplete="email" required />
+          </label>
+          <label for="project-invite-role">
+            Role
+            <select id="project-invite-role" name="role_id" required></select>
+          </label>
+          <button class="button button--primary" type="submit">Send invite</button>
+        </form>
+      </div>
+
+    </div>
+
+    <!-- ③ New task  +  Project roles -->
+    <div class="grid grid--2">
+
+      <div class="card">
+        <div class="card__head">
+          <h3>New task</h3>
+        </div>
+        <form id="task-form" class="form stack" novalidate>
+          <label for="task-title">
+            Title
+            <input id="task-title" name="title" type="text" placeholder="Prepare release notes" required />
+          </label>
+          <label for="task-desc">
+            Description
+            <textarea id="task-desc" name="description_md" rows="3" placeholder="Markdown supported…"></textarea>
+          </label>
+          <div class="grid grid--2">
+            <label for="task-priority">
+              Priority
+              <select id="task-priority" name="priority_id">
+                <option value="1">Low</option>
+                <option value="2">Medium</option>
+                <option value="3">High</option>
+                <option value="4">Urgent</option>
+              </select>
+            </label>
+            <label for="task-status">
+              Status
+              <select id="task-status" name="status_id">
+                <option value="1">Todo</option>
+                <option value="2">In progress</option>
+                <option value="3">Review</option>
+                <option value="4">Done</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid grid--2">
+            <label for="task-type">
+              Type
+              <select id="task-type" name="task_type_id">
+                <option value="1">Bug</option>
+                <option value="2">Story</option>
+                <option value="3">Task</option>
+                <option value="4">Epic</option>
+                <option value="5">Subtask</option>
+              </select>
+            </label>
+            <label for="task-section">
+              Section
+              <select id="task-section" name="section_id">
+                <option value="">— none —</option>
+                <!-- populated dynamically -->
+              </select>
+            </label>
+          </div>
+          <button class="button button--primary" type="submit">Create task</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Project roles</h3>
+          <div class="card__head-actions">
+            <button id="open-project-role-modal" class="button button--sm" type="button" aria-haspopup="dialog"
+              aria-controls="project-role-modal">
+              + Add role
+            </button>
+          </div>
+        </div>
+        <div id="project-roles" class="chips" aria-live="polite">
+          <!-- chips rendered here -->
+          <span class="chip" data-role="admin">Admin <span class="chip__count">1</span></span>
+          <span class="chip">Editor <span class="chip__count">3</span></span>
+          <span class="chip" data-role="guest">Viewer <span class="chip__count">2</span></span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ④ Sections + tasks board -->
+    <div class="card">
+      <div class="card__head">
+        <h3>Sections &amp; tasks</h3>
+      </div>
+      <div id="board" class="board" aria-live="polite">
+
+        <!-- Example section — Backlog -->
+        <div class="section-block">
+          <div class="section-block__header">
+            <span class="section-block__title">
+              <span class="section-color-dot" style="background:#6b7280;"></span>
+              Backlog
+            </span>
+            <div class="card__head-actions">
+              <span class="muted" style="font-size:12px;">3 tasks</span>
+              <button class="button button--ghost button--sm" type="button">Edit</button>
+              <button class="button button--ghost button--sm button--danger" type="button"
+                style="color:var(--danger-500);">Delete</button>
+            </div>
+          </div>
+          <div class="section-block__tasks">
+            <div class="task-row" data-task-id="1" tabindex="0" role="button" aria-pressed="false"
+              onclick="selectTask(this)">
+              <span class="task-row__title">Set up CI pipeline</span>
+              <span class="task-row__meta">
+                <span class="badge badge--medium">Medium</span>
+                <span class="badge badge--todo">Todo</span>
+                <span class="badge" style="background:var(--paper-100);color:var(--ink-500);">Task</span>
+              </span>
+            </div>
+            <div class="task-row" data-task-id="2" tabindex="0" role="button" aria-pressed="false"
+              onclick="selectTask(this)">
+              <span class="task-row__title">Fix login redirect bug</span>
+              <span class="task-row__meta">
+                <span class="badge badge--urgent">Urgent</span>
+                <span class="badge badge--in-progress">In progress</span>
+                <span class="badge" style="background:var(--danger-100);color:var(--danger-500);">Bug</span>
+              </span>
+            </div>
+            <div class="task-row" data-task-id="3" tabindex="0" role="button" aria-pressed="false"
+              onclick="selectTask(this)">
+              <span class="task-row__title">Write onboarding copy</span>
+              <span class="task-row__meta">
+                <span class="badge badge--low">Low</span>
+                <span class="badge badge--todo">Todo</span>
+                <span class="badge" style="background:var(--accent-50);color:var(--accent-600);">Story</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Example section — In Review -->
+        <div class="section-block">
+          <div class="section-block__header">
+            <span class="section-block__title">
+              <span class="section-color-dot" style="background:#c47f17;"></span>
+              In Review
+            </span>
+            <div class="card__head-actions">
+              <span class="muted" style="font-size:12px;">1 task</span>
+              <button class="button button--ghost button--sm" type="button">Edit</button>
+              <button class="button button--ghost button--sm" type="button"
+                style="color:var(--danger-500);">Delete</button>
+            </div>
+          </div>
+          <div class="section-block__tasks">
+            <div class="task-row" data-task-id="4" tabindex="0" role="button" aria-pressed="false"
+              onclick="selectTask(this)">
+              <span class="task-row__title">Prepare release notes v2.4</span>
+              <span class="task-row__meta">
+                <span class="badge badge--high">High</span>
+                <span class="badge badge--review">Review</span>
+                <span class="badge" style="background:var(--paper-100);color:var(--ink-500);">Task</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <p class="empty-state" id="board-empty" style="display:none;">
+          No sections yet. Add one above to start organising tasks.
+        </p>
+      </div>
+    </div>
+
+    <!-- ⑤ Task detail panel -->
+    <div class="card">
+      <div class="card__head">
+        <h3>Task details</h3>
+      </div>
+      <div id="task-panel" class="stack">
+        <p class="muted">Select a task above to manage comments, attachments, assignees, and dependencies.</p>
+
+        <!-- Populated once a task is selected -->
+        <div id="task-detail-content" hidden>
+
+          <!-- Meta row -->
+          <div class="detail-grid">
+            <div class="detail-cell">
+              <span class="detail-cell__label">Title</span>
+              <span class="detail-cell__value" id="td-title">—</span>
+            </div>
+            <div class="detail-cell">
+              <span class="detail-cell__label">Status</span>
+              <span class="detail-cell__value" id="td-status">—</span>
+            </div>
+            <div class="detail-cell">
+              <span class="detail-cell__label">Priority</span>
+              <span class="detail-cell__value" id="td-priority">—</span>
+            </div>
+            <div class="detail-cell">
+              <span class="detail-cell__label">Type</span>
+              <span class="detail-cell__value" id="td-type">—</span>
+            </div>
+            <div class="detail-cell">
+              <span class="detail-cell__label">Section</span>
+              <span class="detail-cell__value" id="td-section">—</span>
+            </div>
+            <div class="detail-cell">
+              <span class="detail-cell__label">Task ID</span>
+              <span class="detail-cell__value" id="td-id" style="font-family:var(--font-mono);font-size:12px;">—</span>
+            </div>
+          </div>
+
+          <!-- Assignees -->
+          <div class="panel-section">
+            <div class="panel-section__head">
+              <h4>Assignees</h4>
+              <button id="open-assignee-modal" class="button button--sm" type="button" aria-haspopup="dialog"
+                aria-controls="assignee-modal">
+                + Assign
+              </button>
+            </div>
+            <div id="td-assignees" class="assignee-list">
+              <div class="assignee-row">
+                <span class="avatar">JD</span>
+                <span style="font-size:13px;">Jane Doe</span>
+                <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dependencies -->
+          <div class="panel-section">
+            <div class="panel-section__head">
+              <h4>Dependencies</h4>
+              <button id="open-dep-modal" class="button button--sm" type="button" aria-haspopup="dialog"
+                aria-controls="dependency-modal">
+                + Link task
+              </button>
+            </div>
+            <div id="td-deps" class="stack" style="gap:6px;">
+              <div class="dep-row">
+                <span class="dep-row__label">blocks</span>
+                <span class="dep-row__name">Fix login redirect bug</span>
+                <button class="button button--ghost button--sm" type="button">Unlink</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attachments -->
+          <div class="panel-section">
+            <div class="panel-section__head">
+              <h4>Attachments</h4>
+            </div>
+            <div id="td-attachments" class="attachment-list" style="margin-bottom:8px;">
+              <div class="attachment-row">
+                <span class="attachment-row__icon">📄</span>
+                <span class="attachment-row__name">spec-v2.pdf</span>
+                <span class="attachment-row__size">284 KB</span>
+                <button class="button button--ghost button--sm" type="button">Download</button>
+                <button class="button button--ghost button--sm" style="color:var(--danger-500);"
+                  type="button">Delete</button>
+              </div>
+            </div>
+            <label class="upload-zone" tabindex="0" role="button" aria-label="Upload file to this task">
+              <input type="file" class="visually-hidden" multiple />
+              ↑ Drop files here or click to upload
+            </label>
+          </div>
+
+          <!-- Comments -->
+          <div class="panel-section">
+            <div class="panel-section__head">
+              <h4>Comments</h4>
+            </div>
+            <div id="td-comments" class="comment-list">
+              <div class="comment">
+                <div class="comment__meta">
+                  <span class="comment__author">Jane Doe</span>
+                  <time class="comment__time">2025-06-18 14:02</time>
+                </div>
+                Linked to the staging deploy — the redirect issue only appears on OAuth callback.
+              </div>
+            </div>
+            <div class="comment-input-row">
+              <textarea id="new-comment" placeholder="Add a comment…" aria-label="New comment"></textarea>
+              <button class="button button--primary" id="post-comment" type="button">Post</button>
+            </div>
+          </div>
+
+          <div class="panel-section" style="display:flex;justify-content:flex-end;padding-top:4px;">
+            <button class="button button--danger button--sm" type="button">Delete task</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑥ Pending invitations + Live activity -->
+    <div class="grid grid--2">
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Pending invitations</h3>
+        </div>
+        <div id="project-invitations" class="stack" aria-live="polite">
+          <div class="invite-row">
+            <div>
+              <div class="invite-row__email">alex@example.com</div>
+              <div class="invite-row__meta">Invited as Editor · 2 days ago</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="status-pill" data-status="pending">Pending</span>
+              <button class="button button--ghost button--sm" type="button">Resend</button>
+              <button class="button button--ghost button--sm" style="color:var(--danger-500);"
+                type="button">Revoke</button>
+            </div>
+          </div>
+          <div class="invite-row">
+            <div>
+              <div class="invite-row__email">dana@example.com</div>
+              <div class="invite-row__meta">Invited as Viewer · 5 days ago</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="status-pill" data-status="accepted">Accepted</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Live project activity</h3>
+        </div>
+        <div id="project-feed" class="stack" aria-live="polite">
+          <div class="feed-item">
+            <span class="feed-dot"></span>
+            <div>
+              <strong>Jane Doe</strong> moved "Fix login redirect bug" to <em>In progress</em>
+            </div>
+            <time>14:07</time>
+          </div>
+          <div class="feed-item">
+            <span class="feed-dot" style="background:var(--accent-500);"></span>
+            <div>
+              <strong>alex@example.com</strong> was invited to the project
+            </div>
+            <time>13:50</time>
+          </div>
+          <div class="feed-item">
+            <span class="feed-dot" style="background:var(--warn-500);"></span>
+            <div>
+              New section <strong>In Review</strong> created
+            </div>
+            <time>12:30</time>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ── Create project role modal ── -->
+  <div id="project-role-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="project-role-modal-title">
+      <div class="modal-header">
+        <h3 id="project-role-modal-title">Create project role</h3>
+        <button id="close-project-role-modal" class="modal-close" type="button" aria-label="Close dialog">✕</button>
+      </div>
+      <form id="project-role-form" novalidate>
+        <div class="modal-body">
+          <div class="form stack">
+            <label for="project-role-name">
+              Role name
+              <input id="project-role-name" type="text" name="name" placeholder="e.g. QA Reviewer" required />
+            </label>
+            <fieldset
+              style="border:1px solid var(--ink-100);border-radius:var(--radius-md);padding:14px 16px 16px;margin:0;">
+              <legend style="font-size:12px;font-weight:600;color:var(--ink-700);padding:0 4px;">Permissions</legend>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:6px;">
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="create_task"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Create tasks
+                </label>
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="edit_task"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Edit tasks
+                </label>
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="delete_task"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Delete tasks
+                </label>
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="manage_sections"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Manage sections
+                </label>
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="invite_members"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Invite members
+                </label>
+                <label
+                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
+                  <input type="checkbox" name="permissions" value="manage_attachments"
+                    style="margin-top:2px;accent-color:var(--accent-600);" />
+                  Manage attachments
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="cancel-project-role-modal" class="button" type="button">Cancel</button>
+          <button class="button button--primary" type="submit">Create role</button>
+        </div>
       </form>
     </div>
+  </div>
 
-    <div class="card">
-      <div class="card__head"><h3>New task</h3></div>
-      <form id="task-form" class="form stack">
-        <label>
-          <span>Title</span>
-          <input name="title" type="text" placeholder="Prepare release notes" required />
-        </label>
-        <label>
-          <span>Description</span>
-          <textarea name="description_md" rows="4" placeholder="Markdown supported"></textarea>
-        </label>
-        <div class="grid grid--2">
-          <label>
-            <span>Priority</span>
-            <select name="priority_id">
-              <option value="1">Low</option>
-              <option value="2">Medium</option>
-              <option value="3">High</option>
-              <option value="4">Urgent</option>
+  <!-- ── Assign member modal ── -->
+  <div id="assignee-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assignee-modal-title">
+      <div class="modal-header">
+        <h3 id="assignee-modal-title">Assign member</h3>
+        <button class="modal-close js-close-modal" data-target="assignee-modal" type="button"
+          aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form stack">
+          <label for="assignee-search">
+            Search member
+            <input id="assignee-search" type="text" placeholder="Name or email…" />
+          </label>
+          <div id="assignee-results" class="stack" style="gap:6px;">
+            <!-- populated dynamically -->
+            <div class="assignee-row"
+              style="padding:8px 10px;border:1px solid var(--ink-100);border-radius:var(--radius-sm);">
+              <span class="avatar">MB</span>
+              <span style="font-size:13px;flex:1;">Mark B.</span>
+              <button class="button button--primary button--sm" type="button">Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="button js-close-modal" data-target="assignee-modal" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Link dependency modal ── -->
+  <div id="dependency-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dep-modal-title">
+      <div class="modal-header">
+        <h3 id="dep-modal-title">Link dependency</h3>
+        <button class="modal-close js-close-modal" data-target="dependency-modal" type="button"
+          aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form stack">
+          <label for="dep-type">
+            Relationship
+            <select id="dep-type" name="dep_type">
+              <option value="blocks">Blocks</option>
+              <option value="blocked_by">Blocked by</option>
+              <option value="relates_to">Relates to</option>
             </select>
           </label>
-          <label>
-            <span>Status</span>
-            <select name="status_id">
-              <option value="1">Todo</option>
-              <option value="2">In progress</option>
-              <option value="3">Review</option>
-              <option value="4">Done</option>
-            </select>
+          <label for="dep-task-search">
+            Task
+            <input id="dep-task-search" type="text" placeholder="Search task title or ID…" />
           </label>
         </div>
-        <div class="grid grid--2">
-          <label>
-            <span>Type</span>
-            <select name="task_type_id">
-              <option value="1">Bug</option>
-              <option value="2">Story</option>
-              <option value="3">Task</option>
-              <option value="4">Epic</option>
-              <option value="5">Subtask</option>
-            </select>
-          </label>
-          <label>
-            <span>Section id</span>
-            <input name="section_id" type="number" min="1" placeholder="Optional" />
-          </label>
-        </div>
-        <button class="button" type="submit">Create task</button>
-      </form>
+      </div>
+      <div class="modal-actions">
+        <button class="button js-close-modal" data-target="dependency-modal" type="button">Cancel</button>
+        <button class="button button--primary" type="button">Link</button>
+      </div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card__head">
-      <h3>Sections and tasks</h3>
-    </div>
-    <div id="board" class="board"></div>
-  </div>
+  <script>
+    /* ── Color swatch sync ── */
+    const swatch = document.getElementById('section-color-swatch');
+    const colorText = document.getElementById('section-color');
+    swatch.addEventListener('input', () => { colorText.value = swatch.value; });
+    colorText.addEventListener('input', () => {
+      if (/^#[0-9a-fA-F]{6}$/.test(colorText.value)) swatch.value = colorText.value;
+    });
 
-  <div class="card">
-    <div class="card__head">
-      <h3>Task details</h3>
-    </div>
-    <div id="task-panel" class="stack">
-      <p class="muted">Select a task to manage comments, attachments, assignees, and dependencies.</p>
-    </div>
-  </div>
-</section>
+    /* ── Task selection ── */
+    const taskData = {
+      1: { title: 'Set up CI pipeline', status: 'Todo', priority: 'Medium', type: 'Task', section: 'Backlog', id: '#T-001' },
+      2: { title: 'Fix login redirect bug', status: 'In progress', priority: 'Urgent', type: 'Bug', section: 'Backlog', id: '#T-002' },
+      3: { title: 'Write onboarding copy', status: 'Todo', priority: 'Low', type: 'Story', section: 'Backlog', id: '#T-003' },
+      4: { title: 'Prepare release notes v2.4', status: 'Review', priority: 'High', type: 'Task', section: 'In Review', id: '#T-004' },
+    };
+
+    function selectTask(el) {
+      document.querySelectorAll('.task-row').forEach(r => {
+        r.classList.remove('is-selected');
+        r.setAttribute('aria-pressed', 'false');
+      });
+      el.classList.add('is-selected');
+      el.setAttribute('aria-pressed', 'true');
+
+      const id = el.dataset.taskId;
+      const d = taskData[id];
+      if (!d) return;
+
+      document.getElementById('td-title').textContent = d.title;
+      document.getElementById('td-status').innerHTML = `<span class="badge badge--${d.status.toLowerCase().replace(' ', '-')}">${d.status}</span>`;
+      document.getElementById('td-priority').innerHTML = `<span class="badge badge--${d.priority.toLowerCase()}">${d.priority}</span>`;
+      document.getElementById('td-type').textContent = d.type;
+      document.getElementById('td-section').textContent = d.section;
+      document.getElementById('td-id').textContent = d.id;
+
+      document.getElementById('task-detail-content').hidden = false;
+      document.getElementById('task-detail-content').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /* ── Modal helpers ── */
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.setAttribute('aria-hidden', 'false');
+      m.querySelector('button,input,select,textarea')?.focus();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('open-project-role-modal').addEventListener('click', () => openModal('project-role-modal'));
+    document.getElementById('close-project-role-modal').addEventListener('click', () => closeModal('project-role-modal'));
+    document.getElementById('cancel-project-role-modal').addEventListener('click', () => closeModal('project-role-modal'));
+
+    document.getElementById('open-assignee-modal').addEventListener('click', () => openModal('assignee-modal'));
+    document.getElementById('open-dep-modal').addEventListener('click', () => openModal('dependency-modal'));
+
+    document.querySelectorAll('.js-close-modal').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.target));
+    });
+
+    /* Close on backdrop click */
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeModal(overlay.id);
+      });
+    });
+
+    /* Close on Escape */
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => closeModal(m.id));
+    });
+
+    /* ── Comment post ── */
+    document.getElementById('post-comment').addEventListener('click', () => {
+      const ta = document.getElementById('new-comment');
+      if (!ta.value.trim()) return;
+      const list = document.getElementById('td-comments');
+      const div = document.createElement('div');
+      div.className = 'comment';
+      const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      div.innerHTML = `
+      <div class="comment__meta">
+        <span class="comment__author">You</span>
+        <time class="comment__time">${now}</time>
+      </div>
+      ${ta.value.trim()}
+    `;
+      list.appendChild(div);
+      ta.value = '';
+    });
+  </script>
+
+</body>
+
+</html>

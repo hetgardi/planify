@@ -1,88 +1,592 @@
-<section class="stack">
-  <div class="card" id="workspace-summary" data-workspace-id="<%= workspaceId %>">
-    <div class="card__head">
-      <h3>Workspace</h3>
-      <a id="workspace-projects-link" class="button" href="#">Open projects</a>
-    </div>
-    <div class="muted" id="workspace-meta">Loading workspace...</div>
-  </div>
+<!doctype html>
+<html lang="en">
 
-  <div class="grid grid--2">
-    <div class="card">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plnify — Workspace Settings</title>
+  <style>
+    :root {
+      /* --- Plnify token system --- */
+      --ink-900: #15181f;
+      --ink-700: #3a3f4b;
+      --ink-500: #6b7180;
+      --ink-300: #a8adba;
+      --ink-100: #e7e9ee;
+      --paper-0: #ffffff;
+      --paper-50: #f7f8fa;
+      --paper-100: #eef0f4;
+
+      --accent-600: #3c4ee3;
+      --accent-500: #4d5ef0;
+      --accent-100: #e7e9fd;
+      --accent-50: #f3f4fe;
+
+      --danger-500: #d4453c;
+      --danger-100: #fbe9e7;
+      --success-500: #1f9d6c;
+      --success-100: #e3f6ec;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+
+      --shadow-card: 0 1px 2px rgba(21, 24, 31, .04), 0 1px 1px rgba(21, 24, 31, .03);
+      --shadow-pop: 0 16px 40px rgba(21, 24, 31, .16), 0 4px 10px rgba(21, 24, 31, .08);
+
+      --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper-50);
+      color: var(--ink-900);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid--2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width:760px) {
+      .grid--2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    section.stack {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    .muted {
+      color: var(--ink-500);
+      font-size: 13px;
+    }
+
+    /* --- Card --- */
+    .card {
+      background: var(--paper-0);
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px;
+    }
+
+    .card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card__head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink-900);
+    }
+
+    .card__head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* --- Buttons --- */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--ink-100);
+      background: var(--paper-0);
+      color: var(--ink-900);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color .15s ease, background .15s ease;
+    }
+
+    .button:hover {
+      border-color: var(--ink-300);
+      background: var(--paper-50);
+    }
+
+    .button:focus-visible {
+      outline: 2px solid var(--accent-500);
+      outline-offset: 2px;
+    }
+
+    .button--primary {
+      background: var(--accent-600);
+      border-color: var(--accent-600);
+      color: #fff;
+    }
+
+    .button--primary:hover {
+      background: var(--accent-500);
+      border-color: var(--accent-500);
+    }
+
+    .button--ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ink-500);
+    }
+
+    .button--ghost:hover {
+      background: var(--paper-100);
+      color: var(--ink-900);
+    }
+
+    .button--sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    /* --- Forms --- */
+    .form label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-700);
+    }
+
+    .form input[type="text"],
+    .form input[type="email"],
+    .form select {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 9px 11px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      background: var(--paper-0);
+      color: var(--ink-900);
+    }
+
+    .form input:focus-visible,
+    .form select:focus-visible {
+      outline: none;
+      border-color: var(--accent-500);
+      box-shadow: 0 0 0 3px var(--accent-100);
+    }
+
+    .form input::placeholder {
+      color: var(--ink-300);
+    }
+
+    /* --- Chips (roles) --- */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-50);
+      border: 1px solid var(--accent-100);
+      color: var(--accent-600);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .chip[data-role="admin"] {
+      background: var(--danger-100);
+      border-color: #f6cfc9;
+      color: var(--danger-500);
+    }
+
+    .chip[data-role="guest"] {
+      background: var(--paper-100);
+      border-color: var(--ink-100);
+      color: var(--ink-500);
+    }
+
+    .chip__count {
+      font-weight: 500;
+      color: inherit;
+      opacity: .7;
+      font-size: 11px;
+    }
+
+    /* --- Empty state --- */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1px dashed var(--ink-100);
+      border-radius: var(--radius-md);
+      color: var(--ink-500);
+      font-size: 13px;
+    }
+
+    /* --- Invitation row --- */
+    .invite-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--paper-100);
+    }
+
+    .invite-row:last-child {
+      border-bottom: none;
+    }
+
+    .invite-row__email {
+      font-weight: 500;
+      color: var(--ink-900);
+      font-size: 13px;
+    }
+
+    .invite-row__meta {
+      font-size: 12px;
+      color: var(--ink-500);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: capitalize;
+    }
+
+    .status-pill[data-status="pending"] {
+      background: var(--accent-50);
+      color: var(--accent-600);
+    }
+
+    .status-pill[data-status="accepted"] {
+      background: var(--success-100);
+      color: var(--success-500);
+    }
+
+    .status-pill[data-status="expired"] {
+      background: var(--danger-100);
+      color: var(--danger-500);
+    }
+
+    /* --- Live feed --- */
+    .feed-item {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-500);
+      padding: 6px 0;
+    }
+
+    .feed-item time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-300);
+      white-space: nowrap;
+    }
+
+    .feed-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success-500);
+      margin-top: 5px;
+      flex-shrink: 0;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: .35;
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .feed-dot {
+        animation: none;
+      }
+    }
+
+    /* --- Modal --- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 24, 31, .45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal {
+      background: var(--paper-0);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-pop);
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--paper-100);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-500);
+      font-size: 16px;
+      line-height: 1;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .modal-close:hover {
+      background: var(--paper-100);
+      color: var(--ink-900);
+    }
+
+    .modal-close:focus-visible {
+      outline: 2px solid var(--accent-500);
+      outline-offset: 1px;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+    }
+
+    .modal-body .form {
+      gap: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    fieldset.permissions {
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-md);
+      padding: 14px 16px 16px;
+      margin: 0;
+    }
+
+    fieldset.permissions legend {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-700);
+      padding: 0 4px;
+    }
+
+    .permissions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 16px;
+      margin-top: 6px;
+    }
+
+    .permission-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-700);
+      font-weight: 400;
+    }
+
+    .permission-option input {
+      margin-top: 2px;
+      accent-color: var(--accent-600);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 22px;
+      border-top: 1px solid var(--paper-100);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+
+<body>
+
+  <section class="stack">
+
+    <!-- Workspace summary -->
+    <div class="card" id="workspace-summary" data-workspace-id="<%= workspaceId %>">
       <div class="card__head">
-        <h3>Invite user</h3>
+        <h3>Workspace</h3>
+        <a id="workspace-projects-link" class="button" href="#">Open projects</a>
       </div>
-      <form id="invite-form" class="form stack">
-        <label>
-          <span>Email</span>
-          <input name="email" type="email" placeholder="member@example.com" required />
-        </label>
-        <label>
-          <span>Role</span>
-          <select name="role_id" id="invite-role-select"></select>
-        </label>
-        <button class="button" type="submit">Send invite</button>
-      </form>
+      <p class="muted" id="workspace-meta" aria-live="polite">Loading workspace…</p>
     </div>
 
-    <div class="card">
-      <div class="card__head">
-        <h3>Workspace roles</h3> <button id="open-role-modal" class="button">
-          + Add Role
-        </button>
+    <!-- Invite + Roles -->
+    <div class="grid grid--2">
 
-        <div id="role-modal" class="modal hidden">
-          <div class="modal-content">
-            <div class="modal-header">
-              <h3>Create Role</h3>
-              <button id="close-role-modal">✕</button>
-            </div>
+      <div class="card">
+        <div class="card__head">
+          <h3>Invite a member</h3>
+        </div>
+        <form id="invite-form" class="form stack" novalidate>
+          <label for="invite-email">
+            Email
+            <input id="invite-email" name="email" type="email" placeholder="member@example.com" autocomplete="email"
+              required />
+          </label>
+          <label for="invite-role-select">
+            Role
+            <select id="invite-role-select" name="role_id" required></select>
+          </label>
+          <button class="button button--primary" type="submit">Send invite</button>
+        </form>
+      </div>
 
-            <form id="role-form">
-              <label>
-                Role Name
-                <input type="text" name="name" placeholder="Role Name" required />
-              </label>
-
-              <div id="permissions-container">
-
-                <!-- permissions rendered here -->
-              </div>
-
-              <div class="modal-actions">
-                <button type="button" id="cancel-role-modal">
-                  Cancel
-                </button>
-
-                <button id="create-role-btn" type="submit">
-                  Create Role
-                </button>
-              </div>
-            </form>
+      <div class="card">
+        <div class="card__head">
+          <h3>Workspace roles</h3>
+          <div class="card__head-actions">
+            <button id="open-role-modal" class="button button--sm" type="button" aria-haspopup="dialog"
+              aria-controls="role-modal">
+              + Add role
+            </button>
           </div>
+        </div>
+        <div id="workspace-roles" class="chips" aria-live="polite">
+          <!-- role chips rendered here, e.g.
+        <span class="chip" data-role="admin">Admin <span class="chip__count">3</span></span>
+        -->
         </div>
       </div>
 
-      <div id="workspace-roles" class="chips"></div>
+    </div>
+
+    <!-- Invitations + Live feed -->
+    <div class="grid grid--2">
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Pending invitations</h3>
+        </div>
+        <div id="workspace-invitations" class="stack" data-state="loading">
+          <p class="empty-state">No invitations yet. Invite a teammate to get started.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h3>Live invite activity</h3>
+        </div>
+        <div id="workspace-feed" class="stack" aria-live="polite">
+          <p class="empty-state">Activity will appear here as it happens.</p>
+        </div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Create Role modal: lives at document root, not nested in a card -->
+  <div id="role-modal" class="modal-overlay hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="role-modal-title">
+      <div class="modal-header">
+        <h3 id="role-modal-title">Create role</h3>
+        <button id="close-role-modal" class="modal-close" type="button" aria-label="Close dialog">✕</button>
+      </div>
+
+      <form id="role-form" novalidate>
+        <div class="modal-body">
+          <div class="form stack">
+            <label for="role-name">
+              Role name
+              <input id="role-name" type="text" name="name" placeholder="e.g. Project Manager" required />
+            </label>
+
+            <fieldset class="permissions" id="permissions-container">
+              <legend>Permissions</legend>
+              <div class="permissions-grid">
+                <!-- permissions rendered here, e.g.
+              <label class="permission-option">
+                <input type="checkbox" name="permissions" value="manage_billing" />
+                Manage billing &amp; users
+              </label>
+              -->
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="cancel-role-modal" class="button" type="button">Cancel</button>
+          <button id="create-role-btn" class="button button--primary" type="submit">Create role</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <div class="grid grid--2">
-    <div class="card">
-      <div class="card__head">
-        <h3>Invitations</h3>
-      </div>
-      <div id="workspace-invitations" class="stack"></div>
-    </div>
-    <div class="card">
-      <div class="card__head">
-        <h3>Live invite feed</h3>
-      </div>
-      <div id="workspace-feed" class="stack"></div>
-    </div>
-  </div>
-</section>
+</body>
 
-<script>
-
-</script>
+</html>

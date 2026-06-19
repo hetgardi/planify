@@ -426,6 +426,7 @@ GROUP BY
     `;
 
     const statusId = await this.findStatusIdByStatusName("PENDING");
+    console.log("status id : ", statusId);
     if (!statusId) {
       throw new NotFoundException("Status not found");
     }
