@@ -99,6 +99,82 @@ export default class ProjectService {
       connection.release();
     }
   }
+  // send invitation to user to join project
+  async sendInvitationToProject(projectId: number, invitedById: number, user_id: number, role_id: number): Promise<void> {
+    // Check if the invited by is a member of the project and has permission to add members
+    const isProjectMember = await this.projectRepo.isProjectMember(
+      projectId,
+      invitedById,
+    );
+
+    // Check if the invited by user has permission to add members to the project
+    // const hasPermission = await this.projectRepo.hasPermission(
+    //   invitedById,
+    //   projectId,
+    //   "project.addMember",
+    // );
+
+    if (!isProjectMember /* || !hasPermission */) {
+      throw new UnauthorizedException("You don't have permission to invite members to this project");
+    }
+
+    // Check if the user to be added is already a member of the project
+    const isAlreadyMember = await this.projectRepo.isProjectMember(
+      projectId,
+      user_id,
+    );
+
+    if (isAlreadyMember) {
+      throw new ConflictException("User is already a member of this project");
+    }
+
+    // Send invitation logic here (e.g., send email, create invitation record, etc.)
+    await this.projectRepo.createProjectInvitation(projectId, invitedById, user_id, role_id);
+    
+  }
+
+  // add member to project(invite member to project)
+
+  async addMemberToProject(projectId: number, invitedById: number, user_id: number, role_id: number, status_id: number): Promise<void> {
+    // Check if the invited by is a member of the project and has permission to add members
+    // const isProjectMember = await this.projectRepo.isProjectMember(
+    //   projectId,
+    //   invitedById,
+    // );
+
+    // Check if the invited by user has permission to add members to the project
+    // const hasPermission = await this.projectRepo.hasPermission(
+    //   invitedById,
+    //   projectId,
+    //   "project.addMember",
+    // );
+
+    // if (!isProjectMember /* || !hasPermission */) {
+    //   throw new UnauthorizedException("You don't have permission to add members to this project");
+    // }
+
+    // Check if the user to be added is already a member of the project
+    const isAlreadyMember = await this.projectRepo.isProjectMember(
+      projectId,
+      user_id,
+    );
+
+    if (isAlreadyMember) {
+      throw new ConflictException("User is already a member of this project");
+    }
+    const connection = await this.projectRepo.getConnection();
+    try {
+      await connection.beginTransaction();
+      // Add the user to the project with the specified role
+      await this.projectRepo.addMemberToProject(projectId, invitedById, user_id, role_id, status_id, connection);
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw new InternalServerException("Failed to add member to project");
+    } finally {
+      connection.release();
+    }
+  } 
 
   // ----------------------------------------
   // get project by id

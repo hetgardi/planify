@@ -22,14 +22,14 @@ export class ProjectController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateProjectData;
-        console.log(body);
-        
+      console.log(body);
+
       const currentUser = req.user;
       const user_id = currentUser?.id;
       if (!user_id) {
         throw new UnauthorizedException("Unauthorized");
       }
-      
+
       const project = await this.projectService.createProject(
         body,
         Number(req.params.workspaceId),
@@ -48,163 +48,252 @@ export class ProjectController {
     }
   };
 
-
-
-// ----------------------------------------
-// GET /workspace/:workspaceId/projects/:projectId
-// ----------------------------------------
-public getProjectById = async (
+  public sendInvitationToProject = async (
     req: Request,
     res: Response,
     next: NextFunction,
-): Promise<void> => {
+  ): Promise<void> => {
     try {
-        const currentUser = req.user;
-        if (!currentUser || !currentUser.id) {
-            throw new UnauthorizedException("Unauthorized");
-        }
-        const user_id = currentUser.id;
-       
-        const projectId = Number(req.params.projectId);
-        const workspace_id = Number(req.params.workspaceId);
+      const currentUser = req.user;
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
-        // if projectId is not a number throw error
-        if (isNaN(projectId) || !projectId) {
-            throw new BadRequestException("Invalid project id");
-        }
+      const projectId = Number(req.params.projectId);
+      const workspaceId = Number(req.params.workspaceId);
+      const invitedById = currentUser.id;
+      const { user_id, role_id } = req.body;
 
-        // if workspace_id is not a number throw error
-        if (isNaN(workspace_id) || !workspace_id) {
-            throw new BadRequestException("Invalid workspace id");
-        }
+      if (!user_id || !role_id) {
+        throw new BadRequestException("user_id and role_id are required");
+      }
 
-        const project = await this.projectService.getProjectById(
-            projectId,
-            user_id,
-        );
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
 
-        generalResponse({
-            req,
-            res,
-            data: project,
-            message: "Project fetched successfully",
-            statusCode: 200,
-        });
+      await this.projectService.sendInvitationToProject(
+        projectId,
+        invitedById,
+        user_id,
+        role_id
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: null,
+        message: "Invitation sent successfully",
+        statusCode: 200,
+      });
     } catch (error) {
-        next(error);
+      next(error);
     }
-};
+  }
+
+  public addMemberToProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+      const invitedById = currentUser.id;
+      const { user_id, role_id, status_id } = req.body;
+
+      if (!user_id || !role_id || !status_id) {
+        throw new BadRequestException("user_id, role_id, and status_id are required");
+      }
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      await this.projectService.addMemberToProject(
+        projectId,
+        invitedById,
+        user_id,
+        role_id,
+        status_id
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: null,
+        message: "Member added to project successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 
   // ----------------------------------------
-// GET /workspace/:workspaceId/projects/myProjects
-// ----------------------------------------
-public getMyProjects = async (
+  // GET /workspace/:workspaceId/projects/:projectId
+  // ----------------------------------------
+  public getProjectById = async (
     req: Request,
     res: Response,
     next: NextFunction,
-): Promise<void> => {
+  ): Promise<void> => {
     try {
-        const currentUser = req.user as User | undefined;
-        if (!currentUser?.id) {
-            throw new UnauthorizedException("Unauthorized");
-        }
+      const currentUser = req.user;
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+      const user_id = currentUser.id;
 
-        const workspaceId = Number(
-            req.params.workspaceId,
-        );
-        const projects =
-            await this.projectService.getMyProjects(
-                workspaceId,
-                currentUser.id,
-            );
+      const projectId = Number(req.params.projectId);
+      const workspace_id = Number(req.params.workspaceId);
 
-        generalResponse({
-            req,
-            res,
-            data: projects,
-            message: "Projects fetched successfully",
-            statusCode: 200,
-        });
+      // if projectId is not a number throw error
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
 
+      // if workspace_id is not a number throw error
+      if (isNaN(workspace_id) || !workspace_id) {
+        throw new BadRequestException("Invalid workspace id");
+      }
+
+      const project = await this.projectService.getProjectById(
+        projectId,
+        user_id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: project,
+        message: "Project fetched successfully",
+        statusCode: 200,
+      });
     } catch (error) {
-        next(error);
+      next(error);
     }
-};
+  };
 
-
-// ----------------------------------------
-// PUT /workspace/:workspaceId/projects/:projectId
-// ----------------------------------------
-public updateProject = async (
+  // ----------------------------------------
+  // GET /workspace/:workspaceId/projects/myProjects
+  // ----------------------------------------
+  public getMyProjects = async (
     req: Request,
     res: Response,
     next: NextFunction,
-): Promise<void> => {
+  ): Promise<void> => {
     try {
-        const currentUser = req.user as User | undefined;
-        if (!currentUser?.id) {
-            throw new UnauthorizedException("Unauthorized");
-        }
+      const currentUser = req.user;
+      if (!currentUser || !currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
-        const projectId = Number(
-            req.params.projectId,
+      const workspaceId = Number(
+        req.params.workspaceId,
+      );
+
+      if (isNaN(workspaceId) || !workspaceId) {
+        throw new BadRequestException("Invalid workspace id");
+      }
+
+      const projects =
+        await this.projectService.getMyProjects(
+          workspaceId,
+          currentUser.id,
         );
 
-        const project =
-            await this.projectService.updateProject(
-                projectId,
-                currentUser.id,
-                req.body,
-            );
-
-        generalResponse({
-            req,
-            res,
-            data: project,
-            message: "Project updated successfully",
-            statusCode: 200,
-        });
+      generalResponse({
+        req,
+        res,
+        data: projects,
+        message: "Projects fetched successfully",
+        statusCode: 200,
+      });
 
     } catch (error) {
-        next(error);
+      next(error);
     }
-};
+  };
 
 
-
-// ----------------------------------------
-// DELETE /workspace/:workspaceId/projects/:projectId
-// ----------------------------------------
-public deleteProject = async (
+  // ----------------------------------------
+  // PUT /workspace/:workspaceId/projects/:projectId
+  // ----------------------------------------
+  public updateProject = async (
     req: Request,
     res: Response,
     next: NextFunction,
-): Promise<void> => {
+  ): Promise<void> => {
     try {
-        const currentUser = req.user as User | undefined;
-        if (!currentUser?.id) {
-            throw new UnauthorizedException("Unauthorized");
-        }
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
-        const projectId = Number(
-            req.params.projectId,
+      const projectId = Number(
+        req.params.projectId,
+      );
+
+      const project =
+        await this.projectService.updateProject(
+          projectId,
+          currentUser.id,
+          req.body,
         );
 
-        await this.projectService.deleteProject(
-            projectId,
-            currentUser.id,
-        );
-
-        generalResponse({
-            req,
-            res,
-            data: null,
-            message: "Project deleted successfully",
-            statusCode: 200,
-        });
+      generalResponse({
+        req,
+        res,
+        data: project,
+        message: "Project updated successfully",
+        statusCode: 200,
+      });
 
     } catch (error) {
-        next(error);
+      next(error);
     }
-};
+  };
+
+
+
+  // ----------------------------------------
+  // DELETE /workspace/:workspaceId/projects/:projectId
+  // ----------------------------------------
+  public deleteProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(
+        req.params.projectId,
+      );
+
+      await this.projectService.deleteProject(
+        projectId,
+        currentUser.id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: null,
+        message: "Project deleted successfully",
+        statusCode: 200,
+      });
+
+    } catch (error) {
+      next(error);
+    }
+  };
 }
