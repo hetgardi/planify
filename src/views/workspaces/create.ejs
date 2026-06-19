@@ -1,70 +1,21 @@
-<!-- Start:Model For Workspace Creation -->
-<div
-  class="modal fade"
-  id="createWorkspaceModal"
-  tabindex="-1"
-  aria-labelledby="createWorkspaceModalLabel"
-  aria-hidden="true"
->
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="createWorkspaceModalLabel">
-          Create Workspace
-        </h5>
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-        ></button>
-      </div>
-
-      <form id="createWorkspaceForm">
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="workspaceName" class="form-label">
-              Workspace Name
-            </label>
-            <input
-              type="text"
-              class="form-control"
-              id="workspaceName"
-              name="workspaceName"
-              placeholder="Enter workspace name"
-              required
-            />
-          </div>
-
-          <div class="mb-3">
-            <label for="workspaceDescription" class="form-label">
-              Description
-            </label>
-            <textarea
-              class="form-control"
-              id="workspaceDescription"
-              name="workspaceDescription"
-              rows="4"
-              placeholder="Describe your workspace..."
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn btn-secondary"
-            data-bs-dismiss="modal"
-          >
-            Cancel
-          </button>
-
-          <button type="submit" class="btn btn-primary">
-            <i class="bi bi-check-lg"></i>
-            Create Workspace
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-<!-- End:Model For Workspace Creation -->
+<section class="card form-card">
+  <form id="workspace-form" class="form stack">
+    <label>
+      <span>Name</span>
+      <input name="name" id="name" type="text" placeholder="Marketing team" required />
+    </label>
+    <label>
+      <span>Description</span>
+      <textarea name="description" rows="4" placeholder="A short description"></textarea>
+    </label>
+    <label>
+      <span>Plan</span>
+      <select name="plan_id">
+        <option value="1">Basic</option>
+        <option value="2">Pro</option>
+        <option value="3">Enterprise</option>
+      </select>
+    </label>
+    <button class="button" type="submit">Create workspace</button>
+  </form>
+</section>

@@ -30,9 +30,10 @@ type AttachmentRow = RowDataPacket & {
   task_id: number;
   file_name: string;
   mime_type: string | null;
-  size_bytes: number;
+  file_size_bytes: number;
   file_url: string;
   uploaded_by: number;
+  uploader_name?: string;
   created_at: Date;
 };
 
@@ -48,18 +49,17 @@ export class AttachmentRepository {
     mimeType: string | null;
     sizeBytes: number;
   }): Promise<Attachment> {
-    const query = `insert into attachments (workspace_id, task_id, file_name, mime_type, file_size, storage_key, uploaded_by) values ((select workspace_id from tasks where id = ?), ?, ?, ?, ?, ?, ?)`;  
+    const query = `insert into task_attachments (task_id, uploaded_by, file_name, file_url, file_size_bytes, mime_type) values (?, ?, ?, ?, ?, ?)`;  
     
     const [result] = await connectionPool.execute<ResultSetHeader>(
       query,
       [
         input.taskId,
-        input.taskId,
+        input.uploadedBy,
         input.fileName,
-        input.mimeType,
-        input.sizeBytes,
         input.fileUrl,
-        input.uploadedBy
+        input.sizeBytes,
+        input.mimeType,
       ]
     );
 
@@ -74,9 +74,9 @@ export class AttachmentRepository {
 
   async findById(id: number): Promise<Attachment | null> {
     const [rows] = await connectionPool.execute<AttachmentRow[]>(
-      `SELECT a.id, a.workspace_id, a.task_id, a.uploaded_by, u.name AS uploader_name, a.file_name,
-              a.file_url, a.mime_type, a.size_bytes, a.created_at
-       FROM attachments a
+      `SELECT a.id, a.workspace_id, a.task_id, a.uploaded_by, CONCAT(u.first_name, ' ', u.last_name) AS uploader_name, a.file_name,
+              a.file_url, a.mime_type, a.file_size_bytes, a.created_at
+       FROM task_attachments a
        INNER JOIN users u ON u.id = a.uploaded_by
        WHERE a.id = ?
        LIMIT 1`,
@@ -88,9 +88,9 @@ export class AttachmentRepository {
 
   async listByTask(taskId: number): Promise<Attachment[]> {
     const [rows] = await connectionPool .execute<AttachmentRow[]>(
-      `SELECT a.id, a.workspace_id, a.task_id, a.uploaded_by, u.name AS uploader_name, a.file_name,
-              a.file_url, a.mime_type, a.size_bytes, a.created_at
-       FROM attachments a
+      `SELECT a.id, a.workspace_id, a.task_id, a.uploaded_by, CONCAT(u.first_name, ' ', u.last_name) AS uploader_name, a.file_name,
+              a.file_url, a.mime_type, a.file_size_bytes, a.created_at
+       FROM task_attachments a
        INNER JOIN users u ON u.id = a.uploaded_by
        WHERE a.task_id = ?
        ORDER BY a.created_at DESC`,
@@ -107,7 +107,7 @@ export class AttachmentRepository {
       taskId: row.task_id,
       fileName: row.file_name,
       mimeType: row.mime_type,
-      fileSize: row.size_bytes,
+      fileSize: row.file_size_bytes,
       storageKey: row.file_url,
       uploadedBy: row.uploaded_by,
       createdAt: row.created_at,
