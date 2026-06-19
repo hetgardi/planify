@@ -36,17 +36,17 @@ export default class ProjectService {
     //   throw new BadRequestException("Required fields are missing");
     // }
 
-    // const hasPermission = await this.workspaceService.hasPermission(
-    //   data.user_id,
-    //   data.workspace_id,
-    //   "workspace:project:create",
-    // );
+    const hasPermission = await this.workspaceService.hasPermission(
+      user_id,
+      workspace_id,
+      "workspace:project:create",
+    );
 
-    // if (!hasPermission) {
-    //   throw new UnauthorizedException(
-    //     "You don't have permission to create projects",
-    //   );
-    // }
+    if (!hasPermission) {
+      throw new UnauthorizedException(
+        "You don't have permission to create projects",
+      );
+    }
 
     // 2. duplicate check
     // const existing = await this.projectRepo.findByName(
