@@ -22,7 +22,7 @@ import {
 } from "./middlewares/error.middleware";
 import path from "node:path";
 import passport from "passport";
-import cookieParser from 'cookie-parser';
+import cookieParser from "cookie-parser";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
 
@@ -37,17 +37,16 @@ export function createApp(): Application {
 
   // --- Default View Engine As ejs ---
   app.set("view engine", "ejs");
-  app.set("views", path.join(__dirname, "views"));
+  app.set("views", path.join(process.cwd(), "src", "views"));
 
   // --- Static Files ---
-  app.use(express.static(__dirname + "/public"));
+  app.use("/public", express.static(path.join(process.cwd(), "src", "public")));
 
   // --- Passport Configuration ---
   configureGooglePassport();
   app.use(passport.initialize());
 
   PassportStrategy.initialize();
-
 
   // --- API Routes ---
   app.use("/", buildApiRouter());

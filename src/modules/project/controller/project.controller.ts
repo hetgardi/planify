@@ -3,7 +3,11 @@ import ProjectService from "../service/project.service";
 import { generalResponse } from "../../../common/helpers/response/general-response";
 
 import { User } from "../../workspace/dto/workspace.dto";
-import { BadRequestException } from "../../../common/helpers/response/http-exception";
+import {
+  BadRequestException,
+  UnauthorizedException,
+} from "../../../common/helpers/response/http-exception";
+import { CreateProjectData } from "../dto/project.dto";
 
 export class ProjectController {
   private projectService = new ProjectService();
@@ -17,18 +21,20 @@ export class ProjectController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const body = req.body;
-
-      // testing only (remove later)
-      req.user = req.user || ({} as User);
-      (req.user as User).id = 1;
-      console.log("form controller", body);
+      const body = req.body as CreateProjectData;
+        console.log(body);
+        
+      const currentUser = req.user;
+      const user_id = currentUser?.id;
+      if (!user_id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
       
-      const project = await this.projectService.createProject({
-        ...body,
-        // workspace_id: Number(req.params.workspaceId),  //get workspace id from params
-        user_id: (req.user as User).id,
-      });
+      const project = await this.projectService.createProject(
+        body,
+        Number(req.params.workspaceId),
+        user_id,
+      );
 
       generalResponse({
         req,
@@ -53,19 +59,28 @@ public getProjectById = async (
     next: NextFunction,
 ): Promise<void> => {
     try {
-        // temporary testing user
-        req.user = req.user || ({} as User);
-        (req.user as User).id = 1;
-
+        const currentUser = req.user;
+        if (!currentUser || !currentUser.id) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+        const user_id = currentUser.id;
+       
         const projectId = Number(req.params.projectId);
-        //if not number throw error
-        if (isNaN(projectId)) {
-           throw new BadRequestException("Invalid project id");
+        const workspace_id = Number(req.params.workspaceId);
+
+        // if projectId is not a number throw error
+        if (isNaN(projectId) || !projectId) {
+            throw new BadRequestException("Invalid project id");
+        }
+
+        // if workspace_id is not a number throw error
+        if (isNaN(workspace_id) || !workspace_id) {
+            throw new BadRequestException("Invalid workspace id");
         }
 
         const project = await this.projectService.getProjectById(
             projectId,
-            (req.user as User).id,
+            user_id,
         );
 
         generalResponse({
@@ -89,19 +104,18 @@ public getMyProjects = async (
     next: NextFunction,
 ): Promise<void> => {
     try {
-
-        // temporary testing
-        req.user = req.user || ({} as User);
-        (req.user as User).id = 1;
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+            throw new UnauthorizedException("Unauthorized");
+        }
 
         const workspaceId = Number(
             req.params.workspaceId,
         );
-        console.log("in getMyProjects controller",workspaceId);
         const projects =
             await this.projectService.getMyProjects(
                 workspaceId,
-                (req.user as User).id,
+                currentUser.id,
             );
 
         generalResponse({
@@ -127,9 +141,10 @@ public updateProject = async (
     next: NextFunction,
 ): Promise<void> => {
     try {
-
-        req.user = req.user || ({} as User);
-        (req.user as User).id = 1;
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+            throw new UnauthorizedException("Unauthorized");
+        }
 
         const projectId = Number(
             req.params.projectId,
@@ -138,7 +153,7 @@ public updateProject = async (
         const project =
             await this.projectService.updateProject(
                 projectId,
-                (req.user as User).id,
+                currentUser.id,
                 req.body,
             );
 
@@ -166,10 +181,10 @@ public deleteProject = async (
     next: NextFunction,
 ): Promise<void> => {
     try {
-
-        // testing only
-        req.user = req.user || ({} as User);
-        (req.user as User).id = 1;
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+            throw new UnauthorizedException("Unauthorized");
+        }
 
         const projectId = Number(
             req.params.projectId,
@@ -177,7 +192,7 @@ public deleteProject = async (
 
         await this.projectService.deleteProject(
             projectId,
-            (req.user as User).id,
+            currentUser.id,
         );
 
         generalResponse({

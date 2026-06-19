@@ -1,2 +1,17 @@
-<%- include("./create.ejs") -%>
-<%- include("./manage.ejs") -%>
+<section class="stack">
+  <div class="card">
+    <div class="card__head">
+      <h3>Your workspaces</h3>
+      <a class="button" href="/dashboard/workspaces/create">Create workspace</a>
+    </div>
+    <div id="workspace-list" class="grid grid--2"></div>
+  </div>
+
+  <div class="card">
+    <div class="card__head">
+      <h3>Pending invitations</h3>
+      <a class="button button--ghost" href="/dashboard/workspaces/pending">Open inbox</a>
+    </div>
+    <div id="pending-preview" class="stack"></div>
+  </div>
+</section>

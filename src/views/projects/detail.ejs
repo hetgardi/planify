@@ -1,0 +1,99 @@
+<section class="stack">
+  <div class="card" id="project-summary" data-workspace-id="<%= workspaceId %>" data-project-id="<%= projectId %>">
+    <div class="card__head">
+      <h3>Project board</h3>
+      <a id="back-to-projects" class="button button--ghost" href="/dashboard/workspaces/<%= workspaceId %>/projects">Back</a>
+    </div>
+    <div class="muted" id="project-meta">Loading project...</div>
+  </div>
+
+  <div class="grid grid--2">
+    <div class="card">
+      <div class="card__head"><h3>New section</h3></div>
+      <form id="section-form" class="form stack">
+        <label>
+          <span>Name</span>
+          <input name="name" type="text" placeholder="Backlog" required />
+        </label>
+        <div class="grid grid--2">
+          <label>
+            <span>Order</span>
+            <input name="display_order" type="number" min="1" value="1" />
+          </label>
+          <label>
+            <span>Color</span>
+            <input name="color" type="text" maxlength="7" placeholder="#6b7280" />
+          </label>
+        </div>
+        <button class="button" type="submit">Add section</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card__head"><h3>New task</h3></div>
+      <form id="task-form" class="form stack">
+        <label>
+          <span>Title</span>
+          <input name="title" type="text" placeholder="Prepare release notes" required />
+        </label>
+        <label>
+          <span>Description</span>
+          <textarea name="description_md" rows="4" placeholder="Markdown supported"></textarea>
+        </label>
+        <div class="grid grid--2">
+          <label>
+            <span>Priority</span>
+            <select name="priority_id">
+              <option value="1">Low</option>
+              <option value="2">Medium</option>
+              <option value="3">High</option>
+              <option value="4">Urgent</option>
+            </select>
+          </label>
+          <label>
+            <span>Status</span>
+            <select name="status_id">
+              <option value="1">Todo</option>
+              <option value="2">In progress</option>
+              <option value="3">Review</option>
+              <option value="4">Done</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid grid--2">
+          <label>
+            <span>Type</span>
+            <select name="task_type_id">
+              <option value="1">Bug</option>
+              <option value="2">Story</option>
+              <option value="3">Task</option>
+              <option value="4">Epic</option>
+              <option value="5">Subtask</option>
+            </select>
+          </label>
+          <label>
+            <span>Section id</span>
+            <input name="section_id" type="number" min="1" placeholder="Optional" />
+          </label>
+        </div>
+        <button class="button" type="submit">Create task</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__head">
+      <h3>Sections and tasks</h3>
+    </div>
+    <div id="board" class="board"></div>
+  </div>
+
+  <div class="card">
+    <div class="card__head">
+      <h3>Task details</h3>
+    </div>
+    <div id="task-panel" class="stack">
+      <p class="muted">Select a task to manage comments, attachments, assignees, and dependencies.</p>
+    </div>
+  </div>
+</section>

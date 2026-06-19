@@ -14,6 +14,8 @@ import {
   BadRequestException,
   UnauthorizedException,
 } from "../../../common/helpers/response/http-exception";
+import { catchAsync } from "../../../common/helpers/catch-async";
+import { x } from "joi";
 
 export class WorkspaceController {
   private workspaceService: WorkspaceService;
@@ -28,98 +30,94 @@ export class WorkspaceController {
   // Body: { name: string }
   // Auth middleware must run before this — req.user.id must exist
   // ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  public createWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const body = req.body as CreateWorkspaceBody;
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
+  public createWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const body = req.body as CreateWorkspaceBody;
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const workspace = await this.workspaceService.createWorkspace({
+          user_id: currentUser.id,
+          name: body.name,
+          description: body.description,
+          plan_id: body.plan_id || 1,
+        });
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspace created successfully",
+          statusCode: 201,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace = await this.workspaceService.createWorkspace({
-        user_id: currentUser.id,
-        name: body.name,
-        description: body.description,
-        plan_id: body.plan_id || 1,
-      });
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspace created successfully",
-        statusCode: 201,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // get all workspace only for superadmin
   // GET /workspace/all
   //------------------------------------------------------------------
-  public getAllWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
+  public getAllWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
 
-      if (!(await this.workspaceService.isPlatformSuperAdmin(currentUser.id))) {
-        throw new UnauthorizedException("Unauthorized");
+        if (
+          !(await this.workspaceService.isPlatformSuperAdmin(currentUser.id))
+        ) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspace = await this.workspaceService.getAllWorkspace();
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspaces fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-      const workspace = await this.workspaceService.getAllWorkspace();
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspaces fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // get workspace by user id only for user
   // GET /workspace/
   //------------------------------------------------------------------
 
-  public getMyWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
+  public getMyWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        console.log(currentUser.id);
+        const workspace = await this.workspaceService.getWorkspaceByUserId(
+          currentUser.id,
+        );
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspaces fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace = await this.workspaceService.getWorkspaceByUserId(
-        currentUser.id,
-      );
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspaces fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // fix only mebers of workspace can access this workspace
@@ -127,100 +125,96 @@ export class WorkspaceController {
   // GET /workspace/:id
   //------------------------------------------------------------------
 
-  public getWorkspaceById = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
-      const workspaceId = parseInt(req.params.id as string, 10);
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
-      }
-      const isSuperAdmin = await this.workspaceService.isPlatformSuperAdmin(
-        currentUser.id,
-      );
-      const isMember = isSuperAdmin
-        ? true
-        : await this.workspaceService.isMemberOfWorkspace(
-            currentUser.id,
-            workspaceId,
-          );
-
-      if (!isMember) {
-        throw new UnauthorizedException(
-          "You are not authorized to access this workspace",
+  public getWorkspaceById = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        const isSuperAdmin = await this.workspaceService.isPlatformSuperAdmin(
+          currentUser.id,
         );
+        const isMember = isSuperAdmin
+          ? true
+          : await this.workspaceService.isMemberOfWorkspace(
+              currentUser.id,
+              workspaceId,
+            );
+
+        if (!isMember) {
+          throw new UnauthorizedException(
+            "You are not authorized to access this workspace",
+          );
+        }
+
+        const workspace =
+          await this.workspaceService.getWorkspaceById(workspaceId);
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspace fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error); // Sends the NotFoundException to your global error handler
       }
-
-      const workspace =
-        await this.workspaceService.getWorkspaceById(workspaceId);
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspace fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error); // Sends the NotFoundException to your global error handler
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // Fixed with new permission
   // update workspace (only superadmin and who has workspace.update permission)
   // PUT /workspace/:id
   //------------------------------------------------------------------
-  public updateWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
+  public updateWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
 
-      const workspaceId = parseInt(req.params.id as string, 10);
+        const workspaceId = parseInt(req.params.id as string, 10);
 
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
-      }
-      // only superadmin and workspace admin can update workspace
-      const hasPermission = await this.workspaceService.hasPermission(
-        currentUser.id,
-        workspaceId,
-        "workspace.update",
-      );
-      if (!hasPermission) {
-        throw new UnauthorizedException(
-          "You are not authorized to update this workspace",
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        // only superadmin and workspace admin can update workspace
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          workspaceId,
+          "workspace:update",
         );
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You are not authorized to update this workspace",
+          );
+        }
+
+        const workspace = await this.workspaceService.updateWorkspace(
+          workspaceId,
+          req.body,
+        );
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspace updated successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace = await this.workspaceService.updateWorkspace(
-        workspaceId,
-        req.body,
-      );
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspace updated successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // Fixed with new permission
@@ -228,324 +222,311 @@ export class WorkspaceController {
   // DELETE /workspace/:id
   //------------------------------------------------------------------
 
-  public deleteWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
+  public deleteWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
 
-      // Soft delete — sets deleted_at, only ADMIN can do this
-      const workspaceId = parseInt(req.params.id as string, 10);
+        // Soft delete — sets deleted_at, only ADMIN can do this
+        const workspaceId = parseInt(req.params.id as string, 10);
 
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
-      }
-      // only superadmin and permission have access to delete workspace
-      const hasPermission = await this.workspaceService.hasPermission(
-        currentUser.id,
-        workspaceId,
-        "workspace.delete",
-      );
-
-      if (!hasPermission) {
-        throw new UnauthorizedException(
-          "You are not authorized to delete this workspace",
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        // only superadmin and permission have access to delete workspace
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          workspaceId,
+          "workspace.delete",
         );
+
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You are not authorized to delete this workspace",
+          );
+        }
+
+        const workspace =
+          await this.workspaceService.deleteWorkspace(workspaceId);
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Workspace deleted successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace =
-        await this.workspaceService.deleteWorkspace(workspaceId);
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Workspace deleted successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //--------------------------------------
   // invite a user to workspace
   // POST /workspace/:id/invite
-  // Body: { email: string }
+  // Body: { email: string , roleId: number }
   // Auth middleware must run before this — req.user.id must exist
   // ------------------------------------------------------------------
-  public inviteToWorkspace = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
+  public inviteToWorkspace = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
 
-      const workspaceId = parseInt(req.params.id as string, 10);
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
 
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
-      }
-      // only superadmin and workspace admin can invite to workspace
-      const hasPermission = await this.workspaceService.hasPermission(
-        currentUser.id,
-        workspaceId,
-        "workspace.invite",
-      );
-      if (!hasPermission) {
-        throw new UnauthorizedException(
-          "You are not authorized to invite someone to this workspace",
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        // only superadmin and workspace admin can invite to workspace
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          workspaceId,
+          "workspace:member:invite",
         );
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You are not authorized to invite someone to this workspace",
+          );
+        }
+
+        const workspace = await this.workspaceService.inviteToWorkspace(
+          workspaceId,
+          req.body,
+          currentUser.id,
+        );
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "User invited successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace = await this.workspaceService.inviteToWorkspace(
-        workspaceId,
-        req.body,
-        currentUser.id,
-      );
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "User invited successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------------------------------------
   // get pending req of user who is logged in
   // GET /workspace/invitations/pending
   // ------------------------------------------------------------------
 
-  public getPendingInvitations = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
+  public getPendingInvitations = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const invitations =
+          await this.workspaceService.getPendingInvitationsForUser(
+            currentUser.id,
+          );
+
+        generalResponse({
+          req,
+          res,
+          data: invitations,
+          message: "Pending invitations fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const invitations =
-        await this.workspaceService.getPendingInvitationsForUser(
-          currentUser.id,
-        );
-
-      generalResponse({
-        req,
-        res,
-        data: invitations,
-        message: "Pending invitations fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //--------------------------------------------------
   // GET//:id/invitations
   //-------------------------------------------------
-  public getWorkspaceInvitations = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id) {
-        throw new UnauthorizedException("Unauthorized");
-      }
+  public getWorkspaceInvitations = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
 
-      const workspaceId = parseInt(req.params.id as string, 10);
+        const workspaceId = parseInt(req.params.id as string, 10);
 
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
-      }
-      // only superadmin and permission have access to get workspace invitations
-      const hasPermission = await this.workspaceService.hasPermission(
-        currentUser.id,
-        workspaceId,
-        "workspace.invite",
-      );
-
-      if (!hasPermission) {
-        throw new UnauthorizedException(
-          "You are not authorized to get workspace invitations",
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        // only superadmin and permission have access to get workspace invitations
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          workspaceId,
+          "workspace:member:invite",
         );
+
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You are not authorized to get workspace invitations",
+          );
+        }
+
+        const invitations =
+          await this.workspaceService.getWorkspaceInvitations(workspaceId);
+
+        generalResponse({
+          req,
+          res,
+          data: invitations,
+          message: "Workspace invitations fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const invitations =
-        await this.workspaceService.getWorkspaceInvitations(workspaceId);
-
-      generalResponse({
-        req,
-        res,
-        data: invitations,
-        message: "Workspace invitations fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //--------------------------------------------
   // accept invitation
   // POST /workspace/invitations/:invitationId/accept
   //--------------------------------------------
 
-  public acceptInvitation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id || !currentUser.email) {
-        throw new UnauthorizedException("Unauthorized");
+  public acceptInvitation = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const invitationId = parseInt(req.params.invitationId as string, 10);
+
+        if (isNaN(invitationId)) {
+          return next(new BadRequestException("Invalid invitation ID format"));
+        }
+        const workspace = await this.workspaceService.acceptInvitation(
+          invitationId,
+          currentUser.id,
+          currentUser.email,
+        );
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Invitation accepted successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const invitationId = parseInt(req.params.invitationId as string, 10);
-
-      if (isNaN(invitationId)) {
-        return next(new BadRequestException("Invalid invitation ID format"));
-      }
-      const workspace = await this.workspaceService.acceptInvitation(
-        invitationId,
-        currentUser.id,
-        currentUser.email,
-      );
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Invitation accepted successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   //------------------------------------
   // decline invitation
   // POST /workspace/invitations/:invitationId/decline
   //------------------------------------
 
-  public declineInvitation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      if (!currentUser?.id || !currentUser.email) {
-        throw new UnauthorizedException("Unauthorized");
+  public declineInvitation = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const invitationId = parseInt(req.params.invitationId as string, 10);
+
+        if (isNaN(invitationId)) {
+          return next(new BadRequestException("Invalid invitation ID format"));
+        }
+        const workspace = await this.workspaceService.rejectInvitation(
+          invitationId,
+          currentUser.id,
+          currentUser.email,
+        );
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Invitation declined successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const invitationId = parseInt(req.params.invitationId as string, 10);
-
-      if (isNaN(invitationId)) {
-        return next(new BadRequestException("Invalid invitation ID format"));
-      }
-      const workspace = await this.workspaceService.rejectInvitation(
-        invitationId,
-        currentUser.id,
-        currentUser.email,
-      );
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Invitation declined successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   // ----------------------------------
   // get role and permission
   // GET /workspace/roles
   //-------------------------------------
-  public getRolePermissions = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      const currentUser = req.user as User | undefined;
-      // if (!currentUser?.id || !currentUser.email) {
-      //   throw new UnauthorizedException("Unauthorized");
-      // }
-      const workspaceId = parseInt(req.params.id as string, 10);
-      if (isNaN(workspaceId)) {
-        return next(new BadRequestException("Invalid workspace ID format"));
+  public getRolePermissions = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+
+        const workspace =
+          await this.workspaceService.getAllRolePermissions(workspaceId);
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Role and permission fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
       }
-
-      const workspace =
-        await this.workspaceService.getAllRolePermissions(workspaceId);
-
-      generalResponse({
-        req,
-        res,
-        data: workspace,
-        message: "Role and permission fetched successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+    },
+  );
 
   // -------------------------------------
   // add role and permission
   // POST /workspace/roles
   // -------------------------------------
-  public createRolePermissions = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      // const currentUser = req.user as User | undefined;
-      // if (!currentUser?.id || !currentUser.email) {
-      //   throw new UnauthorizedException("Unauthorized");
-      // }
+  public createRolePermissions = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const body = req.body;
 
-      const workspace_role = await this.workspaceService.createRolePermissions({
-        workspace_id: parseInt(req.params.id as string, 10),
-        ...req.body,
-      });
+        const workspace_role =
+          await this.workspaceService.createRolePermissions({
+            workspace_id: parseInt(req.params.id as string, 10),
+            ...body,
+            userId: currentUser?.id,
+          });
 
-      generalResponse({
-        req,
-        res,
-        data: workspace_role,
-        message: "Role and permission added successfully",
-        statusCode: 200,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
+        generalResponse({
+          req,
+          res,
+          data: workspace_role,
+          message: "Role and permission added successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 }

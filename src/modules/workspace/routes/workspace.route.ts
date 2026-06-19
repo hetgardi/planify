@@ -85,18 +85,20 @@ export class WorkspaceRoutes implements Routes {
     // CRUD for role and permission
     this.router.get(
       "/:id/roles",
-      // AuthMiddleware.authenticateAccessToken(),
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getRolePermissions,
     );
     this.router.post(
       "/:id/roles",
-      // AuthMiddleware.authenticateAccessToken(),
+      AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.createRolePermissions,
     );
+
+    // update and delete role and permission implements later
     this.router.put(
       "/:id/roles/:roleId",
       AuthMiddleware.authenticateAccessToken(),
-      // this.workspaceController.updateRolePermissions,
+      // this.workspaceController.ubpdateRolePermissions,
     );
     this.router.delete(
       "/:id/roles/:roleId",
