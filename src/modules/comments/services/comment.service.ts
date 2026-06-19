@@ -46,7 +46,17 @@ export class CommentService{
         try{
             await connection.beginTransaction();
 
-            const comment = await this.commentRepository.createComment({task_id: taskId, user_id: userId,  body_markdown: data.body_markdown });
+            const commentData = {
+                task_id: taskId,
+                user_id: userId,
+                body_markdown: data.body_markdown
+            }
+
+            if(data.mentioned_user_id !== undefined){
+                Object.assign(commentData, {mentioned_user_id: data.mentioned_user_id})
+            }
+
+            const comment = await this.commentRepository.createComment(commentData, connection);
 
             await connection.commit();
 
@@ -65,7 +75,7 @@ export class CommentService{
         try{
             await connection.beginTransaction();
 
-            const comment = await this.commentRepository.updateComment({commentId, ...data});
+            const comment = await this.commentRepository.updateComment({commentId, ...data}, connection);
 
             await connection.commit();
 
@@ -74,6 +84,8 @@ export class CommentService{
                     `Comment not found`
                 )
             }
+
+            await connection.commit();
 
             return comment;
         }catch(error){
@@ -90,7 +102,7 @@ export class CommentService{
         try{
             await connection.beginTransaction();
 
-            const deleted = await this.commentRepository.deleteComment(commentId);
+            const deleted = await this.commentRepository.deleteComment(commentId, connection);
 
             await connection.commit();
 
@@ -99,6 +111,8 @@ export class CommentService{
                     `Comment not found`
                 )
             }
+
+            await connection.commit();
 
         }catch(error){
             await connection.rollback();
