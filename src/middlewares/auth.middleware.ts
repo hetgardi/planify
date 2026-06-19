@@ -60,9 +60,7 @@ export class ValidationMiddleware {
                 return res.status(400).json({
                     status: "error",
                     message: "Validation failed",
-                    errors: error.details.map(
-                        (err) => err.message
-                    ),
+                    errors: error.details[0].message,
                 });
             }
 

@@ -18,7 +18,7 @@ export interface IUser extends RowDataPacket {
   avatar_url?: string;
   auth_provider?: "EMAIL" | "GOOGLE" | "MICROSOFT";
   password_hash: string;
-  role: "SUPERADMIN" | "USER";
+  role: number;
   weekly_capacity_hours: number;
   is_active: boolean;
   last_login_at: Date;

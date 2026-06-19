@@ -14,6 +14,9 @@
         window.location.href = "/dashboard/workspaces";
       } catch (error) {
         toast(error.message);
+        document.getElementById("error-message").textContent =
+        error.message;
+
       }
     });
   }
@@ -67,6 +70,7 @@
         showOtp.innerText = result.otp;
       }catch(error){
         alert("Something went wrong");
+
       }
     })
   }
