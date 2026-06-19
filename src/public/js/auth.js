@@ -24,6 +24,7 @@
       event.preventDefault();
       try {
         await request("/auth/register", { method: "POST", body: toFormData(registerForm) });
+        
         window.location.href = "/dashboard/workspaces";
       } catch (error) {
         toast(error.message);
@@ -38,11 +39,36 @@
       try {
         await request("/auth/forgot-password", { method: "POST", body: toFormData(forgotForm) });
         toast("OTP sent");
-        window.location.href = "/reset-password";
+        const email = forgotForm.querySelector('[name="email"]').value;
+        sessionStorage.setItem("forgotEmail", email);
+        window.location.href = "/email";
       } catch (error) {
         toast(error.message);
       }
     });
+  }
+
+  const showOtp = document.getElementById("showOtp");
+  if(showOtp){
+    document.addEventListener("DOMContentLoaded", async ()=> {
+      try{
+        const email = sessionStorage.getItem("forgotEmail");
+        if(!email) return;
+
+        const res = await fetch("/auth/getOtp", {
+          method: 'POST',
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email }),
+        });
+        const result = await res.json();
+        
+        showOtp.innerText = result.otp;
+      }catch(error){
+        alert("Something went wrong");
+      }
+    })
   }
 
   const resetForm = document.getElementById("reset-form");

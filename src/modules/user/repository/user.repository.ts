@@ -59,6 +59,23 @@ export class UserRepository {
     return user;
   }
 
+  async getOtp(email: string){
+    const query1 = `SELECT * FROM users WHERE email = ?`;
+    const [rows1] = await pool.execute<IUser[]>(query1, [email]);
+    console.log("rows1 ",rows1);
+    const userId = rows1[0].id;
+    const query = `SELECT *
+      FROM forget_password
+      WHERE user_id = 43
+      ORDER BY id DESC
+      LIMIT 1;`
+    const [rows] = await pool.execute<IUser[]>(
+      query, [userId]
+    );
+    console.log(rows[0])
+    return rows[0];
+  }
+
   async update(user_id: number, hashedRefreshToken: string) {
     const query = `update users set refresh_token = ? where id = ?;`
     const [rows] = await pool.execute<ResultSetHeader>(
@@ -105,6 +122,7 @@ export class UserRepository {
   // }
 
   async findByEmail(email: string): Promise<IUser | null> {
+    console.log("login email: ", email)
     const [rows] = await pool.execute<IUser[]>(
       `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
        FROM users
@@ -112,8 +130,6 @@ export class UserRepository {
        LIMIT 1`,
       [email]
     );
-    // console.log('rows is ',rows);
-    
     return rows[0] ?? null;
   }
 

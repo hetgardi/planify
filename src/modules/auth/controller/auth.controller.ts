@@ -72,6 +72,15 @@ export class AuthController {
     });
   });
 
+  getOtp = catchAsync(async(req: Request, res: Response): Promise<void>=>{
+    console.log("forget email: ", req.body.email);
+    const result = await this.authService.getOtp(req.body.email);
+    console.log("getOtp: ", result);
+    res.json({
+      otp: result
+    })
+  })
+
   refreshToken = catchAsync(async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refresh_token;
     // console.log("refresh token is", refreshToken);
@@ -99,6 +108,11 @@ export class AuthController {
     generalResponse({ req, res, data: {otp : result.otp}, message: 'Otp Sended Successfully Check Your Email !' });
   });
 
+  // enterOtp = catchAsync(async (req: Request, res: Response) => {
+  //   const result = await this.authService.enterOtp(req.body);
+  //   res.cookie("otp", result.otp)
+  // })
+
   showResetPassword = catchAsync(async (req: Request, res: Response): Promise<void> => {
     // if (req.authUser) {
     //   res.redirect('/dashboard');
@@ -111,6 +125,7 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
 
   });
+
 
   reset_password = catchAsync(async (req: Request, res: Response) => {
     // if (req.authUser) {
