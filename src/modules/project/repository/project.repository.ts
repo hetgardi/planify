@@ -6,7 +6,7 @@ import {
   Project,
   UpdateProjectData,
 } from "../dto/project.dto";
-import { Connection } from "mysql2";
+import { BadRequestException } from "../../../common/helpers/response/http-exception";
 
 export default class ProjectRepository {
   private pool = connectionPool;
@@ -42,10 +42,10 @@ export default class ProjectRepository {
       data.end_date ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // default end date is one week from now
     ];
     const runner = connection;
-    // console.log('values', values);
+    console.log('create query', values);
     const [result] = await runner.query<ResultSetHeader>(query, values);
 
-    // console.log('created.',result);
+    console.log('created.', result);
 
     // add creator as owner of the project
     await this.addOwner(
@@ -85,19 +85,43 @@ export default class ProjectRepository {
     data: { project_id: number; workspace_id: number; user_id: number },
     connection: PoolConnection,
   ): Promise<void> {
-    const query = `
+    const queryOwner = `
       insert into project_roles (project_id,workspace_id,name,is_system) values (?, ?, 'Owner', 1);
     `;
+    const queryAdmin = `
+      insert into project_roles (project_id,workspace_id,name,is_system) values (?, ?, 'Admin', 1);
+    `;
+    const queryMember = `
+      insert into project_roles (project_id,workspace_id,name,is_system) values (?, ?, 'Member', 1);
+    `;
+    const queryViewer = `
+      insert into project_roles (project_id,workspace_id,name,is_system) values (?, ?, 'Viewer', 1);
+    `;
+    console.log("in addOwner repository started");
     const runner = connection;
-    const [roleResult] = await runner.query<ResultSetHeader>(query, [data.project_id, data.workspace_id]);
+    const [roleResultOwner] = await runner.query<ResultSetHeader>(queryOwner, [data.project_id, data.workspace_id]);
+    const [roleResultAdmin] = await runner.query<ResultSetHeader>(queryAdmin, [data.project_id, data.workspace_id]);
+    const [roleResultMember] = await runner.query<ResultSetHeader>(queryMember, [data.project_id, data.workspace_id]);
+    const [roleResultViewer] = await runner.query<ResultSetHeader>(queryViewer, [data.project_id, data.workspace_id]);
 
-    const addProjectRoleQuery = `insert into project_role_permissions (project_role_id,permission_id) values
-    (${roleResult.insertId},6),
-    (${roleResult.insertId},7),
-    (${roleResult.insertId},8),
-    (${roleResult.insertId},9);`
+    console.log("1 query run");
 
-    await runner.query(addProjectRoleQuery);
+    const addProjectRoleQueryOwner = `insert into project_role_permissions (project_role_id,permission_id) values
+    (${roleResultOwner.insertId},28),(${roleResultOwner.insertId},29),(${roleResultOwner.insertId},30),(${roleResultOwner.insertId},31),(${roleResultOwner.insertId},32),(${roleResultOwner.insertId},33),(${roleResultOwner.insertId},34),(${roleResultOwner.insertId},35),(${roleResultOwner.insertId},36),(${roleResultOwner.insertId},37),(${roleResultOwner.insertId},38),(${roleResultOwner.insertId},39),(${roleResultOwner.insertId},40),(${roleResultOwner.insertId},41);`
+
+    const addProjectRoleQueryAdmin = `insert into project_role_permissions (project_role_id,permission_id) values
+    (${roleResultAdmin.insertId},35),(${roleResultAdmin.insertId},36),(${roleResultAdmin.insertId},37),(${roleResultAdmin.insertId},38),(${roleResultAdmin.insertId},39),(${roleResultAdmin.insertId},40),(${roleResultAdmin.insertId},41);`
+
+    const addProjectRoleQueryMember = `insert into project_role_permissions (project_role_id,permission_id) values
+    (${roleResultMember.insertId},36),(${roleResultMember.insertId},38),(${roleResultMember.insertId},40),(${roleResultMember.insertId},41);`
+
+    const addProjectRoleQueryViewer = `insert into project_role_permissions (project_role_id,permission_id) values
+    (${roleResultViewer.insertId},38),(${roleResultViewer.insertId},40),(${roleResultViewer.insertId},41);`
+
+    await runner.query(addProjectRoleQueryOwner);
+    await runner.query(addProjectRoleQueryAdmin);
+    await runner.query(addProjectRoleQueryMember);
+    await runner.query(addProjectRoleQueryViewer);
 
     console.log("2 query run");
 
@@ -106,27 +130,67 @@ export default class ProjectRepository {
       insert into project_members (project_id, user_id, role_id) values
       (?, ?, ?);
     `;
-    console.log('project_id',data.project_id,'userid is ',data.user_id,'role id',roleResult.insertId);
-    
-    await runner.query(addProjectMemberQuery, [data.project_id, data.user_id, roleResult.insertId]);
+    // console.log('project_id', data.project_id, 'userid is ', data.user_id, 'role id', roleResultOwner.insertId);
+
+    await runner.query(addProjectMemberQuery, [data.project_id, data.user_id, roleResultOwner.insertId]);
   }
 
 
-  async addMember(
-    data: { project_id: number; user_id: number; role_id: number },
+  async createProjectInvitation(
+    projectId: number,
+    invitedById: number,
+    user_id: number,
+    role_id: number,
+  ): Promise<void> {
+    const query = 'insert into project_invitations (project_id,invited_by,user_id,role_id) values (?, ?, ?, ?); ';
+
+    await this.pool.query(query, [projectId, invitedById, user_id, role_id]);
+  }
+
+  async addMemberToProject(
+    projectId: number,
+    invitedById: number,
+    user_id: number,
+    role_id: number,
+    status_id: number,
     connection?: PoolConnection,
   ): Promise<void> {
-    const query = `
-      INSERT INTO project_members (
-        project_id,
-        user_id,
-      )
-      VALUES (?, ?, ?)
-    `;
-
     const runner = connection ?? this.pool;
 
-    await runner.query(query, [data.project_id, data.user_id, data.role_id]);
+    const varifyMemberQuery = `
+      SELECT id
+      FROM project_invitations
+      WHERE project_id = ?
+        AND invited_by = ?
+        AND user_id = ?
+        AND role_id = ?
+        AND status_id = 1
+        AND deleted_at IS NULL
+    `;
+
+    const [existingInvitations] = await runner.query<RowDataPacket[]>(varifyMemberQuery, [projectId, invitedById, user_id, role_id]);
+
+    if (existingInvitations.length === 0) {
+      throw new BadRequestException("No pending invitation found for this user with the specified role");
+    }
+
+    const updateInvitationQuery = `
+      UPDATE project_invitations
+      SET status_id = ?
+      WHERE project_id = ?
+        AND invited_by = ?
+        AND user_id = ?
+        AND role_id = ?
+        AND status_id = ?
+        AND deleted_at IS NULL
+    `;
+
+    const query = `
+      INSERT INTO project_members (project_id, user_id, role_id)
+      VALUES (?, ?, ?)
+    `;
+    await runner.query(updateInvitationQuery, [status_id, projectId, invitedById, user_id, role_id, 1]);
+    await runner.query(query, [projectId, user_id, role_id]);
   }
 
   // ----------------------------------------
@@ -238,10 +302,6 @@ export default class ProjectRepository {
 
     return rows as Project[];
   }
-
-  // ----------------------------------------
-  // update project
-  // ----------------------------------------
   // ----------------------------------------
   // update project
   // ----------------------------------------

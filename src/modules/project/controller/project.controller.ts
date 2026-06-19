@@ -48,7 +48,91 @@ export class ProjectController {
     }
   };
 
+  public sendInvitationToProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
 
+      const projectId = Number(req.params.projectId);
+      const workspaceId = Number(req.params.workspaceId);
+      const invitedById = currentUser.id;
+      const { user_id, role_id } = req.body;
+
+      if(!user_id || !role_id) {
+        throw new BadRequestException("user_id and role_id are required");
+      }
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      await this.projectService.sendInvitationToProject(
+        projectId,
+        invitedById,
+        user_id,
+        role_id
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: null,
+        message: "Invitation sent successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public addMemberToProject = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+      const invitedById = currentUser.id;
+      const { user_id, role_id, status_id } = req.body;
+
+      if(!user_id || !role_id || !status_id) {
+        throw new BadRequestException("user_id, role_id, and status_id are required");
+      }
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      await this.projectService.addMemberToProject(
+        projectId,
+        invitedById,
+        user_id,
+        role_id,
+        status_id
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: null,
+        message: "Member added to project successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 
 // ----------------------------------------
 // GET /workspace/:workspaceId/projects/:projectId
