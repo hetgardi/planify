@@ -12,9 +12,6 @@ import { CreateProjectData } from "../dto/project.dto";
 export class ProjectController {
   private projectService = new ProjectService();
 
-  // ----------------------------------------
-  // POST /projects
-  // ----------------------------------------
   public createProject = async (
     req: Request,
     res: Response,
@@ -134,9 +131,6 @@ export class ProjectController {
     }
   };
 
-  // ----------------------------------------
-  // GET /workspace/:workspaceId/projects/:projectId
-  // ----------------------------------------
   public getProjectById = async (
     req: Request,
     res: Response,
@@ -179,9 +173,6 @@ export class ProjectController {
     }
   };
 
-  // ----------------------------------------
-  // GET /workspace/:workspaceId/projects/myProjects
-  // ----------------------------------------
   public getMyProjects = async (
     req: Request,
     res: Response,
@@ -220,10 +211,6 @@ export class ProjectController {
     }
   };
 
-
-  // ----------------------------------------
-  // PUT /workspace/:workspaceId/projects/:projectId
-  // ----------------------------------------
   public updateProject = async (
     req: Request,
     res: Response,
@@ -259,11 +246,6 @@ export class ProjectController {
     }
   };
 
-
-
-  // ----------------------------------------
-  // DELETE /workspace/:workspaceId/projects/:projectId
-  // ----------------------------------------
   public deleteProject = async (
     req: Request,
     res: Response,

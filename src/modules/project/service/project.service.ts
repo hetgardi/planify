@@ -19,9 +19,6 @@ export default class ProjectService {
   private projectRepo = new ProjectRepository();
   private workspaceService = new WorkspaceService();
 
-  // ----------------------------------------
-  // create project
-  // ----------------------------------------
   async createProject(data: CreateProjectData, workspace_id: number, user_id: number): Promise<Project> {
     // console.log("from services", data);
 
@@ -36,17 +33,17 @@ export default class ProjectService {
     //   throw new BadRequestException("Required fields are missing");
     // }
 
-    // const hasPermission = await this.workspaceService.hasPermission(
-    //   data.user_id,
-    //   data.workspace_id,
-    //   "workspace:project:create",
-    // );
+    const hasPermission = await this.workspaceService.hasPermission(
+      user_id,
+      workspace_id,
+      "workspace:project:create",
+    );
 
-    // if (!hasPermission) {
-    //   throw new UnauthorizedException(
-    //     "You don't have permission to create projects",
-    //   );
-    // }
+    if (!hasPermission) {
+      throw new UnauthorizedException(
+        "You don't have permission to create projects",
+      );
+    }
 
     // 2. duplicate check
     // const existing = await this.projectRepo.findByName(
@@ -99,7 +96,7 @@ export default class ProjectService {
       connection.release();
     }
   }
-  // send invitation to user to join project
+
   async sendInvitationToProject(projectId: number, invitedById: number, user_id: number, role_id: number): Promise<void> {
     // Check if the invited by is a member of the project and has permission to add members
     const isProjectMember = await this.projectRepo.isProjectMember(
@@ -132,8 +129,6 @@ export default class ProjectService {
     await this.projectRepo.createProjectInvitation(projectId, invitedById, user_id, role_id);
     
   }
-
-  // add member to project(invite member to project)
 
   async addMemberToProject(projectId: number, invitedById: number, user_id: number, role_id: number, status_id: number): Promise<void> {
     // Check if the invited by is a member of the project and has permission to add members
@@ -176,9 +171,6 @@ export default class ProjectService {
     }
   } 
 
-  // ----------------------------------------
-  // get project by id
-  // ----------------------------------------
   async getProjectById(projectId: number, userId: number): Promise<Project> {
     const project = await this.projectRepo.findById(projectId);
     // console.log('project ',project);
@@ -199,16 +191,10 @@ export default class ProjectService {
     return project;
   }
 
-  // ----------------------------------------
-  // get my projects
-  // ----------------------------------------
   async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
     return await this.projectRepo.getMyProjects(workspaceId, userId);
   }
 
-  // ----------------------------------------
-  // update project
-  // ----------------------------------------
   async updateProject(
     projectId: number,
     userId: number,
@@ -235,9 +221,6 @@ export default class ProjectService {
     return await this.projectRepo.updateProject(projectId, data);
   }
 
-  // ----------------------------------------
-  // delete project
-  // ----------------------------------------
   async deleteProject(projectId: number, userId: number): Promise<void> {
     const project = await this.projectRepo.findById(projectId);
 
