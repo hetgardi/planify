@@ -3,11 +3,157 @@
   const body = document.body;
   const page = body.dataset.page;
   const userId = body.dataset.userId;
+
   connectNotifications(userId, () => {
     if (page === "workspaces-pending" || page === "workspaces-detail") {
       loadPending();
     }
   });
+
+  const modal = document.getElementById("role-modal");
+
+  function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  document
+    .getElementById("open-role-modal")
+    ?.addEventListener("click", async () => {
+      await loadPermissions();
+
+      document
+        .getElementById("role-form")
+        ?.addEventListener("submit", handleCreateRole);
+
+      modal.classList.remove("hidden");
+    });
+
+  document.getElementById("close-role-modal")?.addEventListener("click", () => {
+    modal.classList.add("hidden");
+  });
+
+  document
+    .getElementById("cancel-role-modal")
+    ?.addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+
+  function groupPermissions(permissions) {
+    const groups = {};
+
+    permissions.forEach((p) => {
+      const parts = p.permission.split(":");
+
+      let group = "workspace";
+
+      if (parts.length >= 3) {
+        group = parts[1];
+      }
+
+      if (!groups[group]) {
+        groups[group] = [];
+      }
+
+      groups[group].push(p.permission);
+    });
+
+    return groups;
+  }
+
+  function renderPermissions(permissions) {
+    const groups = groupPermissions(permissions);
+
+    return Object.entries(groups)
+      .map(([groupName, items]) => {
+        return `
+        <div class="permission-group">
+          <h4>${capitalize(groupName)}</h4>
+
+          ${items
+            .map((permission) => {
+              const parts = permission.split(":");
+
+              let label;
+
+              if (parts.length === 2) {
+                label = parts[1];
+              } else {
+                label = parts.slice(2).join(" ");
+              }
+
+              return `
+                <label class="permission-item">
+                  <input
+                    type="checkbox"
+                    name="permissions"
+                    value="${permission}"
+                  />
+                  ${capitalize(label)}
+                </label>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+      })
+      .join("");
+  }
+
+  async function handleCreateRole(event) {
+    console.log("Submitting role...");
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const workspaceId = body.dataset.workspaceId;
+
+    const formData = new FormData(form);
+
+    const name = formData.get("name");
+
+    const permissions = Array.from(
+      form.querySelectorAll('input[name="permissions"]:checked'),
+    ).map((cb) => cb.value);
+
+    if (!name) {
+      toast("Please provide a role name.");
+      return;
+    }
+
+    try {
+      await request(`/workspace/${workspaceId}/roles`, {
+        method: "POST",
+        body: {
+          name,
+          permission: permissions,
+        },
+      });
+      toast("Role created successfully!");
+      form.reset();
+      loadDetail();
+      modal.classList.add("hidden");
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  async function loadPermissions() {
+    const host = qs("#permissions-container");
+    const workspaceId = body.dataset.workspaceId;
+
+    if (!host) return;
+
+    try {
+      const response = await request(`/workspace/${workspaceId}/permissions`);
+
+      const permissions = Array.isArray(response.data) ? response.data : [];
+
+      host.innerHTML = permissions.length
+        ? renderPermissions(permissions)
+        : `<p class="muted">No permissions found.</p>`;
+    } catch (error) {
+      toast(error.message);
+    }
+  }
 
   async function loadIndex() {
     const host = qs("#workspace-list");
@@ -145,8 +291,7 @@
         rolesHost.innerHTML = uniqueRoles.length
           ? uniqueRoles
               .map(
-                (role) =>
-                  `<span class="chip">${escapeHtml(role.name)}${role.permission_name ? ` • ${escapeHtml(role.permission_name)}` : ""}</span>`,
+                (role) => `<span class="chip">${escapeHtml(role.name)}</span>`,
               )
               .join("")
           : `<p class="muted">No roles found.</p>`;

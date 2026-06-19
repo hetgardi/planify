@@ -724,7 +724,7 @@ export default class WorkspaceService {
       id: number;
       workspace_id: number;
       name: string;
-      permission_name: string;
+      // permission_name: string;
     }[]
   > {
     try {
@@ -750,6 +750,7 @@ export default class WorkspaceService {
         data.workspace_id,
         data.name,
       );
+
       if (workspaceRole) {
         throw new BadRequestException(
           `Role with name ${data.name} already exists in workspace`,
@@ -763,6 +764,18 @@ export default class WorkspaceService {
           userId: data.userId,
         });
       return rolePermission;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getWorkspacePermissions(
+    workspaceId: number,
+  ): Promise<{ permission: string }[]> {
+    try {
+      const permission =
+        await this.workspaceRepo.getWorkspacePermissions(workspaceId);
+      return permission;
     } catch (error) {
       throw error;
     }

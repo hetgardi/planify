@@ -88,6 +88,13 @@ export class WorkspaceRoutes implements Routes {
       AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getRolePermissions,
     );
+
+    this.router.get(
+      "/:id/permissions",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspacePermissions,
+    );
+
     this.router.post(
       "/:id/roles",
       AuthMiddleware.authenticateAccessToken(),

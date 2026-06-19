@@ -529,4 +529,36 @@ export class WorkspaceController {
       }
     },
   );
+
+  // -------------------------------------
+  // get workspace permissions
+  // GET /workspace/:id/permissions
+  // -------------------------------------
+  public getWorkspacePermissions = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+
+        const permissions =
+          await this.workspaceService.getWorkspacePermissions(workspaceId);
+
+        generalResponse({
+          req,
+          res,
+          data: permissions,
+          message: "Permissions fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 }
