@@ -9,7 +9,9 @@
 
   <div class="grid grid--2">
     <div class="card">
-      <div class="card__head"><h3>Invite user</h3></div>
+      <div class="card__head">
+        <h3>Invite user</h3>
+      </div>
       <form id="invite-form" class="form stack">
         <label>
           <span>Email</span>
@@ -24,19 +26,63 @@
     </div>
 
     <div class="card">
-      <div class="card__head"><h3>Workspace roles</h3></div>
+      <div class="card__head">
+        <h3>Workspace roles</h3> <button id="open-role-modal" class="button">
+          + Add Role
+        </button>
+
+        <div id="role-modal" class="modal hidden">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h3>Create Role</h3>
+              <button id="close-role-modal">✕</button>
+            </div>
+
+            <form id="role-form">
+              <label>
+                Role Name
+                <input type="text" name="name" placeholder="Role Name" required />
+              </label>
+
+              <div id="permissions-container">
+
+                <!-- permissions rendered here -->
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" id="cancel-role-modal">
+                  Cancel
+                </button>
+
+                <button id="create-role-btn" type="submit">
+                  Create Role
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <div id="workspace-roles" class="chips"></div>
     </div>
   </div>
 
   <div class="grid grid--2">
     <div class="card">
-      <div class="card__head"><h3>Invitations</h3></div>
+      <div class="card__head">
+        <h3>Invitations</h3>
+      </div>
       <div id="workspace-invitations" class="stack"></div>
     </div>
     <div class="card">
-      <div class="card__head"><h3>Live invite feed</h3></div>
+      <div class="card__head">
+        <h3>Live invite feed</h3>
+      </div>
       <div id="workspace-feed" class="stack"></div>
     </div>
   </div>
 </section>
+
+<script>
+
+</script>
