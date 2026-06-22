@@ -76,7 +76,7 @@ export class PassportStrategy {
     );
 
     passport.use(
-      "forgetPasswordToken",
+      "forget_password_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.forgotPasswordTokenExtractor,
@@ -112,6 +112,6 @@ export class PassportStrategy {
   }
 
   private static forgotPasswordTokenExtractor(req: Request) {
-    return req.cookies?.forgetPasswordToken ?? null;
+    return req.cookies?.forget_password_token ?? null;
   }
 }

@@ -31,6 +31,8 @@
         window.location.href = "/dashboard/workspaces";
       } catch (error) {
         toast(error.message);
+        document.getElementById("error-message").textContent =
+        error.message;
       }
     });
   }
@@ -47,6 +49,8 @@
         window.location.href = "/email";
       } catch (error) {
         toast(error.message);
+        document.getElementById("error-message").textContent =
+        error.message;
       }
     });
   }
@@ -83,8 +87,8 @@
         await request("/auth/reset-password", { method: "POST", body: toFormData(resetForm) });
         window.location.href = "/login";
       } catch (error) {
-        toast(error.message);
+        document.getElementById("error-message").textContent = error.message;
       }
-    });
+    }); 
   }
 })();

@@ -80,9 +80,15 @@ export class AuthValidator {
         }),
 
     password: Joi.string()
+        .min(8)
+        .max(128)
+        .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/)
         .required()
         .messages({
             "string.empty": "Password is required",
+            "string.min": "Password must be at least 8 characters",
+            "string.max": "Password cannot exceed 128 characters",
+            "string.pattern.base": "Password must contain uppercase, lowercase, number and special character",
             "any.required": "Password is required"
         })
 });
@@ -113,14 +119,8 @@ export class AuthValidator {
 });
 
     static changePassword = Joi.object({
-    token: Joi.string()
-        .required()
-        .messages({
-            "string.empty": "Token is required",
-            "any.required": "Token is required"
-        }),
-
-    password: Joi.string()
+        
+        password: Joi.string()
         .min(8)
         .max(128)
         .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/)
@@ -131,7 +131,17 @@ export class AuthValidator {
             "string.max": "Password cannot exceed 128 characters",
             "string.pattern.base": "Password must contain uppercase, lowercase, number and special character",
             "any.required": "Password is required"
-        })
+        }),
+        
+        otp: Joi.string()
+            .trim()
+            .pattern(/^\d{6}$/)
+            .required()
+            .messages({
+                "string.empty": "OTP is required",
+                "string.pattern.base": "OTP must be exactly 6 digits",
+                "any.required": "OTP is required"
+            }),
 });
 
     static refreshToken = Joi.object({
