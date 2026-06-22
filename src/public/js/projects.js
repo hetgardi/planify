@@ -44,6 +44,87 @@
       .forEach((m) => closeModal(m.id));
   });
 
+  async function loadIndex() {
+    const host = qs("#project-list");
+    const workspaceId = body.dataset.workspaceId;
+    try {
+      const response = await request(
+        `/workspace/${workspaceId}/projects/myProjects`,
+      );
+      const projects = Array.isArray(response.data) ? response.data : [];
+      if (host) {
+        host.innerHTML = projects.length
+          ? projects
+              .map(
+                (project) => `
+            <a class="card" href="/dashboard/workspaces/${workspaceId}/projects/${project.id}">
+              <div class="card__head">
+                <h3>${escapeHtml(project.name)}</h3>
+                <span class="badge">${escapeHtml(project.status || `#${project.status_id}`)}</span>
+              </div>
+              <p class="muted">${escapeHtml(project.description || "No description")}</p>
+              <small>Start date: ${escapeHtml(project.start_date || "N/A")}</small>
+              <small>End date: ${escapeHtml(project.end_date || "N/A")}</small>
+              <div class="project-members">
+                
+              </div>
+            </a>
+          `,
+              )
+              .join("")
+          : `<p class="muted">No projects yet.</p>`;
+      }
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  loadIndex();
+
+  // load project template
+  async function loadProjectTemplate() {
+    const host = qs("#project-template-list");
+    if (!host) return;
+    try {
+      const response = await request("/workspace/project/template");
+      console.log("Project Template ", response.data);
+      const projectTemplate = Array.isArray(response.data) ? response.data : [];
+      host.innerHTML = projectTemplate.length
+        ? projectTemplate
+            .map(
+              (temp) => `
+          <option value="${escapeHtml(temp.id)}">${escapeHtml(temp.name)}</option>
+        `,
+            )
+            .join("")
+        : `<p class="muted">No project templates yet.</p>`;
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  loadProjectTemplate();
+
+  // creat project
+  const creatProjectForm = qs("#create-project-form");
+  if (creatProjectForm) {
+    creatProjectForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const payload = payloadFromForm(creatProjectForm);
+      try {
+        await request(`/workspace/${workspaceId}/projects`, {
+          method: "POST",
+          body: payload,
+        });
+        toast("Project created successfully");
+        closeModal("create-project-modal");
+        loadIndex();
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+  }
+
   /* ─────────────────────────────────────────
      1.  Load project meta
   ───────────────────────────────────────── */
@@ -51,9 +132,11 @@
   async function loadProject() {
     const meta = qs("#project-meta");
     try {
-      const response = await request(`/workspace/${workspaceId}/projects`);
+      const response = await request(
+        `/workspace/${workspaceId}/projects/myProjects`,
+      );
       console.log("response.data", response.data);
-      const project = response.data;
+      const project = response.data.find((p) => p.id == projectId);
       if (meta) {
         meta.innerHTML = `
           <strong>${escapeHtml(project.name)}</strong> —
@@ -66,8 +149,6 @@
     }
   }
 
-  loadProject();
-
   /* ─────────────────────────────────────────
      2.  Load project roles → chips + invite select
   ───────────────────────────────────────── */
@@ -76,7 +157,9 @@
     // TODO: replace with your actual roles endpoint for project scope
     // e.g. request(`/workspace/${workspaceId}/projects/${projectId}/roles`)
     try {
-      const response = await request(`/workspace/${workspaceId}/roles`);
+      const response = await request(
+        `/workspace/${workspaceId}/projects/${projectId}/roles`,
+      );
       const roles = Array.isArray(response.data) ? response.data : [];
 
       /* Chips */
@@ -499,8 +582,9 @@
     try {
       // TODO: replace with your project-invitations endpoint
       const response = await request(
-        `/workspace/${workspaceId}/projects/${projectId}/invitations`,
+        `/workspace/${workspaceId}/projects/${projectId}/invitation/pending `,
       );
+      console.log("Pending Invite : ", response);
       const invitations = Array.isArray(response.data) ? response.data : [];
       container.innerHTML = invitations.length
         ? invitations

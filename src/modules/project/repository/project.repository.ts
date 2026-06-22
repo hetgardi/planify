@@ -401,4 +401,100 @@ export default class ProjectRepository {
 
     return rows as { id: number; name: string; description: string }[];
   }
+
+  //------------------------------------
+  // get pending invitation for user
+  //------------------------------------
+  async getMyPendingInvitations(
+    projectId: number,
+    userId: number,
+  ): Promise<Project[]> {
+    const [rows] = await this.pool.query<RowDataPacket[]>(
+      `
+        SELECT
+            pi.*
+        FROM project_invitations pi
+        WHERE pi.project_id = ?
+        AND pi.user_id = ?
+        AND pi.status_id = 1
+        AND pi.deleted_at IS NULL
+        AND pi.invited_by IN (
+            SELECT wm.user_id
+            FROM workspace_members wm
+            WHERE wm.workspace_id = ?
+            AND wm.deleted_at IS NULL
+        )
+        `,
+      [projectId, userId, projectId],
+    );
+
+    return rows as Project[];
+  }
+
+  //------------------------------------
+  // get all pending project invitations for a user
+  //------------------------------------
+  async getAllPendingProjectInvitations(userId: number): Promise<any[]> {
+    const query = `
+      SELECT 
+          pi.id,
+          pi.project_id,
+          p.name AS project_name,
+          p.workspace_id,
+          w.name AS workspace_name,
+          u.email AS invited_by_email,
+          pr.name AS role_name,
+          ist.name AS status,
+          pi.created_at
+      FROM project_invitations pi
+      INNER JOIN projects p ON p.id = pi.project_id
+      INNER JOIN workspaces w ON w.id = p.workspace_id
+      INNER JOIN users u ON u.id = pi.invited_by
+      INNER JOIN project_roles pr ON pr.id = pi.role_id
+      INNER JOIN invitation_statuses ist ON ist.id = pi.status_id
+      WHERE pi.user_id = ? 
+        AND pi.status_id = 1 
+        AND pi.deleted_at IS NULL
+      ORDER BY pi.created_at DESC
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [userId]);
+    return rows;
+  }
+
+  //------------------------------------
+  // get project invitation by id
+  //------------------------------------
+  async getProjectInvitationById(invitationId: number): Promise<any | null> {
+    const query = `SELECT * FROM project_invitations WHERE id = ? AND deleted_at IS NULL`;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [invitationId]);
+    return rows.length ? rows[0] : null;
+  }
+
+  //------------------------------------
+  // update project invitation status
+  //------------------------------------
+  async updateProjectInvitationStatus(
+    invitationId: number,
+    statusId: number,
+    connection?: PoolConnection,
+  ): Promise<void> {
+    const runner = connection ?? this.pool;
+    const query = `UPDATE project_invitations SET status_id = ? WHERE id = ? AND deleted_at IS NULL`;
+    await runner.query(query, [statusId, invitationId]);
+  }
+
+  //------------------------------------
+  // add member to project
+  //------------------------------------
+  async addProjectMember(
+    projectId: number,
+    userId: number,
+    roleId: number,
+    connection?: PoolConnection,
+  ): Promise<void> {
+    const runner = connection ?? this.pool;
+    const query = `INSERT INTO project_members (project_id, user_id, role_id) VALUES (?, ?, ?)`;
+    await runner.query(query, [projectId, userId, roleId]);
+  }
 }
+

@@ -40,17 +40,17 @@ export default class ProjectService {
     //   throw new BadRequestException("Required fields are missing");
     // }
 
-    // const hasPermission = await this.workspaceService.hasPermission(
-    //   data.user_id,
-    //   data.workspace_id,
-    //   "workspace:project:create",
-    // );
+    const hasPermission = await this.workspaceService.hasPermission(
+      user_id,
+      workspace_id,
+      "workspace:project:create",
+    );
 
-    // if (!hasPermission) {
-    //   throw new UnauthorizedException(
-    //     "You don't have permission to create projects",
-    //   );
-    // }
+    if (!hasPermission) {
+      throw new UnauthorizedException(
+        "You don't have permission to create projects",
+      );
+    }
 
     // 2. duplicate check
     // const existing = await this.projectRepo.findByName(
@@ -308,4 +308,92 @@ export default class ProjectService {
     const roles = await this.projectRepo.getAvailableRoles(projectId);
     return roles;
   }
+
+  //-------------------------
+  // get pending invitation of user
+  //-------------------------
+  async getMyPendingInvitations(
+    projectId: number,
+    userId: number,
+  ): Promise<Project[]> {
+    return await this.projectRepo.getMyPendingInvitations(projectId, userId);
+  }
+
+  //------------------------------------
+  // get all pending project invitations
+  //------------------------------------
+  async getAllPendingProjectInvitations(userId: number): Promise<any[]> {
+    return await this.projectRepo.getAllPendingProjectInvitations(userId);
+  }
+
+  //------------------------------------
+  // accept project invitation
+  //------------------------------------
+  async acceptProjectInvitation(invitationId: number, userId: number): Promise<void> {
+    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new BadRequestException("Invitation not found");
+    }
+
+    if (invitation.status_id !== 1) {
+      throw new BadRequestException("This invitation has already been processed");
+    }
+
+    if (invitation.user_id !== userId) {
+      throw new UnauthorizedException("This invitation does not belong to you");
+    }
+
+    const isAlreadyMember = await this.projectRepo.isProjectMember(
+      invitation.project_id,
+      userId,
+    );
+    if (isAlreadyMember) {
+      throw new ConflictException("User is already a member of this project");
+    }
+
+    const connection = await this.projectRepo.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      // update status to Accepted (2)
+      await this.projectRepo.updateProjectInvitationStatus(invitationId, 2, connection);
+
+      // add as member
+      await this.projectRepo.addProjectMember(
+        invitation.project_id,
+        userId,
+        invitation.role_id,
+        connection,
+      );
+
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
+  //------------------------------------
+  // decline project invitation
+  //------------------------------------
+  async declineProjectInvitation(invitationId: number, userId: number): Promise<void> {
+    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new BadRequestException("Invitation not found");
+    }
+
+    if (invitation.status_id !== 1) {
+      throw new BadRequestException("This invitation has already been processed");
+    }
+
+    if (invitation.user_id !== userId) {
+      throw new UnauthorizedException("This invitation does not belong to you");
+    }
+
+    // update status to Declined (4)
+    await this.projectRepo.updateProjectInvitationStatus(invitationId, 4);
+  }
 }
+

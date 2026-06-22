@@ -308,4 +308,41 @@ export class ProjectController {
       next(error);
     }
   };
+
+  //------------------------------------
+  // GET /invitation/pending
+  //------------------------------------
+  public getMyPendingInvitations = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      const projects = await this.projectService.getMyPendingInvitations(
+        projectId,
+        currentUser.id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: projects,
+        message: "Pending invitations fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

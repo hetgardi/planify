@@ -779,4 +779,20 @@ export default class WorkspaceService {
       throw error;
     }
   }
+
+  async getProjectTemplateList(): Promise<
+    {
+      id: number;
+      name: string;
+      description: string;
+    }[]
+  > {
+    try {
+      const projectTemplateList =
+        await this.workspaceRepo.getProjectTemplateList();
+      return projectTemplateList;
+    } catch (error) {
+      throw error;
+    }
+  }
 }
