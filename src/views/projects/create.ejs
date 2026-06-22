@@ -1,5 +1,5 @@
 <section class="card form-card">
-  <form id="project-form" class="form stack" data-workspace-id="<%= workspaceId %>">
+  <form id="create-project-form" class="form stack" data-workspace-id="<%= workspaceId %>">
     <label>
       <span>Name</span>
       <input name="name" type="text" placeholder="Sprint 12" required />
@@ -11,11 +11,8 @@
     <div class="grid grid--2">
       <label>
         <span>Template</span>
-        <select name="template_type_id">
-          <option value="1">Scrum</option>
-          <option value="2">Kanban</option>
-          <option value="3">Roadmap</option>
-          <option value="4">Custom</option>
+        <select id="project-template-list" name="template_type_id">
+          <!-- Dynamically load template from API -->
         </select>
       </label>
       <label>
