@@ -73,8 +73,11 @@ export class AuthService {
     const tokens = this.generateTokens({
       id: user.id,
       email: user.email,
-      role: user.role,
+      role: user.role_id,
     });
+    // console.log('role is ',user.role_id);
+    
+    // console.log("login tokens", tokens);
 
     // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12); it removed bcz more research needed..
     await this.userRepo.update(user.id, tokens.refreshToken);
