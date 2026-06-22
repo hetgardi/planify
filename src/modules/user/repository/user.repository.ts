@@ -66,7 +66,7 @@ export class UserRepository {
     const userId = rows1[0].id;
     const query = `SELECT *
       FROM forget_password
-      WHERE user_id = 43
+      WHERE user_id = ?
       ORDER BY id DESC
       LIMIT 1;`
     const [rows] = await pool.execute<IUser[]>(
