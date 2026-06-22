@@ -44,7 +44,7 @@
       try {
         await request("/auth/forgot-password", { method: "POST", body: toFormData(forgotForm) });
         toast("OTP sent");
-        const email = forgotForm.querySelector('[name="email"]').value;
+        const email = document.getElementById("email").value;
         sessionStorage.setItem("forgotEmail", email);
         window.location.href = "/email";
       } catch (error) {
@@ -60,6 +60,7 @@
     document.addEventListener("DOMContentLoaded", async ()=> {
       try{
         const email = sessionStorage.getItem("forgotEmail");
+        console.log("sessionStorage: ", email)
         if(!email) return;
 
         const res = await fetch("/auth/getOtp", {

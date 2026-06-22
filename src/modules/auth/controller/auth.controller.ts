@@ -73,7 +73,7 @@ export class AuthController {
   });
 
   getOtp = catchAsync(async(req: Request, res: Response): Promise<void>=>{
-    // console.log("forget email: ", req.body.email);
+    console.log("forget email: ", req.body.email);
     const result = await this.authService.getOtp(req.body.email);
     // console.log("getOtp: ", result);
     res.json({
