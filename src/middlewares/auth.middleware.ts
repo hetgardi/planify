@@ -59,10 +59,8 @@ export class ValidationMiddleware {
             if (error) {
                 return res.status(400).json({
                     status: "error",
-                    message: "Validation failed",
-                    errors: error.details.map(
-                        (err) => err.message
-                    ),
+                    messages: "Validation failed.",
+                    errors: error.details[0].message,
                 });
             }
 
@@ -76,24 +74,22 @@ export class ValidationMiddleware {
 
 export class AuthMiddleware {
     static authenticateAccessToken() {
-        // console.log("hello from passport middleware");
-        
         return passport.authenticate(
-            "access-token",
+            "access_token",
             { session: false }
         );
     }
 
     static authenticateRefreshToken() {
         return passport.authenticate(
-            "refresh-token",
+            "refresh_token",
             { session: false }
         );
     }
 
     static authenticateForgotPasswordToken() {
         return passport.authenticate(
-            "forget-password-token",
+            "forget_password_token",
             { session: false }
         );
     }

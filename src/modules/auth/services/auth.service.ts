@@ -38,7 +38,7 @@ export class AuthService {
     password: string;
   }) {
     const existingUser = await this.userRepo.findByEmail(data.email);
-    if (existingUser) throw new ConflictException("Email already registered !");
+    if (existingUser) throw new UnauthorizedException("Email already registered !");
 
     const hashedPassword = await bcrypt.hash(data.password, 12);
     const user = await this.userRepo.create({
@@ -57,28 +57,28 @@ export class AuthService {
     return { user, ...tokens };
   }
 
+  async getOtp(email: string){
+    console.log("service forget email: ", email)
+    const row = await this.userRepo.getOtp(email);
+    if(!row) throw new UnauthorizedException("Email is not valid");
+
+    return row.otp;
+  }
+
   async login(data: { email: string; password: string }) {
     const user = await this.userRepo.findByEmail(data.email);
-    if (!user) throw new UnauthorizedException("Invalid Email !");
-
-    const isMatch = await bcrypt.compare(data.password, user.password_hash);
-    if (!isMatch) throw new UnauthorizedException("Invalid Password !");
-
-    // console.log("user deleted at " ,user.deleted_at);
-    
+    if (!user) throw new UnauthorizedException("Invalid Password or Email !");
+    const isMatch = await bcrypt.compare(data.password.trim(), user.password_hash);
+    if (!isMatch) throw new UnauthorizedException("Invalid Password or Email !");
     if(user.deleted_at) {
       throw new UnauthorizedException("Your Account Has Been Deleted !");
     }
-
+     
     const tokens = this.generateTokens({
       id: user.id,
       email: user.email,
       role: user.role_id,
     });
-    // console.log('role is ',user.role_id);
-    
-    // console.log("login tokens", tokens);
-
     // const hashedRefreshToken = await bcrypt.hash(tokens.refreshToken, 12); it removed bcz more research needed..
     await this.userRepo.update(user.id, tokens.refreshToken);
 
@@ -102,14 +102,14 @@ export class AuthService {
     if (!refreshToken) {
       throw new UnauthorizedException("Refresh Token Is Required !");
     }
-    console.log("refresh token get", refreshToken);
+    // console.log("refresh token get", refreshToken);
 
     let payload: JwtPayload;
     try {
       payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as JwtPayload;
-      console.log("refresh token verified", refreshToken);
+      // console.log("refresh token verified", refreshToken);
     } catch (err) {
-      console.log("refresh token not verified", refreshToken);
+      // console.log("refresh token not verified", refreshToken);
       throw new UnauthorizedException("Invalid refresh token");
     }
 
@@ -118,11 +118,11 @@ export class AuthService {
     if (!user.refresh_token) {
       throw new UnauthorizedException("No refresh token found for user");
     }
-    console.log("stored refresh token is", user.refresh_token);
+    // console.log("stored refresh token is", user.refresh_token);
 
     // const hashedIncomingRefreshToken = await bcrypt.hash(refreshToken, 12);
     if (refreshToken !== user.refresh_token) {
-      console.log("refresh token does not match stored hash");
+      // console.log("refresh token does not match stored hash");
       throw new UnauthorizedException("Refresh token invalid or expired");
     }
     // const isValid = await bcrypt.compare(
@@ -159,7 +159,7 @@ export class AuthService {
   async forgotPassword(data: { email: string }) {
     // Step 1: Check Is User Exists With This Email Id Or Not  
     const user = await this.userRepo.findByEmail(data.email);
-    if (!user) throw new UnauthorizedException("Invalid credentials !");
+    if (!user) throw new UnauthorizedException("Email is incorrect !");
 
     // Step 2: Check Is Any Otp Is Active Or Not Expired Then If Not Expired Then
     const userotpdetails = await this.userRepo.otpdetails(user.id);
@@ -240,7 +240,7 @@ export class AuthService {
 
   async resetPassword(token: string, newPassword: string, otp: string) {
     if (!token) {
-      throw new UnauthorizedException("invalid token");
+      throw new UnauthorizedException("Invalid token");
     }
 
     const decode = jwt.verify(
@@ -250,13 +250,13 @@ export class AuthService {
     const email = decode.email;
 
     if (!email) {
-      throw new UnauthorizedException("Invalid Credentials !");
+      throw new UnauthorizedException("Email is correct !");
     }
 
     const isValidOtp = await this.otpService.verifyOtp(email, otp);
 
     if (!isValidOtp) {
-      throw new UnauthorizedException("Otp Is Incorrect Please Check One More Time !");
+      throw new UnauthorizedException("Otp Is Incorrect. Please Check One More Time !");
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);

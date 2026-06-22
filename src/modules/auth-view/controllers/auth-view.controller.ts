@@ -12,6 +12,10 @@ export class AuthViewController {
     return res.render("auth/forget-password");
   };
 
+  emailPage = (req: Request, res: Response) => {
+    return res.render("auth/email");
+  }
+
   resetPassword = (req: Request, res: Response) => {
     return res.render("auth/reset-password");
   };
