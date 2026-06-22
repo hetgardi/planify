@@ -17,10 +17,18 @@ export class WorkspaceRoutes implements Routes {
   }
 
   private initializeRoutes(): void {
+    // get all pending workspace invitations for user
     this.router.get(
       "/invitations/pending",
       AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getPendingInvitations,
+    );
+
+    // get project template list
+    this.router.get(
+      "/project/template",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getProjectTemplateList,
     );
 
     // // Superadmin route
@@ -88,6 +96,13 @@ export class WorkspaceRoutes implements Routes {
       AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getRolePermissions,
     );
+
+    this.router.get(
+      "/:id/permissions",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspacePermissions,
+    );
+
     this.router.post(
       "/:id/roles",
       AuthMiddleware.authenticateAccessToken(),
