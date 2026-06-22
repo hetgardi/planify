@@ -48,8 +48,8 @@ export class AuthController {
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
-    // console.log("controller reached");
-    // console.log("user object in req",req.body);
+    console.log("controller reached");
+    console.log("user object in req",req.body);
     
     
     const result = await this.authService.login(req.body);
@@ -134,7 +134,9 @@ export class AuthController {
     // }
     const token = req.cookies.forgetPasswordToken as string;
     const { newPassword, otp } = req.body;
-
+    console.log('new password is',newPassword);
+    console.log('otp is',otp);
+    
     const result = await this.authService.resetPassword(token, newPassword, otp)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });

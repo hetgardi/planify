@@ -88,6 +88,8 @@ export class UserRepository {
 
   async updatePassword(userPassword: string, email: string) {
     const query = "update users set password_hash = ?,refresh_token = null where email = ?;"
+    console.log('user hashed password id ',userPassword,'email is ',email);
+    
     const [rows] = await pool.query<RowDataPacket[]>(query, [userPassword, email])
     return rows;
   }
@@ -105,7 +107,7 @@ export class UserRepository {
   }
 
   async logout(userId: number): Promise<void> {
-    const query = `update users set refresh_token = null, deleted_at = NOW() where id = ?;`
+    const query = `update users set refresh_token = null where id = ?;`
     const [rows] = await pool.execute<ResultSetHeader>(
       query, [userId]
     );
@@ -130,6 +132,8 @@ export class UserRepository {
        LIMIT 1`,
       [email]
     );
+    console.log('row is',rows);
+    
     return rows[0] ?? null;
   }
 

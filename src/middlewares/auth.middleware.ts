@@ -71,25 +71,24 @@ export class ValidationMiddleware {
     }
 }
 
-
 export class AuthMiddleware {
     static authenticateAccessToken() {
         return passport.authenticate(
-            "access-token",
+            "access_token",
             { session: false }
         );
     }
 
     static authenticateRefreshToken() {
         return passport.authenticate(
-            "refresh-token",
+            "refresh_token",
             { session: false }
         );
     }
 
     static authenticateForgotPasswordToken() {
         return passport.authenticate(
-            "forget-password-token",
+            "forget_password_token",
             { session: false }
         );
     }
