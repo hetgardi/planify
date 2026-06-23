@@ -55,6 +55,18 @@ export class ProjectRoutes implements Routes {
       this.controller.getAvailableRoles,
     );
 
+    // this.router.get(
+    //   "/:projectId/permissions",
+    //   AuthMiddleware.authenticateAccessToken(),
+    //   this.controller.getProjectPermissions,
+    // );
+
+    this.router.post(
+      "/:projectId/roles",
+      AuthMiddleware.authenticateAccessToken(),
+      this.controller.createProjectRole,
+    );
+
     this.router.post(
       "/:projectId/invite",
       AuthMiddleware.authenticateAccessToken(),

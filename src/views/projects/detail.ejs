@@ -1270,43 +1270,11 @@
             <fieldset
               style="border:1px solid var(--ink-100);border-radius:var(--radius-md);padding:14px 16px 16px;margin:0;">
               <legend style="font-size:12px;font-weight:600;color:var(--ink-700);padding:0 4px;">Permissions</legend>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:6px;">
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="create_task"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Create tasks
-                </label>
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="edit_task"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Edit tasks
-                </label>
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="delete_task"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Delete tasks
-                </label>
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="manage_sections"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Manage sections
-                </label>
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="invite_members"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Invite members
-                </label>
-                <label
-                  style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--ink-700);font-weight:400;">
-                  <input type="checkbox" name="permissions" value="manage_attachments"
-                    style="margin-top:2px;accent-color:var(--accent-600);" />
-                  Manage attachments
-                </label>
+              <!-- scrollable wrapper -->
+              <div style="max-height:240px;overflow-y:auto;padding-right:4px;margin-top:6px;">
+                <div id="project-role-permissions-grid"
+                  style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;">
+                </div>
               </div>
             </fieldset>
           </div>
@@ -1318,6 +1286,8 @@
       </form>
     </div>
   </div>
+
+
 
   <!-- ── Assign member modal ── -->
   <div id="assignee-modal" class="modal-overlay hidden" aria-hidden="true">

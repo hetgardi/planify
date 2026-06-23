@@ -293,7 +293,7 @@ export default class ProjectRepository {
   //for Frontend get names instead of ids
 
   async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
-    console.log("in get my project");
+    // console.log("in get my project");
     const [rows] = await this.pool.query<RowDataPacket[]>(
       `
             SELECT
@@ -325,8 +325,6 @@ export default class ProjectRepository {
             `,
       [userId, workspaceId],
     );
-
-    console.log(rows);
 
     return rows as Project[];
   }
@@ -431,6 +429,66 @@ export default class ProjectRepository {
     return rows as Project[];
   }
 
+  //-----------------------------------
+  // create role
+  //-----------------------------------
+  async createProjectRole(
+    workspaceId: number,
+    projectId: number,
+    data: { name: string; permissions: string[] },
+    connection?: PoolConnection,
+  ): Promise<any> {
+    const query_role = `INSERT INTO project_roles (project_id , workspace_id , name , is_system)
+    VALUES( ? , ? , ? , ?);`;
+
+    const permison_id_query = `SELECT id FROM permissions WHERE name IN (?)`;
+
+    const query_role_permission = `INSERT INTO project_role_permissions (project_role_id , permission_id)
+    VALUES( ? , ? );`;
+
+    const ownConnection = !connection;
+    const runner = connection ?? (await this.pool.getConnection());
+
+    try {
+      if (ownConnection) await runner.beginTransaction();
+
+      //insert proejct roel in project_role
+      const [roleResult] = await runner.query<ResultSetHeader>(query_role, [
+        projectId,
+        workspaceId,
+        data.name,
+        false,
+      ]);
+
+      const roleId = roleResult.insertId;
+
+      //insert permissions in project_role_permissions
+      if (data.permissions.length > 0) {
+        const [permissionIds] = await runner.query<RowDataPacket[]>(
+          permison_id_query,
+          [data.permissions],
+        );
+
+        for (const permission of permissionIds) {
+          await runner.query<RowDataPacket[]>(query_role_permission, [
+            roleId,
+            permission.id,
+          ]);
+        }
+      }
+
+      if (ownConnection) await runner.commit();
+      return {
+        roleId,
+      };
+    } catch (error) {
+      if (ownConnection) await runner.rollback();
+      throw error;
+    } finally {
+      if (ownConnection) runner.release();
+    }
+  }
+
   //------------------------------------
   // get all pending project invitations for a user
   //------------------------------------
@@ -466,7 +524,9 @@ export default class ProjectRepository {
   //------------------------------------
   async getProjectInvitationById(invitationId: number): Promise<any | null> {
     const query = `SELECT * FROM project_invitations WHERE id = ? AND deleted_at IS NULL`;
-    const [rows] = await this.pool.query<RowDataPacket[]>(query, [invitationId]);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      invitationId,
+    ]);
     return rows.length ? rows[0] : null;
   }
 
@@ -497,4 +557,3 @@ export default class ProjectRepository {
     await runner.query(query, [projectId, userId, roleId]);
   }
 }
-
