@@ -915,4 +915,26 @@ GROUP BY
     ]);
     return rows;
   }
+
+  //--------------------------------------
+  // get project templates
+  //-----------------------------------------
+  async getProjectTemplateList(): Promise<
+    {
+      id: number;
+      name: string;
+      description: string;
+    }[]
+  > {
+    const query = `
+      SELECT id, name , description
+      FROM project_template_types
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query);
+    return rows as {
+      id: number;
+      name: string;
+      description: string;
+    }[];
+  }
 }

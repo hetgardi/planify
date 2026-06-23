@@ -114,7 +114,6 @@ export class PassportStrategy {
   }
 
   private static forgotPasswordTokenExtractor(req: Request) {
-    console.log("Extracting forgot password token from cookies:", req.cookies.forgetPasswordToken);
-    return req.cookies?.forgetPasswordToken ?? null;
+    return req.cookies?.forget_password_token ?? null;
   }
 }

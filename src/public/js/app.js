@@ -36,7 +36,8 @@
       : await response.text();
 
     if (!response.ok || (payload && payload.success === false)) {
-      throw new Error(payload?.message || `Request failed (${response.status})`);
+      console.log("Payload: ", payload)
+      throw new Error(payload?.errors || payload?.messages || payload?.message || `Request failed (${response.status})`);
     }
 
     return payload;

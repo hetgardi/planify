@@ -31,6 +31,8 @@
         window.location.href = "/dashboard/workspaces";
       } catch (error) {
         toast(error.message);
+        document.getElementById("error-message").textContent =
+        error.message;
       }
     });
   }
@@ -42,11 +44,13 @@
       try {
         await request("/auth/forgot-password", { method: "POST", body: toFormData(forgotForm) });
         toast("OTP sent");
-        const email = forgotForm.querySelector('[name="email"]').value;
+        const email = document.getElementById("email").value;
         sessionStorage.setItem("forgotEmail", email);
         window.location.href = "/email";
       } catch (error) {
         toast(error.message);
+        document.getElementById("error-message").textContent =
+        error.message;
       }
     });
   }
@@ -56,6 +60,7 @@
     document.addEventListener("DOMContentLoaded", async ()=> {
       try{
         const email = sessionStorage.getItem("forgotEmail");
+        console.log("sessionStorage: ", email)
         if(!email) return;
 
         const res = await fetch("/auth/getOtp", {
@@ -83,8 +88,8 @@
         await request("/auth/reset-password", { method: "POST", body: toFormData(resetForm) });
         window.location.href = "/login";
       } catch (error) {
-        toast(error.message);
+        document.getElementById("error-message").textContent = error.message;
       }
-    });
+    }); 
   }
 })();

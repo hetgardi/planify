@@ -561,4 +561,32 @@ export class WorkspaceController {
       }
     },
   );
+
+  //------------------------------------------------------------
+  // retive all project templates
+  // GET /workspace/project/template
+  //------------------------------------------------------------------
+  public getProjectTemplateList = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const projectTemplateList =
+          await this.workspaceService.getProjectTemplateList();
+
+        generalResponse({
+          req,
+          res,
+          data: projectTemplateList,
+          message: "Project template list fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 }

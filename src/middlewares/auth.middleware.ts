@@ -59,7 +59,7 @@ export class ValidationMiddleware {
             if (error) {
                 return res.status(400).json({
                     status: "error",
-                    message: "Validation failed",
+                    messages: "Validation failed.",
                     errors: error.details[0].message,
                 });
             }

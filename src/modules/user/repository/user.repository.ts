@@ -66,13 +66,12 @@ export class UserRepository {
     const userId = rows1[0].id;
     const query = `SELECT *
       FROM forget_password
-      WHERE user_id = 43
+      WHERE user_id = ?
       ORDER BY id DESC
       LIMIT 1;`
     const [rows] = await pool.execute<IUser[]>(
       query, [userId]
     );
-    console.log(rows[0])
     return rows[0];
   }
 
@@ -81,7 +80,7 @@ export class UserRepository {
     const [rows] = await pool.execute<ResultSetHeader>(
       query, [hashedRefreshToken, user_id]
     )
-    console.log("update result:", rows);
+    // console.log("update result:", rows);
 
     return rows;
   }
@@ -95,7 +94,7 @@ export class UserRepository {
   }
 
   async findById(id: number): Promise<IUser | null> {
-    const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
+    const query = `SELECT id, first_name, last_name, email, password_hash, role_id, created_at, updated_at, refresh_token, deleted_at
        FROM users
        WHERE id = ? and deleted_at is null
        LIMIT 1`
@@ -123,17 +122,14 @@ export class UserRepository {
   //   return rows[0]?.refresh_token ?? null;
   // }
 
-  async findByEmail(email: string): Promise<IUser | null> {
-    console.log("login email: ", email)
+  async  findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash,role_id, created_at, updated_at, refresh_token, deleted_at
+      `SELECT id, first_name, last_name, email, password_hash, created_at, role_id, updated_at, refresh_token, deleted_at
        FROM users
        WHERE email = ? and deleted_at is null
        LIMIT 1`,
       [email]
     );
-    console.log('row is',rows);
-    
     return rows[0] ?? null;
   }
 
