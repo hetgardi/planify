@@ -309,6 +309,40 @@ export default class ProjectService {
     return roles;
   }
 
+  //--------------------------
+  // Create new role
+  //---------------------------
+  async createProjectRole(
+    projectId: number,
+    data: { name: string; permissions: string[] },
+  ): Promise<any> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    // add this later
+
+    // const hasPermission = await this.workspaceService.hasPermission(
+    //   userId,
+    //   project.workspace_id,
+    //   "workspace:role:create",
+    // );
+
+    // if (!hasPermission) {
+    //   throw new UnauthorizedException(
+    //     "You don't have permission to create role in this project",
+    //   );
+    // }
+
+    return await this.projectRepo.createProjectRole(
+      project.workspace_id,
+      projectId,
+      data,
+    );
+  }
+
   //-------------------------
   // get pending invitation of user
   //-------------------------
@@ -329,14 +363,20 @@ export default class ProjectService {
   //------------------------------------
   // accept project invitation
   //------------------------------------
-  async acceptProjectInvitation(invitationId: number, userId: number): Promise<void> {
-    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+  async acceptProjectInvitation(
+    invitationId: number,
+    userId: number,
+  ): Promise<void> {
+    const invitation =
+      await this.projectRepo.getProjectInvitationById(invitationId);
     if (!invitation) {
       throw new BadRequestException("Invitation not found");
     }
 
     if (invitation.status_id !== 1) {
-      throw new BadRequestException("This invitation has already been processed");
+      throw new BadRequestException(
+        "This invitation has already been processed",
+      );
     }
 
     if (invitation.user_id !== userId) {
@@ -356,7 +396,11 @@ export default class ProjectService {
       await connection.beginTransaction();
 
       // update status to Accepted (2)
-      await this.projectRepo.updateProjectInvitationStatus(invitationId, 2, connection);
+      await this.projectRepo.updateProjectInvitationStatus(
+        invitationId,
+        2,
+        connection,
+      );
 
       // add as member
       await this.projectRepo.addProjectMember(
@@ -378,14 +422,20 @@ export default class ProjectService {
   //------------------------------------
   // decline project invitation
   //------------------------------------
-  async declineProjectInvitation(invitationId: number, userId: number): Promise<void> {
-    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+  async declineProjectInvitation(
+    invitationId: number,
+    userId: number,
+  ): Promise<void> {
+    const invitation =
+      await this.projectRepo.getProjectInvitationById(invitationId);
     if (!invitation) {
       throw new BadRequestException("Invitation not found");
     }
 
     if (invitation.status_id !== 1) {
-      throw new BadRequestException("This invitation has already been processed");
+      throw new BadRequestException(
+        "This invitation has already been processed",
+      );
     }
 
     if (invitation.user_id !== userId) {
@@ -396,4 +446,3 @@ export default class ProjectService {
     await this.projectRepo.updateProjectInvitationStatus(invitationId, 4);
   }
 }
-

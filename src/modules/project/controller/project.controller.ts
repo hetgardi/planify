@@ -22,8 +22,6 @@ export class ProjectController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateProjectData;
-      console.log(body);
-
       const currentUser = req.user;
       const user_id = currentUser?.id;
       if (!user_id) {
@@ -302,6 +300,75 @@ export class ProjectController {
         res,
         data: roles,
         message: "Roles fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //-------------------------------------
+  // POST /workspace/:workspaceId/projects/:projectId/roles
+  //-------------------------------------
+  public createProjectRole = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      const project = await this.projectService.createProjectRole(
+        projectId,
+        req.body,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: project,
+        message: "Project role created successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //-----------------------\
+  // GET /workspace/:workspaceId/projects/:projectId/permissions
+  public getProjectPermissions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      // const permissions = await this.projectService.getProjectPermissions(
+      //   projectId,
+      //   currentUser.id,
+      // );
+
+      generalResponse({
+        req,
+        res,
+        // data: permissions,
+        message: "Permissions fetched successfully",
         statusCode: 200,
       });
     } catch (error) {
