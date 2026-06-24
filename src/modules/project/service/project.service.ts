@@ -1,7 +1,6 @@
 import ProjectRepository from "../repository/project.repository";
 import WorkspaceService from "../../workspace/service/workspace.service";
 
-
 import {
   BadRequestException,
   ConflictException,
@@ -14,12 +13,20 @@ import {
   Project,
   UpdateProjectData,
 } from "../dto/project.dto";
+import { Role } from "../../auth/interfaces/auth.interface";
 
 export default class ProjectService {
   private projectRepo = new ProjectRepository();
   private workspaceService = new WorkspaceService();
 
-  async createProject(data: CreateProjectData, workspace_id: number, user_id: number): Promise<Project> {
+  // ----------------------------------------
+  // create project
+  // ----------------------------------------
+  async createProject(
+    data: CreateProjectData,
+    workspace_id: number,
+    user_id: number,
+  ): Promise<Project> {
     // console.log("from services", data);
 
     // * validation did in joi schema, so skipping here for now
@@ -71,14 +78,19 @@ export default class ProjectService {
         user_id,
         connection,
       );
-      console.log('role id is ', creatorRoleId);
+      console.log("role id is ", creatorRoleId);
 
       if (!creatorRoleId) {
         throw new UnauthorizedException("User is not a workspace member");
       }
 
       // 3. create project
-      const project = await this.projectRepo.createProject(data, workspace_id, user_id, connection);
+      const project = await this.projectRepo.createProject(
+        data,
+        workspace_id,
+        user_id,
+        connection,
+      );
 
       // add creator as owner of the project
       // await this.projectRepo.addOwner(
@@ -96,8 +108,13 @@ export default class ProjectService {
       connection.release();
     }
   }
-
-  async sendInvitationToProject(projectId: number, invitedById: number, user_id: number, role_id: number): Promise<void> {
+  // send invitation to user to join project
+  async sendInvitationToProject(
+    projectId: number,
+    invitedById: number,
+    user_id: number,
+    role_id: number,
+  ): Promise<void> {
     // Check if the invited by is a member of the project and has permission to add members
     const isProjectMember = await this.projectRepo.isProjectMember(
       projectId,
@@ -112,7 +129,9 @@ export default class ProjectService {
     // );
 
     if (!isProjectMember /* || !hasPermission */) {
-      throw new UnauthorizedException("You don't have permission to invite members to this project");
+      throw new UnauthorizedException(
+        "You don't have permission to invite members to this project",
+      );
     }
 
     // Check if the user to be added is already a member of the project
@@ -126,11 +145,23 @@ export default class ProjectService {
     }
 
     // Send invitation logic here (e.g., send email, create invitation record, etc.)
-    await this.projectRepo.createProjectInvitation(projectId, invitedById, user_id, role_id);
-    
+    await this.projectRepo.createProjectInvitation(
+      projectId,
+      invitedById,
+      user_id,
+      role_id,
+    );
   }
 
-  async addMemberToProject(projectId: number, invitedById: number, user_id: number, role_id: number, status_id: number): Promise<void> {
+  // add member to project(invite member to project)
+
+  async addMemberToProject(
+    projectId: number,
+    invitedById: number,
+    user_id: number,
+    role_id: number,
+    status_id: number,
+  ): Promise<void> {
     // Check if the invited by is a member of the project and has permission to add members
     // const isProjectMember = await this.projectRepo.isProjectMember(
     //   projectId,
@@ -161,7 +192,14 @@ export default class ProjectService {
     try {
       await connection.beginTransaction();
       // Add the user to the project with the specified role
-      await this.projectRepo.addMemberToProject(projectId, invitedById, user_id, role_id, status_id, connection);
+      await this.projectRepo.addMemberToProject(
+        projectId,
+        invitedById,
+        user_id,
+        role_id,
+        status_id,
+        connection,
+      );
       await connection.commit();
     } catch (error) {
       await connection.rollback();
@@ -169,12 +207,15 @@ export default class ProjectService {
     } finally {
       connection.release();
     }
-  } 
+  }
 
+  // ----------------------------------------
+  // get project by id
+  // ----------------------------------------
   async getProjectById(projectId: number, userId: number): Promise<Project> {
     const project = await this.projectRepo.findById(projectId);
     // console.log('project ',project);
-    
+
     if (!project) {
       throw new BadRequestException("Project not found");
     }
@@ -242,4 +283,108 @@ export default class ProjectService {
 
     await this.projectRepo.deleteProject(projectId);
   }
+
+  //------------------------------
+  // get available roles
+  //------------------------------
+  async getAvailableRoles(
+    projectId: number,
+  ): Promise<{ id: number; name: string }[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const roles = await this.projectRepo.getAvailableRoles(projectId);
+    return roles;
+  }
+
+  //-------------------------
+  // get pending invitation of user
+  //-------------------------
+  async getMyPendingInvitations(
+    projectId: number,
+    userId: number,
+  ): Promise<Project[]> {
+    return await this.projectRepo.getMyPendingInvitations(projectId, userId);
+  }
+
+  //------------------------------------
+  // get all pending project invitations
+  //------------------------------------
+  async getAllPendingProjectInvitations(userId: number): Promise<any[]> {
+    return await this.projectRepo.getAllPendingProjectInvitations(userId);
+  }
+
+  //------------------------------------
+  // accept project invitation
+  //------------------------------------
+  async acceptProjectInvitation(invitationId: number, userId: number): Promise<void> {
+    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new BadRequestException("Invitation not found");
+    }
+
+    if (invitation.status_id !== 1) {
+      throw new BadRequestException("This invitation has already been processed");
+    }
+
+    if (invitation.user_id !== userId) {
+      throw new UnauthorizedException("This invitation does not belong to you");
+    }
+
+    const isAlreadyMember = await this.projectRepo.isProjectMember(
+      invitation.project_id,
+      userId,
+    );
+    if (isAlreadyMember) {
+      throw new ConflictException("User is already a member of this project");
+    }
+
+    const connection = await this.projectRepo.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      // update status to Accepted (2)
+      await this.projectRepo.updateProjectInvitationStatus(invitationId, 2, connection);
+
+      // add as member
+      await this.projectRepo.addProjectMember(
+        invitation.project_id,
+        userId,
+        invitation.role_id,
+        connection,
+      );
+
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
+  //------------------------------------
+  // decline project invitation
+  //------------------------------------
+  async declineProjectInvitation(invitationId: number, userId: number): Promise<void> {
+    const invitation = await this.projectRepo.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new BadRequestException("Invitation not found");
+    }
+
+    if (invitation.status_id !== 1) {
+      throw new BadRequestException("This invitation has already been processed");
+    }
+
+    if (invitation.user_id !== userId) {
+      throw new UnauthorizedException("This invitation does not belong to you");
+    }
+
+    // update status to Declined (4)
+    await this.projectRepo.updateProjectInvitationStatus(invitationId, 4);
+  }
 }
+

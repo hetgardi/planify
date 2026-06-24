@@ -48,8 +48,8 @@ export class AuthController {
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
-    // console.log("controller reached");
-    // console.log("user object in req",req.body);
+    console.log("controller reached");
+    console.log("user object in req",req.body);
     
     
     const result = await this.authService.login(req.body);
@@ -71,6 +71,15 @@ export class AuthController {
       message: 'Login successful'
     });
   });
+
+  getOtp = catchAsync(async(req: Request, res: Response): Promise<void>=>{
+    console.log("forget email: ", req.body.email);
+    const result = await this.authService.getOtp(req.body.email);
+    // console.log("getOtp: ", result);
+    res.json({
+      otp: result
+    })
+  })
 
   refreshToken = catchAsync(async (req: Request, res: Response) => {
     const refreshToken = req.cookies.refresh_token;
@@ -94,10 +103,16 @@ export class AuthController {
 
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.forgotPassword(req.body);
-    res.cookie("forgetPasswordToken", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
+    // console.log('Result: ', result);
+    res.cookie("forget_password_token", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
 
     generalResponse({ req, res, data: {otp : result.otp}, message: 'Otp Sended Successfully Check Your Email !' });
   });
+
+  // enterOtp = catchAsync(async (req: Request, res: Response) => {
+  //   const result = await this.authService.enterOtp(req.body);
+  //   res.cookie("otp", result.otp)
+  // })
 
   showResetPassword = catchAsync(async (req: Request, res: Response): Promise<void> => {
     // if (req.authUser) {
@@ -105,22 +120,26 @@ export class AuthController {
     //   return;
     // }
     const token = req.params.token as string
-    console.log("token is", token);
+    // console.log("token is", token);
 
     const result = await this.authService.showResetPassword(token)
     generalResponse({ req, res, data: result, message: 'unique url gererated..' });
 
   });
 
+
   reset_password = catchAsync(async (req: Request, res: Response) => {
     // if (req.authUser) {
     //   res.redirect('/dashboard');
     //   return;
     // }
-    const token = req.cookies.forgetPasswordToken as string;
-    const { newPassword, otp } = req.body;
+    const token = req.cookies.forget_password_token as string;
+    console.log("req.user: ", req.body)
+    const { password, otp } = req.body;
+    const newPassword = password;
 
-    const result = await this.authService.resetPassword(token, newPassword, otp)
+    const result = await this.authService.resetPassword(token, newPassword, otp);
+    console.log("auth.controller result: ",result)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });
 
@@ -143,7 +162,7 @@ export class AuthController {
   logout = catchAsync(async (req: Request, res: Response) => {
     const user = req.user;
     const user_id = user?.id;
-    console.log("user id is "+user_id);
+    // console.log("user id is " + user_id);
     
     if (!user_id) {
       throw new BadRequestException("User ID not found in request");

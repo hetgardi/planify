@@ -2,6 +2,7 @@ import passport from "passport";
 import { Strategy as JwtStrategy } from "passport-jwt";
 import { Request } from "express";
 import { UserRepository } from "../modules/user/repository/user.repository";
+import { log } from "node:console";
 
 export class PassportStrategy {
   static initialize() {
@@ -19,7 +20,7 @@ export class PassportStrategy {
     }
 
     passport.use(
-      "access-token",
+      "access_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.accessTokenExtractor,
@@ -51,7 +52,7 @@ export class PassportStrategy {
     );
 
     passport.use(
-      "refresh-token",
+      "refresh_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.refreshTokenExtractor,
@@ -76,7 +77,7 @@ export class PassportStrategy {
     );
 
     passport.use(
-      "forget-password-token",
+      "forget_password_token",
       new JwtStrategy(
         {
           jwtFromRequest: PassportStrategy.forgotPasswordTokenExtractor,
@@ -87,11 +88,12 @@ export class PassportStrategy {
           try {
             const userRepository = new UserRepository();
             const user = await userRepository.findById(payload.id);
-
+            // console.log("user from repo: ", user)
             if (!user) {
               return done(null, false);
             }
-
+            // console.log("user done");
+            
             return done(null, payload);
           } catch (error) {
             return done(error, false);
@@ -102,16 +104,16 @@ export class PassportStrategy {
   }
 
   private static accessTokenExtractor(req: Request) {
-    // console.log("Extracting access token from cookies:", req.cookies);
+    console.log("Extracting access token from cookies:", req.cookies.access_token);
     return req.cookies?.access_token ?? null;
   }
 
   private static refreshTokenExtractor(req: Request) {
-    // console.log("Extracting refresh token from cookies:", req.cookies);
+    console.log("Extracting refresh token from cookies:", req.cookies.refresh_token);
     return req.cookies?.refresh_token ?? null;
   }
 
   private static forgotPasswordTokenExtractor(req: Request) {
-    return req.cookies?.forgetPasswordToken ?? null;
+    return req.cookies?.forget_password_token ?? null;
   }
 }

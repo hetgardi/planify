@@ -14,7 +14,7 @@ export default class CommentRepository {
 
     async findById(commentId: number, connection?: PoolConnection): Promise<Comment | null>{
         const query = `
-            SELECT * FROM comments where comment_id = ?
+            SELECT * FROM comments where id = ?
         `;
 
         const runner = connection ?? this.pool;
@@ -45,6 +45,8 @@ export default class CommentRepository {
     }
 
     async createComment(data: CreateComment & {user_id: number, mentioned_user_id?: number}, connection?: PoolConnection): Promise<Comment> {
+        // console.log('task id ',data.task_id,' user id ',data.user_id, ' body markdown ',data.body_markdown, ' mentioned user id ',data.mentioned_user_id);
+        
         const query = `
             INSERT INTO comments (task_id, user_id, body_markdown) VALUES (?, ?, ?)
         `;
@@ -58,20 +60,21 @@ export default class CommentRepository {
         );
 
         const commentId = result.insertId;
-
+        // console.log('commentId is',commentId);
+        
         if(data.mentioned_user_id){
             await runner.query(
                 `INSERT INTO comment_mentions (comment_id, task_id, mentioned_user_id) VALUES (?, ?, ?)`,
                 [commentId, data.task_id, data.mentioned_user_id]
             )
         }
-
+        // console.log('Created comment with ID:', commentId);
         return (await this.findById(commentId, connection))!;
     }
 
     async updateComment(data: {commentId: number; body_markdown: string; mentioned_user_id?: number}, connection?: PoolConnection): Promise<Comment | null> {
         const query = `
-            UPDATE comments SET body_markdown = ? WHERE comment_id = ?
+            UPDATE comments SET body_markdown = ? WHERE id = ?
         `;
 
         const values = [data.body_markdown, data.commentId];

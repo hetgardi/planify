@@ -419,12 +419,18 @@ WHERE
         WHERE id = ?
     )
     AND wi.invited_by != ?
-    AND wi.status_id = 1
+    AND wi.status_id = ?
     AND wi.deleted_at IS NULL
 GROUP BY 
-    wi.id, wi.workspace_id, wi.invited_by, wi.status_id, wi.role_id, wi.created_at, wi.updated_at, w.name;
+    wi.id, wi.workspace_id, wi.invited_by, wi.status_id, wi.role_id, wi.created_at, wi.updated_at, w.name
     `;
-    const params: (number | string)[] = [userId, userId];
+
+    const statusId = await this.findStatusIdByStatusName("PENDING");
+    console.log("status id : ", statusId);
+    if (!statusId) {
+      throw new NotFoundException("Status not found");
+    }
+    const params: (number | string)[] = [userId, userId, statusId];
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
@@ -433,6 +439,7 @@ GROUP BY
       row.role = await this.getInvitationRoleName(row.role_id as number);
       row.invited_by_name = await this.getUserById(row.invited_by as number);
     }
+    console.log(rows);
     return rows as WorkspaceInvitation[] | [];
   }
 
@@ -633,6 +640,27 @@ GROUP BY
     return rows as WorkspaceInvitation[] | [];
   }
 
+  //-------------------------------------------------------
+  // get workspace permissions
+  //-------------------------------------------------------
+  async getWorkspacePermissions(
+    workspaceId: number,
+    connection?: PoolConnection,
+  ): Promise<{ permission: string }[] | []> {
+    const query = `
+      SELECT p.name as permission
+      FROM permissions p
+      JOIN workspace_role_permissions wrp ON wrp.permission_id = p.id
+      JOIN workspace_roles wr ON wr.id = wrp.workspace_role_id
+      WHERE wr.workspace_id = ?
+    `;
+    const params: (number | string)[] = [workspaceId];
+
+    const runner = connection ?? this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, params);
+    return rows as { permission: string }[] | [];
+  }
+
   // //----------------------------------
   // // get scope_id from name
   // //---------------------------------
@@ -716,10 +744,8 @@ GROUP BY
 
   async getAllWorkspaceRolePermissions(id: number) {
     const query = `
-      SELECT wr.*, wrp.permission_id , p.name as permission_name
+      SELECT wr.*
       FROM workspace_roles wr
-      LEFT JOIN workspace_role_permissions wrp ON wr.id = wrp.workspace_role_id
-      LEFT JOIN permissions p ON wrp.permission_id = p.id
       WHERE wr.workspace_id = ?
       ORDER BY wr.name;
     `;
@@ -729,8 +755,6 @@ GROUP BY
       id: number;
       workspace_id: number;
       name: string;
-      permission_name: string;
-      permission_id: number;
     }[];
   }
 
@@ -787,6 +811,8 @@ GROUP BY
     const runner = connection ?? (await this.pool.getConnection());
 
     try {
+      await runner.beginTransaction();
+
       // 1. Insert Workspace Role (Fixed: matching lengths of columns and values)
       const roleValues = [data.workspace_id, data.name];
 
@@ -795,11 +821,14 @@ GROUP BY
         roleValues,
       );
       const newRoleId = roleResult.insertId;
+      // console.log("new role created id : ", newRoleId);
 
       // 2. Fetch Permission IDs (Fixed: Wrapped in outer array for IN (?) syntax)
       const [permRows] = await runner.query<RowDataPacket[]>(query_perm_id, [
         data.permission,
       ]);
+
+      // console.log("permission rows : ", permRows);
 
       // If no matching permissions were found, rollback and bail out early
       if (permRows.length === 0) {
@@ -814,13 +843,14 @@ GROUP BY
         newRoleId,
         row.id,
       ]);
-
+      // console.log("role perm values : ", rolePermValues);
       await runner.query<ResultSetHeader>(query_role_perm, [rolePermValues]);
 
       await runner.commit();
 
       return { id: newRoleId, role: data.name };
     } catch (error) {
+      await runner.rollback();
       throw error;
     } finally {
       if (!connection) {
@@ -884,5 +914,27 @@ GROUP BY
       userId,
     ]);
     return rows;
+  }
+
+  //--------------------------------------
+  // get project templates
+  //-----------------------------------------
+  async getProjectTemplateList(): Promise<
+    {
+      id: number;
+      name: string;
+      description: string;
+    }[]
+  > {
+    const query = `
+      SELECT id, name , description
+      FROM project_template_types
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query);
+    return rows as {
+      id: number;
+      name: string;
+      description: string;
+    }[];
   }
 }

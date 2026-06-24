@@ -59,24 +59,42 @@ export class UserRepository {
     return user;
   }
 
+  async getOtp(email: string){
+    const query1 = `SELECT * FROM users WHERE email = ?`;
+    const [rows1] = await pool.execute<IUser[]>(query1, [email]);
+    console.log("rows1 ",rows1);
+    const userId = rows1[0].id;
+    const query = `SELECT *
+      FROM forget_password
+      WHERE user_id = ?
+      ORDER BY id DESC
+      LIMIT 1;`
+    const [rows] = await pool.execute<IUser[]>(
+      query, [userId]
+    );
+    return rows[0];
+  }
+
   async update(user_id: number, hashedRefreshToken: string) {
     const query = `update users set refresh_token = ? where id = ?;`
     const [rows] = await pool.execute<ResultSetHeader>(
       query, [hashedRefreshToken, user_id]
     )
-    console.log("update result:", rows);
+    // console.log("update result:", rows);
 
     return rows;
   }
 
   async updatePassword(userPassword: string, email: string) {
     const query = "update users set password_hash = ?,refresh_token = null where email = ?;"
+    console.log('user hashed password id ',userPassword,'email is ',email);
+    
     const [rows] = await pool.query<RowDataPacket[]>(query, [userPassword, email])
     return rows;
   }
 
   async findById(id: number): Promise<IUser | null> {
-    const query = `SELECT id, first_name, last_name, email, password_hash, created_at, updated_at, refresh_token, deleted_at
+    const query = `SELECT id, first_name, last_name, email, password_hash, role_id, created_at, updated_at, refresh_token, deleted_at
        FROM users
        WHERE id = ? and deleted_at is null
        LIMIT 1`
@@ -88,7 +106,7 @@ export class UserRepository {
   }
 
   async logout(userId: number): Promise<void> {
-    const query = `update users set refresh_token = null, deleted_at = NOW() where id = ?;`
+    const query = `update users set refresh_token = null where id = ?;`
     const [rows] = await pool.execute<ResultSetHeader>(
       query, [userId]
     );
@@ -106,14 +124,12 @@ export class UserRepository {
 
   async  findByEmail(email: string): Promise<IUser | null> {
     const [rows] = await pool.execute<IUser[]>(
-      `SELECT id, first_name, last_name, email, password_hash,role_id, created_at, updated_at, refresh_token, deleted_at
+      `SELECT id, first_name, last_name, email, password_hash, created_at, role_id, updated_at, refresh_token, deleted_at
        FROM users
        WHERE email = ? and deleted_at is null
        LIMIT 1`,
       [email]
     );
-    console.log('rows is ',rows);
-    
     return rows[0] ?? null;
   }
 
