@@ -128,6 +128,18 @@ export default class ProjectService {
     //   "project.addMember",
     // );
 
+    // whome to invite must be a member of the worksp
+    const isInvitedUserWorkspaceMember = await this.projectRepo.isUserWorkspaceMember(
+      invitedById,
+      projectId,
+    );
+
+    if (!isInvitedUserWorkspaceMember) {
+      throw new UnauthorizedException(
+        "You can only invite users who are members of the workspace",
+      );
+    }
+
     if (!isProjectMember /* || !hasPermission */) {
       throw new UnauthorizedException(
         "You don't have permission to invite members to this project",
