@@ -106,8 +106,9 @@ export class ProjectController {
       }
 
       const projectId = Number(req.params.projectId);
-      const invitedById = currentUser.id;
-      const { user_id, role_id, status_id } = req.body;
+      const user_id = currentUser.id;
+      // const invitedById = currentUser.id;
+      const { invitedById, role_id, status_id } = req.body;
 
       if (!user_id || !role_id || !status_id) {
         throw new BadRequestException(
@@ -118,7 +119,8 @@ export class ProjectController {
       if (isNaN(projectId) || !projectId) {
         throw new BadRequestException("Invalid project id");
       }
-
+      console.log('project id',projectId,'invitedbt',invitedById,'user id',user_id,'roleid',role_id,'status id',status_id);
+      
       await this.projectService.addMemberToProject(
         projectId,
         invitedById,
