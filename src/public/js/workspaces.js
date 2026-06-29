@@ -221,13 +221,13 @@
               (invite) => `
           <div class="card">
             <div class="card__head">
-              <h3>${escapeHtml(invite.workspace_name || invite.workspace_id)}</h3>
+              <h3>${escapeHtml(invite.workspace_name || invite.workspace_id || invite.project_name || invite.project_id)}</h3>
               <span class="badge">${escapeHtml(invite.status || "pending")}</span>
             </div>
             <p class="muted">${escapeHtml(invite.role || "")}</p>
             <div class="topbar__actions">
-              <button class="button" data-accept="${invite.id}">Accept</button>
-              <button class="button button--ghost" data-decline="${invite.id}">Decline</button>
+              <button class="button" data-accept="${invite.id}" data-type="${invite.project_id ? "project" : "workspace"}"> Accept</button>
+              <button class="button button--ghost" data-decline="${invite.id}" data-type="${invite.project_id ? "project" : "workspace"}">Decline</button>
             </div>
           </div>
         `,
@@ -237,12 +237,12 @@
 
       host.querySelectorAll("[data-accept]").forEach((button) => {
         button.addEventListener("click", () =>
-          processInvite(button.getAttribute("data-accept"), "accept"),
+          processInvite(button.getAttribute("data-accept"), "accept", button),
         );
       });
       host.querySelectorAll("[data-decline]").forEach((button) => {
         button.addEventListener("click", () =>
-          processInvite(button.getAttribute("data-decline"), "decline"),
+          processInvite(button.getAttribute("data-decline"), "decline", button),
         );
       });
     } catch (error) {
@@ -250,11 +250,18 @@
     }
   }
 
-  async function processInvite(id, action) {
+  async function processInvite(id, action, button) {
     try {
-      await request(`/workspace/invitations/${id}/${action}`, {
-        method: "PATCH",
-      });
+      const type = button.getAttribute("data-type");
+      if (type === "project") {
+        await request(`/workspace/project/invitation/${id}/${action}`, {
+          method: "PATCH",
+        });
+      } else {
+        await request(`/workspace/invitations/${id}/${action}`, {
+          method: "PATCH",
+        });
+      }
       toast(`Invitation ${action}ed`);
       loadPending();
     } catch (error) {
@@ -360,6 +367,7 @@
       try {
         const payload = Object.fromEntries(new FormData(form).entries());
         payload.role_id = Number(payload.role_id);
+        console.log(payload);
         await request(`/workspace/${workspaceId}/invite`, {
           method: "POST",
           body: payload,

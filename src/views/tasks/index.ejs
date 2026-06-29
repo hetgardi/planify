@@ -1,0 +1,599 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --border: #e7e9ee;
+            --border-2: #d0d3dc;
+            --text: #15181f;
+            --muted: #6b7180;
+            --hint: #a8adba;
+            --accent: #3c4ee3;
+            --accent-l: #e7e9fd;
+            --success: #1f9d6c;
+            --warn: #c47f17;
+            --danger: #d4453c;
+            --radius: 8px;
+            --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --mono: "IBM Plex Mono", ui-monospace, monospace;
+        }
+
+        body {
+            font-family: var(--font);
+            font-size: 13px;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        /* ── Page shell ── */
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 28px 20px 64px;
+        }
+
+        /* ── Header ── */
+        .page-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .page-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            flex: 1;
+        }
+
+        /* ── View toggle ── */
+        .view-seg {
+            display: flex;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: var(--surface);
+        }
+
+        .view-seg button {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: none;
+            border: none;
+            border-right: 1px solid var(--border);
+            padding: 7px 13px;
+            font-family: var(--font);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            cursor: pointer;
+            transition: background .12s, color .12s;
+            white-space: nowrap;
+        }
+
+        .view-seg button:last-child {
+            border-right: none;
+        }
+
+        .view-seg button i {
+            font-size: 15px;
+        }
+
+        .view-seg button:hover {
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .view-seg button.active {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        /* ── Card shell ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+
+        /* ── Views ── */
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* loading / error / empty */
+        .state-msg {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .state-msg i {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* ──────────────────────────────────────────
+       GANTT
+    ────────────────────────────────────────── */
+        .gantt-scroll {
+            overflow-x: auto;
+        }
+
+        .gantt {
+            min-width: 600px;
+        }
+
+        .gantt-head {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 2px;
+        }
+
+        .g-label-col {
+            width: 220px;
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--hint);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            padding-left: 4px;
+        }
+
+        .g-months {
+            flex: 1;
+            display: flex;
+        }
+
+        .g-month {
+            flex: 1;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--hint);
+            text-align: center;
+        }
+
+        .g-row {
+            display: flex;
+            align-items: center;
+            min-height: 38px;
+            border-bottom: 1px solid var(--bg);
+        }
+
+        .g-row:last-child {
+            border-bottom: none;
+        }
+
+        .g-row:hover .g-track {
+            background: #f9f9fb;
+        }
+
+        .g-name-cell {
+            width: 220px;
+            flex-shrink: 0;
+            padding-right: 14px;
+        }
+
+        .g-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .g-sub {
+            font-size: 11px;
+            color: var(--hint);
+            margin-top: 1px;
+        }
+
+        .g-track {
+            flex: 1;
+            position: relative;
+            height: 26px;
+            border-radius: 4px;
+            transition: background .1s;
+        }
+
+        .g-grid {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            pointer-events: none;
+        }
+
+        .g-grid-col {
+            flex: 1;
+            border-right: 1px solid var(--border);
+        }
+
+        .g-grid-col:last-child {
+            border-right: none;
+        }
+
+        .g-today {
+            position: absolute;
+            top: -6px;
+            bottom: -6px;
+            width: 1.5px;
+            background: var(--danger);
+            border-radius: 1px;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .g-today::after {
+            content: 'today';
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--danger);
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            white-space: nowrap;
+        }
+
+        .g-bar {
+            position: absolute;
+            top: 4px;
+            height: 18px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            cursor: default;
+            z-index: 1;
+            transition: opacity .12s;
+        }
+
+        .g-bar:hover {
+            opacity: .82;
+        }
+
+        .g-bar-progress {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, .28);
+            border-radius: 4px 0 0 4px;
+        }
+
+        .g-bar-label {
+            position: relative;
+            padding: 0 7px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            z-index: 1;
+        }
+
+        .g-no-date {
+            font-size: 12px;
+            color: var(--hint);
+            font-style: italic;
+            padding: 4px 0;
+        }
+
+        /* ──────────────────────────────────────────
+       KANBAN
+    ────────────────────────────────────────── */
+        .kanban-scroll {
+            overflow-x: auto;
+            padding-bottom: 6px;
+        }
+
+        .kanban {
+            display: flex;
+            gap: 12px;
+            min-width: max-content;
+        }
+
+        .k-col {
+            width: 230px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .k-col-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .k-col-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .k-col-count {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--border);
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+
+        .k-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 9px 10px;
+            margin-bottom: 7px;
+            cursor: pointer;
+            transition: border-color .12s, box-shadow .12s;
+        }
+
+        .k-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .k-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-l);
+        }
+
+        .k-card-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 7px;
+            line-height: 1.4;
+        }
+
+        .k-card-foot {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        /* ──────────────────────────────────────────
+       LIST
+    ────────────────────────────────────────── */
+        .list-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .list-table th {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--hint);
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            padding: 6px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .list-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--bg);
+            font-size: 12px;
+            vertical-align: middle;
+        }
+
+        .list-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .list-table tbody tr:hover td {
+            background: var(--bg);
+        }
+
+        .list-table td:first-child {
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        /* ──────────────────────────────────────────
+       Shared atoms
+    ────────────────────────────────────────── */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .pill-urgent {
+            background: #fbe9e7;
+            color: #d4453c;
+        }
+
+        .pill-high {
+            background: #fef3d7;
+            color: #c47f17;
+        }
+
+        .pill-medium {
+            background: var(--accent-l);
+            color: var(--accent);
+        }
+
+        .pill-low {
+            background: var(--bg);
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+
+        .pill-todo {
+            background: var(--bg);
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+
+        .pill-inprogress {
+            background: var(--accent-l);
+            color: var(--accent);
+        }
+
+        .pill-review {
+            background: #fef3d7;
+            color: #c47f17;
+        }
+
+        .pill-done {
+            background: #e3f6ec;
+            color: #1f9d6c;
+        }
+
+        .type-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .avatar-xs {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-l);
+            color: var(--accent);
+            font-size: 9px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .progress-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .progress-track {
+            width: 56px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .progress-label {
+            font-size: 11px;
+            color: var(--hint);
+            font-family: var(--mono);
+        }
+    </style>
+
+    <div class="page">
+
+        <div class="page-header">
+            <h1>
+                <%= projectId %> — Tasks
+            </h1>
+
+            <div class="view-seg" role="tablist" aria-label="Task view">
+                <button class="active" data-view="gantt" role="tab" aria-selected="true">
+                    <i class="ti ti-timeline" aria-hidden="true"></i> Gantt
+                </button>
+                <button data-view="kanban" role="tab" aria-selected="false">
+                    <i class="ti ti-layout-kanban" aria-hidden="true"></i> Board
+                </button>
+                <button data-view="list" role="tab" aria-selected="false">
+                    <i class="ti ti-list" aria-hidden="true"></i> List
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+
+            <!-- GANTT -->
+            <div id="view-gantt" class="view active" role="tabpanel" aria-label="Gantt view">
+                <div class="gantt-scroll">
+                    <div class="gantt" id="gantt-root">
+                        <div class="state-msg">
+                            <i class="ti ti-loader" aria-hidden="true"></i>
+                            Loading…
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KANBAN -->
+            <div id="view-kanban" class="view" role="tabpanel" aria-label="Board view">
+                <div class="kanban-scroll">
+                    <div class="kanban" id="kanban-root">
+                        <div class="state-msg">
+                            <i class="ti ti-loader" aria-hidden="true"></i>
+                            Loading…
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LIST -->
+            <div id="view-list" class="view" role="tabpanel" aria-label="List view">
+                <div style="overflow-x: auto;">
+                    <table class="list-table" id="list-root">
+                        <tbody>
+                            <tr>
+                                <td class="state-msg" colspan="7">
+                                    <i class="ti ti-loader" aria-hidden="true"></i>
+                                    Loading…
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
