@@ -540,7 +540,7 @@
     btn.addEventListener("click", async () => {
       if (!confirm("Delete this task? This cannot be undone.")) return;
       try {
-        await request(`/task/${taskId}`, { method: "DELETE" });
+        await request(`/task/${taskId}`, { method: "PATCH" });
         toast("Task deleted");
         qs("#task-panel").innerHTML =
           `<p class="muted">Select a task to see its details.</p>`;
