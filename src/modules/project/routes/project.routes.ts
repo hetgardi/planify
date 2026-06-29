@@ -16,9 +16,9 @@ export class ProjectRoutes implements Routes {
   }
   private initializeRoutes(): void {
     this.router.get(
-      "/:projectId/invitation/pending",
+      "/:projectId/invitation/status",
       AuthMiddleware.authenticateAccessToken(),
-      this.controller.getMyPendingInvitations,
+      this.controller.getProjectInvitationStatus,
     );
 
     this.router.post(
@@ -53,6 +53,18 @@ export class ProjectRoutes implements Routes {
       "/:projectId/roles",
       AuthMiddleware.authenticateAccessToken(),
       this.controller.getAvailableRoles,
+    );
+
+    // this.router.get(
+    //   "/:projectId/permissions",
+    //   AuthMiddleware.authenticateAccessToken(),
+    //   this.controller.getProjectPermissions,
+    // );
+
+    this.router.post(
+      "/:projectId/roles",
+      AuthMiddleware.authenticateAccessToken(),
+      this.controller.createProjectRole,
     );
 
     this.router.post(

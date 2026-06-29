@@ -465,6 +465,44 @@ export class WorkspaceController {
     },
   );
 
+  //----------------------------------------
+  // accept/decline project invitation
+  //----------------------------------------
+
+  public processProjectInvitation = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id || !currentUser.email) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+
+        const invitationId = parseInt(req.params.invitationId as string, 10);
+        const action = req.params.action as string;
+
+        if (isNaN(invitationId)) {
+          return next(new BadRequestException("Invalid invitation ID format"));
+        }
+        const workspace = await this.workspaceService.processProjectInvitation(
+          invitationId,
+          currentUser.id,
+          currentUser.email,
+          action,
+        );
+
+        generalResponse({
+          req,
+          res,
+          data: workspace,
+          message: "Invitation accepted successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
   // ----------------------------------
   // get role and permission
   // GET /workspace/roles

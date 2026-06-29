@@ -23,6 +23,11 @@ import { TaskRoutes } from "../modules/tasks/routes/tasks.route";
 import { ProjectViewRoutes } from "../modules/project-view/routes/project-view.route";
 import { CommentRoutes } from "../modules/comments/routes/comment.route";
 import { AttachmentRoutes } from "../modules/attachment/routes/attachment.routes";
+import { KanbanRoutes } from "../modules/kanban/routes/kanban.routes";
+import { KanbanViewRoutes } from "../modules/kanban-view/routes/kanban-view.routes";
+// ─── Gantt chart module ───────────────────────────────────────────────────────
+import { GanttRoutes } from "../modules/gantt/routes/gantt.routes";
+import { GanttViewRoutes } from "../modules/gantt-view/routes/gantt-view.routes";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -38,12 +43,16 @@ export function buildApiRouter(): Router {
     new TaskRoutes(),
     new CommentRoutes(),
     new AttachmentRoutes(),
+    new KanbanRoutes(),
+    new GanttRoutes(),       // ← Gantt API routes
 
     /* View Routes */
     new AuthViewRoutes(),
     new DashboardViewRoutes(),
     new WorkspaceViewRoutes(),
     new ProjectViewRoutes(),
+    new KanbanViewRoutes(),
+    new GanttViewRoutes(),   // ← Gantt view route
   ];
 
   // Mount each route class on the router

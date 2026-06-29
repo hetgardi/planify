@@ -90,6 +90,13 @@ export class WorkspaceRoutes implements Routes {
       this.workspaceController.declineInvitation,
     );
 
+    // Accept / decline Project Invitations
+    this.router.patch(
+      "/project/invitation/:invitationId/:action",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.processProjectInvitation,
+    );
+
     // CRUD for role and permission
     this.router.get(
       "/:id/roles",

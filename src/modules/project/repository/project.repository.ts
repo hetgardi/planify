@@ -4,9 +4,13 @@ import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import {
   CreateProjectData,
   Project,
+  ProjectMember,
   UpdateProjectData,
 } from "../dto/project.dto";
-import { BadRequestException } from "../../../common/helpers/response/http-exception";
+import {
+  BadRequestException,
+  NotFoundException,
+} from "../../../common/helpers/response/http-exception";
 import { Role } from "../../auth/interfaces/auth.interface";
 
 export default class ProjectRepository {
@@ -77,6 +81,17 @@ export default class ProjectRepository {
       throw new Error(`Project with id ${id} not found`);
     }
     return row;
+  }
+
+  async findUserByEmail(
+    email: string,
+  ): Promise<{ id: number; email: string } | null> {
+    const query = `SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL`;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [email]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as { id: number; email: string };
   }
 
   // -----------------------------
@@ -150,6 +165,27 @@ export default class ProjectRepository {
       data.user_id,
       roleResultOwner.insertId,
     ]);
+  }
+
+  async isUserAlreadyInvited(
+    projectId: number,
+    userId: number,
+  ): Promise<boolean> {
+    const query = `
+      SELECT id
+      FROM project_invitations
+      WHERE project_id = ?
+        AND user_id = ?
+        AND status_id = 1 
+        AND deleted_at IS NULL
+    `;
+
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
+
+    return rows.length > 0;
   }
 
   async createProjectInvitation(
@@ -248,6 +284,28 @@ export default class ProjectRepository {
     return rows.length ? rows[0].role_id : null;
   }
 
+  async isUserWorkspaceMember(
+    workspaceId: number,
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<boolean> {
+    const runner = connection ?? this.pool;
+
+    const [rows] = await runner.query<RowDataPacket[]>(
+      `
+      SELECT id
+      FROM workspace_members
+      WHERE workspace_id = ?
+      AND user_id = ?
+      AND deleted_at IS NULL
+      LIMIT 1
+      `,
+      [workspaceId, userId],
+    );
+
+    return rows.length > 0;
+  }
+
   // -----------------------------
   // check duplicate project name
   // -----------------------------
@@ -293,7 +351,7 @@ export default class ProjectRepository {
   //for Frontend get names instead of ids
 
   async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
-    console.log("in get my project");
+    // console.log("in get my project");
     const [rows] = await this.pool.query<RowDataPacket[]>(
       `
             SELECT
@@ -325,8 +383,6 @@ export default class ProjectRepository {
             `,
       [userId, workspaceId],
     );
-
-    console.log(rows);
 
     return rows as Project[];
   }
@@ -405,30 +461,97 @@ export default class ProjectRepository {
   //------------------------------------
   // get pending invitation for user
   //------------------------------------
-  async getMyPendingInvitations(
+  async getProjectInvitationStatus(
     projectId: number,
-    userId: number,
+    workspaceId: number,
   ): Promise<Project[]> {
     const [rows] = await this.pool.query<RowDataPacket[]>(
       `
-        SELECT
-            pi.*
-        FROM project_invitations pi
-        WHERE pi.project_id = ?
-        AND pi.user_id = ?
-        AND pi.status_id = 1
-        AND pi.deleted_at IS NULL
-        AND pi.invited_by IN (
-            SELECT wm.user_id
-            FROM workspace_members wm
-            WHERE wm.workspace_id = ?
+    SELECT
+        pi.*, 
+        u.first_name AS invited_by_first_name, 
+        u.last_name AS invited_by_last_name, 
+        CONCAT(iu.first_name, ' ', iu.last_name) AS invited_user_name, -- Fetches the full name directly
+        pr.name AS role_name, 
+        ps.name AS status_name
+    FROM project_invitations pi
+    JOIN users u ON u.id = pi.invited_by
+    LEFT JOIN users iu ON iu.id = pi.user_id -- Added to fetch the invited user's data
+    JOIN project_roles pr ON pr.id = pi.role_id
+    JOIN invitation_statuses ps ON ps.id = pi.status_id
+    WHERE pi.project_id = ?
+      AND pi.invited_by IN (
+          SELECT wm.user_id
+          FROM workspace_members wm
+          WHERE wm.workspace_id = ?
             AND wm.deleted_at IS NULL
-        )
-        `,
-      [projectId, userId, projectId],
+      );
+    `,
+      [projectId, workspaceId],
     );
 
+    // No more loops or extra database queries needed!
     return rows as Project[];
+  }
+
+  //-----------------------------------
+  // create role
+  //-----------------------------------
+  async createProjectRole(
+    workspaceId: number,
+    projectId: number,
+    data: { name: string; permissions: string[] },
+    connection?: PoolConnection,
+  ): Promise<any> {
+    const query_role = `INSERT INTO project_roles (project_id , workspace_id , name , is_system)
+    VALUES( ? , ? , ? , ?);`;
+
+    const permison_id_query = `SELECT id FROM permissions WHERE name IN (?)`;
+
+    const query_role_permission = `INSERT INTO project_role_permissions (project_role_id , permission_id)
+    VALUES( ? , ? );`;
+
+    const ownConnection = !connection;
+    const runner = connection ?? (await this.pool.getConnection());
+
+    try {
+      if (ownConnection) await runner.beginTransaction();
+
+      //insert proejct roel in project_role
+      const [roleResult] = await runner.query<ResultSetHeader>(query_role, [
+        projectId,
+        workspaceId,
+        data.name,
+        false,
+      ]);
+
+      const roleId = roleResult.insertId;
+
+      //insert permissions in project_role_permissions
+      if (data.permissions.length > 0) {
+        const [permissionIds] = await runner.query<RowDataPacket[]>(
+          permison_id_query,
+          [data.permissions],
+        );
+
+        for (const permission of permissionIds) {
+          await runner.query<RowDataPacket[]>(query_role_permission, [
+            roleId,
+            permission.id,
+          ]);
+        }
+      }
+
+      if (ownConnection) await runner.commit();
+      return {
+        roleId,
+      };
+    } catch (error) {
+      if (ownConnection) await runner.rollback();
+      throw error;
+    } finally {
+      if (ownConnection) runner.release();
+    }
   }
 
   //------------------------------------
@@ -466,8 +589,25 @@ export default class ProjectRepository {
   //------------------------------------
   async getProjectInvitationById(invitationId: number): Promise<any | null> {
     const query = `SELECT * FROM project_invitations WHERE id = ? AND deleted_at IS NULL`;
-    const [rows] = await this.pool.query<RowDataPacket[]>(query, [invitationId]);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      invitationId,
+    ]);
     return rows.length ? rows[0] : null;
+  }
+
+  //--------------------------------------
+  // find findProjectMember by project id and user id
+  // -------------------------------------
+  async findProjectMember(
+    projectId: number,
+    userId: number,
+  ): Promise<ProjectMember | null> {
+    const query = `SELECT * FROM project_members WHERE project_id = ? AND user_id = ? AND deleted_at IS NULL`;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
+    return rows.length > 0 ? (rows as ProjectMember[])[0] : null;
   }
 
   //------------------------------------
@@ -477,10 +617,15 @@ export default class ProjectRepository {
     invitationId: number,
     statusId: number,
     connection?: PoolConnection,
-  ): Promise<void> {
+  ): Promise<any> {
     const runner = connection ?? this.pool;
     const query = `UPDATE project_invitations SET status_id = ? WHERE id = ? AND deleted_at IS NULL`;
     await runner.query(query, [statusId, invitationId]);
+    const invitation = await this.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new NotFoundException("Invitation not found");
+    }
+    return invitation;
   }
 
   //------------------------------------
@@ -491,10 +636,14 @@ export default class ProjectRepository {
     userId: number,
     roleId: number,
     connection?: PoolConnection,
-  ): Promise<void> {
+  ): Promise<any> {
     const runner = connection ?? this.pool;
     const query = `INSERT INTO project_members (project_id, user_id, role_id) VALUES (?, ?, ?)`;
-    await runner.query(query, [projectId, userId, roleId]);
+    const [result] = await runner.query<ResultSetHeader>(query, [
+      projectId,
+      userId,
+      roleId,
+    ]);
+    return result;
   }
 }
-

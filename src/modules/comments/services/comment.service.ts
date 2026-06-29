@@ -13,9 +13,7 @@ export class CommentService{
             const comment = await this.commentRepository.findCommentsByTaskId(taskId);
 
             if(!comment){
-                throw new ConflictException(
-                    `No Comment found`
-                );
+                return [];
             }
 
             return comment;

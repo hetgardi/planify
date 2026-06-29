@@ -425,6 +425,32 @@ GROUP BY
     wi.id, wi.workspace_id, wi.invited_by, wi.status_id, wi.role_id, wi.created_at, wi.updated_at, w.name
     `;
 
+    const query_project = `
+    SELECT 
+    pi.id,
+    pi.project_id,
+    pi.invited_by,
+    pi.status_id,
+    pi.role_id,
+    pi.created_at,
+    pi.updated_at,
+    p.name as project_name,
+    COUNT(pm.user_id) as member_count
+FROM 
+    project_invitations pi
+JOIN 
+    projects p ON pi.project_id = p.id
+LEFT JOIN 
+    project_members pm ON pi.project_id = pm.project_id
+WHERE 
+    pi.user_id = ?
+    AND pi.invited_by != ?
+    AND pi.status_id = ?
+    AND pi.deleted_at IS NULL
+GROUP BY 
+    pi.id, pi.project_id, pi.invited_by, pi.status_id, pi.role_id, pi.created_at, pi.updated_at, p.name
+    `;
+
     const statusId = await this.findStatusIdByStatusName("PENDING");
     console.log("status id : ", statusId);
     if (!statusId) {
@@ -434,13 +460,24 @@ GROUP BY
 
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(query, params);
+
+    const params_project: (number | string)[] = [userId, userId, statusId];
+    const [rows_project] = await runner.query<RowDataPacket[]>(
+      query_project,
+      params_project,
+    );
+
     for (const row of rows) {
       row.status = await this.getInvitationStatusName(row.status_id as number);
       row.role = await this.getInvitationRoleName(row.role_id as number);
       row.invited_by_name = await this.getUserById(row.invited_by as number);
     }
-    console.log(rows);
-    return rows as WorkspaceInvitation[] | [];
+    for (const row of rows_project) {
+      row.status = await this.getInvitationStatusName(row.status_id as number);
+      row.role = await this.getInvitationRoleName(row.role_id as number);
+      row.invited_by_name = await this.getUserById(row.invited_by as number);
+    }
+    return [...rows, ...rows_project] as WorkspaceInvitation[] | [];
   }
 
   //--------------------------

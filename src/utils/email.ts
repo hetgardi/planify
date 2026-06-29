@@ -18,7 +18,7 @@
 // import nodemailer from 'nodemailer';
 // import { env } from '../config';
 
-// interface EmailOptions {
+// interface EmailOpnpotions {
 //   to: string;
 //   subject: string;
 //   html: string;
