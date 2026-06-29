@@ -164,6 +164,16 @@ export default class ProjectService {
       throw new ConflictException("User is already a member of this project");
     }
 
+    // check if the user has already been invited to the project
+    const isAlreadyInvited = await this.projectRepo.isUserAlreadyInvited(
+      projectId,
+      user_id,
+    );
+
+    if (isAlreadyInvited) {
+      throw new ConflictException("User has already been invited to this project");
+    }
+
     // Send invitation logic here (e.g., send email, create invitation record, etc.)
     await this.projectRepo.createProjectInvitation(
       projectId,

@@ -167,6 +167,27 @@ export default class ProjectRepository {
     ]);
   }
 
+  async isUserAlreadyInvited(
+    projectId: number,
+    userId: number,
+  ): Promise<boolean> {
+    const query = `
+      SELECT id
+      FROM project_invitations
+      WHERE project_id = ?
+        AND user_id = ?
+        AND status_id = 1 
+        AND deleted_at IS NULL
+    `;
+
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
+
+    return rows.length > 0;
+  }
+
   async createProjectInvitation(
     projectId: number,
     invitedById: number,
