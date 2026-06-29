@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planify — Kanban Board</title>
+  <style>
+    /* ── CSS Variables ── */
+    :root {
+      --ink-900: #15181f;
+      --ink-700: #3a3f4b;
+      --ink-500: #6b7180;
+      --ink-300: #a8adba;
+      --ink-100: #e7e9ee;
+      --paper-0:  #ffffff;
+      --paper-50: #f7f8fa;
+      --paper-100:#eef0f4;
+
+      --accent-600: #3c4ee3;
+      --accent-500: #4d5ef0;
+      --accent-100: #e7e9fd;
+      --accent-50:  #f3f4fe;
+
+      --danger-500: #d4453c;
+      --danger-100: #fbe9e7;
+      --success-500:#1f9d6c;
+      --success-100:#e3f6ec;
+      --warn-500:   #c47f17;
+      --warn-100:   #fef3d7;
+
+      --radius-sm:  6px;
+      --radius-md:  10px;
+      --radius-lg:  16px;
+      --shadow-card:0 1px 2px rgba(21,24,31,.04),0 1px 1px rgba(21,24,31,.03);
+      --shadow-pop: 0 16px 40px rgba(21,24,31,.16),0 4px 10px rgba(21,24,31,.08);
+      --font-ui:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+      --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper-50);
+      color: var(--ink-900);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--paper-0);
+      border-bottom: 1px solid var(--ink-100);
+      flex-shrink: 0;
+    }
+
+    .topbar__back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-500);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      transition: background .15s;
+    }
+    .topbar__back:hover { background: var(--paper-100); color: var(--ink-900); }
+
+    .topbar__title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-900);
+      flex: 1;
+    }
+
+    .topbar__project-name {
+      font-size: 12px;
+      color: var(--ink-500);
+      font-family: var(--font-mono);
+    }
+
+    /* ── Board container ── */
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 16px 20px 24px;
+      gap: 14px;
+      scroll-snap-type: x mandatory;
+    }
+
+    /* ── Kanban column ── */
+    .kb-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 280px;
+      max-width: 300px;
+      height: 100%;
+      background: var(--paper-100);
+      border-radius: var(--radius-lg);
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      border: 1px solid var(--ink-100);
+    }
+
+    .kb-column.drag-over {
+      background: var(--accent-50);
+      border-color: var(--accent-500);
+    }
+
+    .kb-column__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--ink-100);
+      flex-shrink: 0;
+    }
+
+    .kb-column__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .kb-column__name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-900);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kb-column__count {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-500);
+      background: var(--paper-0);
+      border: 1px solid var(--ink-100);
+      border-radius: 999px;
+      padding: 1px 7px;
+    }
+
+    .kb-column__cards {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Empty column drop zone */
+    .kb-column__empty {
+      font-size: 12px;
+      color: var(--ink-300);
+      text-align: center;
+      padding: 20px 8px;
+      border: 2px dashed var(--ink-100);
+      border-radius: var(--radius-md);
+      pointer-events: none;
+    }
+
+    /* ── Task card ── */
+    .kb-card {
+      background: var(--paper-0);
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      cursor: grab;
+      box-shadow: var(--shadow-card);
+      transition: box-shadow .15s, transform .15s, border-color .15s;
+      user-select: none;
+    }
+    .kb-card:hover {
+      box-shadow: 0 4px 12px rgba(21,24,31,.1);
+      border-color: var(--ink-300);
+    }
+    .kb-card.dragging {
+      opacity: .5;
+      transform: scale(.98);
+      cursor: grabbing;
+    }
+    .kb-card.is-selected {
+      border-color: var(--accent-500);
+      box-shadow: 0 0 0 3px var(--accent-100);
+    }
+
+    .kb-card__title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-900);
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .kb-card__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .kb-card__footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .kb-card__assignees {
+      display: flex;
+      gap: -4px;
+    }
+
+    .avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-100);
+      color: var(--accent-600);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--paper-0);
+      flex-shrink: 0;
+    }
+
+    .kb-card__due {
+      font-size: 11px;
+      color: var(--ink-500);
+      font-family: var(--font-mono);
+    }
+    .kb-card__due.overdue { color: var(--danger-500); font-weight: 600; }
+
+    /* ── Badges ── */
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .badge--urgent  { background:#fbe9e7; color:var(--danger-500); }
+    .badge--high    { background:#fff3e0; color:var(--warn-500); }
+    .badge--medium  { background:var(--accent-50);  color:var(--accent-600); }
+    .badge--low     { background:var(--paper-100);  color:var(--ink-500); }
+    .badge--todo    { background:var(--paper-100);  color:var(--ink-500); }
+    .badge--in_progress { background:var(--accent-50);  color:var(--accent-600); }
+    .badge--review  { background:var(--warn-100);   color:var(--warn-500); }
+    .badge--done    { background:var(--success-100);color:var(--success-500); }
+    .badge--bug     { background:#fbe9e7; color:var(--danger-500); }
+    .badge--story   { background:var(--accent-50);  color:var(--accent-600); }
+    .badge--task    { background:var(--paper-100);  color:var(--ink-500); }
+    .badge--epic    { background:#f3e8ff; color:#6d28d9; }
+    .badge--subtask { background:var(--paper-100);  color:var(--ink-300); }
+
+    /* ── Unsectioned column ── */
+    .kb-column--unsectioned .kb-column__head {
+      background: repeating-linear-gradient(
+        45deg,
+        var(--paper-100),
+        var(--paper-100) 5px,
+        var(--paper-50) 5px,
+        var(--paper-50) 10px
+      );
+    }
+
+    /* ── Detail panel (side drawer) ── */
+    .detail-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(21,24,31,.35);
+      z-index: 50;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .detail-overlay.hidden { display: none; }
+
+    .detail-panel {
+      width: 420px;
+      max-width: 100%;
+      background: var(--paper-0);
+      height: 100%;
+      overflow-y: auto;
+      box-shadow: var(--shadow-pop);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-panel__head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--ink-100);
+      flex-shrink: 0;
+    }
+    .detail-panel__title {
+      flex: 1;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-900);
+      word-break: break-word;
+    }
+    .detail-panel__close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-500);
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+    .detail-panel__close:hover { background: var(--paper-100); color: var(--ink-900); }
+
+    .detail-panel__body {
+      flex: 1;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .detail-cell { display: flex; flex-direction: column; gap: 3px; }
+    .detail-cell__label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--ink-300);
+    }
+    .detail-cell__value {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-900);
+    }
+
+    /* Editable select inside detail panel */
+    .detail-cell select {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 5px 8px;
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      background: var(--paper-0);
+      color: var(--ink-900);
+      cursor: pointer;
+    }
+    .detail-cell select:focus { outline: 2px solid var(--accent-500); }
+
+    .panel-section { display: flex; flex-direction: column; gap: 6px; }
+    .panel-section__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-section__head h4 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-700);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .desc-text {
+      font-size: 13px;
+      color: var(--ink-700);
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: var(--paper-50);
+      border: 1px solid var(--ink-100);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .desc-empty { color: var(--ink-300); font-style: italic; font-size: 13px; }
+
+    .assignee-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--ink-100);
+      background: var(--paper-0);
+      color: var(--ink-900);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color .15s, background .15s;
+    }
+    .btn:hover { border-color: var(--ink-300); background: var(--paper-50); }
+    .btn--primary { background: var(--accent-600); border-color: var(--accent-600); color:#fff; }
+    .btn--primary:hover { background: var(--accent-500); border-color: var(--accent-500); }
+    .btn--ghost { background: transparent; border-color: transparent; color: var(--ink-500); }
+    .btn--ghost:hover { background: var(--paper-100); color: var(--ink-900); }
+    .btn--danger { background: var(--danger-100); border-color: #f6cfc9; color: var(--danger-500); }
+    .btn--sm { padding: 4px 8px; font-size: 12px; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--ink-900);
+      color: #fff;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-pop);
+      animation: slideIn .2s ease;
+    }
+    .toast.error { background: var(--danger-500); }
+    @keyframes slideIn {
+      from { transform: translateY(8px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+
+    /* Loading skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, var(--paper-100) 25%, var(--ink-100) 50%, var(--paper-100) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: var(--radius-sm);
+      height: 80px;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* Spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--ink-100);
+      border-top-color: var(--accent-500);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Scrollbar */
+    .kb-column__cards::-webkit-scrollbar,
+    .board-wrap::-webkit-scrollbar { height: 6px; width: 6px; }
+    .kb-column__cards::-webkit-scrollbar-thumb,
+    .board-wrap::-webkit-scrollbar-thumb { background: var(--ink-100); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Top bar ── -->
+  <header class="topbar" data-workspace-id="<%= workspaceId %>" data-project-id="<%= projectId %>">
+    <a class="topbar__back" href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>">
+      ← Back to project
+    </a>
+    <div class="topbar__title" id="board-title">
+      <span class="spinner" id="title-spinner"></span>
+    </div>
+    <span class="topbar__project-name" id="topbar-project-name"></span>
+  </header>
+
+  <!-- ── Board ── -->
+  <div class="board-wrap" id="board-wrap">
+    <!-- Columns injected by JS -->
+    <div style="padding:40px;color:var(--ink-300);font-size:13px;" id="board-loading">
+      Loading board…
+    </div>
+  </div>
+
+  <!-- ── Detail side-panel ── -->
+  <div class="detail-overlay hidden" id="detail-overlay">
+    <aside class="detail-panel" id="detail-panel" role="dialog" aria-modal="true" aria-label="Task details">
+      <div class="detail-panel__head">
+        <h2 class="detail-panel__title" id="dp-title">—</h2>
+        <button class="detail-panel__close" id="dp-close" aria-label="Close">✕</button>
+      </div>
+      <div class="detail-panel__body">
+
+        <!-- Quick edit: status + priority -->
+        <div class="detail-grid">
+          <div class="detail-cell">
+            <span class="detail-cell__label">Status</span>
+            <select id="dp-status" data-field="status_id">
+              <option value="1">Todo</option>
+              <option value="2">In Progress</option>
+              <option value="3">Review</option>
+              <option value="4">Done</option>
+            </select>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-cell__label">Priority</span>
+            <select id="dp-priority" data-field="priority_id">
+              <option value="1">Low</option>
+              <option value="2">Medium</option>
+              <option value="3">High</option>
+              <option value="4">Urgent</option>
+            </select>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-cell__label">Type</span>
+            <span class="detail-cell__value" id="dp-type">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-cell__label">Section</span>
+            <span class="detail-cell__value" id="dp-section">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-cell__label">Due date</span>
+            <span class="detail-cell__value" id="dp-due">—</span>
+          </div>
+          <div class="detail-cell">
+            <span class="detail-cell__label">Progress</span>
+            <span class="detail-cell__value" id="dp-progress">—</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="panel-section">
+          <div class="panel-section__head"><h4>Description</h4></div>
+          <div id="dp-desc" class="desc-text desc-empty">No description.</div>
+        </div>
+
+        <!-- Assignees -->
+        <div class="panel-section">
+          <div class="panel-section__head"><h4>Assignees</h4></div>
+          <div id="dp-assignees" style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font-size:12px;color:var(--ink-300);">None</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button class="btn btn--ghost btn--sm" id="dp-close-btn">Close</button>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ── Toast container ── -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    // ── Constants ──────────────────────────────────────────────────────────────
+    const WORKSPACE_ID = Number(document.querySelector('.topbar').dataset.workspaceId);
+    const PROJECT_ID   = Number(document.querySelector('.topbar').dataset.projectId);
+
+    const PRIORITY_LABELS = { 1:'Low', 2:'Medium', 3:'High', 4:'Urgent' };
+    const PRIORITY_CLASSES = { 1:'low', 2:'medium', 3:'high', 4:'urgent' };
+    const STATUS_LABELS  = { 1:'Todo', 2:'In Progress', 3:'Review', 4:'Done' };
+    const STATUS_CLASSES = { 1:'todo', 2:'in_progress', 3:'review', 4:'done' };
+    const TYPE_CLASSES   = { 1:'bug', 2:'story', 3:'task', 4:'epic', 5:'subtask' };
+
+    // Column color palette (fallback)
+    const COLUMN_COLORS = ['#6b7280','#3c4ee3','#1f9d6c','#c47f17','#d4453c','#6d28d9','#0369a1'];
+
+    let boardData   = null;   // full board response
+    let selectedTask = null;  // currently open task object
+    let dragTaskId   = null;  // task being dragged
+    let dragSectionId = null; // origin section
+
+    // ── Auth header from cookie ────────────────────────────────────────────────
+    function getAuthHeader() {
+      // Reads access_token from cookie (httpOnly flag must be off for JS to read)
+      const match = document.cookie.match(/access_token=([^;]+)/);
+      return match ? { 'Authorization': `Bearer ${match[1]}` } : {};
+    }
+
+    // ── API helpers ────────────────────────────────────────────────────────────
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+        ...options,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || 'Request failed');
+      return json.data;
+    }
+
+    // ── Toast ──────────────────────────────────────────────────────────────────
+    function toast(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = 'toast' + (type === 'error' ? ' error' : '');
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // ── Format date ───────────────────────────────────────────────────────────
+    function fmtDate(d) {
+      if (!d) return null;
+      const date = new Date(d);
+      return date.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    }
+
+    function isOverdue(d) {
+      if (!d) return false;
+      return new Date(d) < new Date();
+    }
+
+    // ── Build card HTML ───────────────────────────────────────────────────────
+    function buildCard(task) {
+      const pClass   = PRIORITY_CLASSES[task.priority_id] || 'medium';
+      const pLabel   = PRIORITY_LABELS[task.priority_id]  || 'Medium';
+      const sClass   = STATUS_CLASSES[task.status_id]     || 'todo';
+      const sLabel   = STATUS_LABELS[task.status_id]      || 'Todo';
+      const tClass   = TYPE_CLASSES[task.task_type_id]    || 'task';
+      const tLabel   = (task.task_type_name || 'Task').toLowerCase();
+
+      const dueStr   = fmtDate(task.due_date);
+      const overdue  = isOverdue(task.due_date);
+      const dueHtml  = dueStr
+        ? `<span class="kb-card__due ${overdue ? 'overdue' : ''}" title="${overdue ? 'Overdue!' : ''}">${dueStr}</span>`
+        : '';
+
+      const avatars = (task.assignees || []).slice(0,4).map(a => {
+        const initials = ((a.first_name||'')[0]||'') + ((a.last_name||'')[0]||'');
+        return `<span class="avatar" title="${a.first_name} ${a.last_name}">${initials.toUpperCase()}</span>`;
+      }).join('');
+
+      const card = document.createElement('div');
+      card.className = 'kb-card';
+      card.setAttribute('draggable', 'true');
+      card.dataset.taskId    = task.id;
+      card.dataset.sectionId = task.section_id ?? '';
+      card.dataset.projectId = task.project_id;
+
+      card.innerHTML = `
+        <div class="kb-card__title">${escHtml(task.title)}</div>
+        <div class="kb-card__meta">
+          <span class="badge badge--${pClass}">${pLabel}</span>
+          <span class="badge badge--${sClass}">${sLabel}</span>
+          <span class="badge badge--${tClass}">${tLabel}</span>
+        </div>
+        <div class="kb-card__footer">
+          <div class="kb-card__assignees">${avatars}</div>
+          ${dueHtml}
+        </div>
+      `;
+
+      // Click → open detail panel
+      card.addEventListener('click', () => openDetail(task));
+
+      // Drag events
+      card.addEventListener('dragstart', e => {
+        dragTaskId    = task.id;
+        dragSectionId = task.section_id ?? null;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragend', () => card.classList.remove('dragging'));
+
+      return card;
+    }
+
+    // ── Build column HTML ─────────────────────────────────────────────────────
+    function buildColumn(col, colorIdx) {
+      const color  = col.color || COLUMN_COLORS[colorIdx % COLUMN_COLORS.length];
+      const isNone = col.id === -1; // unsectioned sentinel
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'kb-column' + (isNone ? ' kb-column--unsectioned' : '');
+      wrapper.dataset.sectionId = col.id;
+
+      wrapper.innerHTML = `
+        <div class="kb-column__head">
+          <span class="kb-column__dot" style="background:${color};"></span>
+          <span class="kb-column__name">${escHtml(col.name)}</span>
+          <span class="kb-column__count" id="col-count-${col.id}">${col.tasks.length}</span>
+        </div>
+        <div class="kb-column__cards" id="col-cards-${col.id}" data-section-id="${col.id}">
+          ${col.tasks.length === 0
+            ? '<div class="kb-column__empty">Drop tasks here</div>'
+            : ''
+          }
+        </div>
+      `;
+
+      const cardsEl = wrapper.querySelector('.kb-column__cards');
+
+      // Inject cards
+      for (const task of col.tasks) {
+        cardsEl.appendChild(buildCard(task));
+      }
+
+      // Drop zone events
+      wrapper.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        wrapper.classList.add('drag-over');
+      });
+      wrapper.addEventListener('dragleave', e => {
+        if (!wrapper.contains(e.relatedTarget)) wrapper.classList.remove('drag-over');
+      });
+      wrapper.addEventListener('drop', async e => {
+        e.preventDefault();
+        wrapper.classList.remove('drag-over');
+        if (dragTaskId === null) return;
+
+        const newSectionId = col.id === -1 ? null : col.id;
+        if (dragSectionId === newSectionId) return; // no-op
+
+        await moveTask(dragTaskId, newSectionId, col);
+        dragTaskId = null;
+      });
+
+      return wrapper;
+    }
+
+    // ── Render board ──────────────────────────────────────────────────────────
+    function renderBoard(data) {
+      boardData = data;
+
+      document.getElementById('board-title').textContent    = '📋 Kanban Board';
+      document.getElementById('topbar-project-name').textContent = data.project_name;
+
+      const wrap = document.getElementById('board-wrap');
+      wrap.innerHTML = '';
+
+      let idx = 0;
+      for (const col of data.columns) {
+        wrap.appendChild(buildColumn(col, idx++));
+      }
+
+      // Unsectioned tasks column (always last)
+      if (data.unsectioned_tasks && data.unsectioned_tasks.length > 0) {
+        const noneCol = {
+          id: -1,
+          name: 'Unsectioned',
+          color: '#a8adba',
+          tasks: data.unsectioned_tasks,
+        };
+        wrap.appendChild(buildColumn(noneCol, idx));
+      }
+
+      if (data.columns.length === 0 && (!data.unsectioned_tasks || data.unsectioned_tasks.length === 0)) {
+        wrap.innerHTML = `
+          <div style="margin:auto;text-align:center;color:var(--ink-300);">
+            <div style="font-size:32px;margin-bottom:8px;">📋</div>
+            <div>No sections yet. Go back and add sections to this project.</div>
+          </div>`;
+      }
+    }
+
+    // ── Load board from API ───────────────────────────────────────────────────
+    async function loadBoard() {
+      try {
+        const data = await apiFetch(`/api/kanban/projects/${PROJECT_ID}`);
+        renderBoard(data);
+      } catch (err) {
+        document.getElementById('board-wrap').innerHTML =
+          `<div style="margin:auto;color:var(--danger-500);font-size:13px;">
+             Failed to load board: ${escHtml(err.message)}
+           </div>`;
+        toast(err.message, 'error');
+      } finally {
+        document.getElementById('board-loading')?.remove();
+      }
+    }
+
+    // ── Move task (drag drop) ─────────────────────────────────────────────────
+    async function moveTask(taskId, newSectionId, targetCol) {
+      // Optimistic: move the card in the DOM immediately
+      const card    = document.querySelector(`.kb-card[data-task-id="${taskId}"]`);
+      const fromEl  = card?.parentElement;
+      const toEl    = document.getElementById(`col-cards-${targetCol.id}`);
+
+      if (card && toEl) {
+        // Remove empty placeholder if present
+        toEl.querySelector('.kb-column__empty')?.remove();
+        toEl.appendChild(card);
+        card.dataset.sectionId = newSectionId ?? '';
+
+        // Update counts
+        updateColCount(dragSectionId);
+        updateColCount(targetCol.id);
+      }
+
+      try {
+        await apiFetch(`/api/kanban/tasks/${taskId}/move`, {
+          method: 'PATCH',
+          body: JSON.stringify({ new_section_id: newSectionId }),
+        });
+        toast('Task moved ✓');
+      } catch (err) {
+        toast('Move failed: ' + err.message, 'error');
+        // Rollback: reload board
+        await loadBoard();
+      }
+    }
+
+    function updateColCount(sectionId) {
+      const el = document.getElementById(`col-count-${sectionId}`);
+      if (!el) return;
+      const cards = document.querySelectorAll(`#col-cards-${sectionId} .kb-card`).length;
+      el.textContent = cards;
+    }
+
+    // ── Detail panel ──────────────────────────────────────────────────────────
+    function openDetail(task) {
+      selectedTask = task;
+      const overlay = document.getElementById('detail-overlay');
+
+      document.getElementById('dp-title').textContent    = task.title;
+      document.getElementById('dp-status').value         = task.status_id;
+      document.getElementById('dp-priority').value       = task.priority_id;
+      document.getElementById('dp-type').textContent     = task.task_type_name || '—';
+      document.getElementById('dp-due').textContent      = fmtDate(task.due_date) || '—';
+      document.getElementById('dp-progress').textContent = task.progress_pct + '%';
+
+      const sectionName = boardData?.columns.find(c => c.id === task.section_id)?.name || 'Unsectioned';
+      document.getElementById('dp-section').textContent = sectionName;
+
+      const descEl = document.getElementById('dp-desc');
+      if (task.description_md) {
+        descEl.className = 'desc-text';
+        descEl.textContent = task.description_md;
+      } else {
+        descEl.className = 'desc-text desc-empty';
+        descEl.textContent = 'No description.';
+      }
+
+      const assignEl = document.getElementById('dp-assignees');
+      if (task.assignees && task.assignees.length > 0) {
+        assignEl.innerHTML = task.assignees.map(a => `
+          <div class="assignee-row">
+            <span class="avatar">${((a.first_name||'')[0]||'').toUpperCase()}${((a.last_name||'')[0]||'').toUpperCase()}</span>
+            <span>${escHtml(a.first_name)} ${escHtml(a.last_name)}</span>
+            <span style="font-size:11px;color:var(--ink-300);">${escHtml(a.email)}</span>
+          </div>
+        `).join('');
+      } else {
+        assignEl.innerHTML = '<span style="font-size:12px;color:var(--ink-300);">None assigned</span>';
+      }
+
+      // Highlight the open card
+      document.querySelectorAll('.kb-card').forEach(c => c.classList.remove('is-selected'));
+      document.querySelector(`.kb-card[data-task-id="${task.id}"]`)?.classList.add('is-selected');
+
+      overlay.classList.remove('hidden');
+    }
+
+    function closeDetail() {
+      document.getElementById('detail-overlay').classList.add('hidden');
+      document.querySelectorAll('.kb-card').forEach(c => c.classList.remove('is-selected'));
+      selectedTask = null;
+    }
+
+    // ── Inline update from detail panel ───────────────────────────────────────
+    async function patchTask(field, value) {
+      if (!selectedTask) return;
+      try {
+        const updated = await apiFetch(`/api/kanban/tasks/${selectedTask.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ [field]: Number(value) }),
+        });
+        // Update local references
+        selectedTask = { ...selectedTask, ...updated };
+
+        // Refresh the card in the board
+        const card = document.querySelector(`.kb-card[data-task-id="${selectedTask.id}"]`);
+        if (card) {
+          const newCard = buildCard(selectedTask);
+          newCard.classList.add('is-selected');
+          card.replaceWith(newCard);
+        }
+
+        toast('Updated ✓');
+      } catch (err) {
+        toast('Update failed: ' + err.message, 'error');
+      }
+    }
+
+    // ── Event listeners ───────────────────────────────────────────────────────
+    document.getElementById('dp-close').addEventListener('click', closeDetail);
+    document.getElementById('dp-close-btn').addEventListener('click', closeDetail);
+    document.getElementById('detail-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('detail-overlay')) closeDetail();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeDetail();
+    });
+
+    document.getElementById('dp-status').addEventListener('change', e => {
+      patchTask('status_id', e.target.value);
+    });
+    document.getElementById('dp-priority').addEventListener('change', e => {
+      patchTask('priority_id', e.target.value);
+    });
+
+    // ── HTML escape ───────────────────────────────────────────────────────────
+    function escHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      })[c]);
+    }
+
+    // ── Socket.IO real-time updates ───────────────────────────────────────────
+    (function setupSocket() {
+      if (typeof io === 'undefined') return;
+      const socket = io('/kanban');
+      socket.emit('join_project_board', PROJECT_ID);
+
+      socket.on('card_moved', ({ task }) => {
+        // Reload board silently on remote move
+        loadBoard();
+        toast(`Card "${task.title}" was moved`, 'info');
+      });
+
+      socket.on('column_updated', () => {
+        loadBoard();
+      });
+
+      window.addEventListener('beforeunload', () => {
+        socket.emit('leave_project_board', PROJECT_ID);
+      });
+    })();
+
+    // ── Bootstrap ─────────────────────────────────────────────────────────────
+    loadBoard();
+  </script>
+
+</body>
+</html>

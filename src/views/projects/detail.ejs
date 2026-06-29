@@ -844,8 +844,10 @@
         <div class="card__head-actions">
           <a id="back-to-projects" class="button button--ghost"
             href="/dashboard/workspaces/<%= workspaceId %>/projects">← Back</a>
-          <!-- <a id="open-workspace-settings" class="button"
-            href="/dashboard/workspaces/<%= workspaceId %>/settings">Workspace settings</a> -->
+          <a class="button button--primary"
+            href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+            Kanban view
+          </a>
         </div>
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
