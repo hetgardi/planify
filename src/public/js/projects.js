@@ -586,9 +586,10 @@
     if (!container) return;
     try {
       const response = await request(
-        `/workspace/${workspaceId}/projects/${projectId}/invitation/pending`,
+        `/workspace/${workspaceId}/projects/${projectId}/invitation/status`,
       );
       const invitations = Array.isArray(response.data) ? response.data : [];
+      console.log(invitations);
 
       container.innerHTML = invitations.length
         ? invitations
@@ -596,23 +597,24 @@
               (inv) => `
                 <div class="invite-row">
                   <div>
-                    <div class="invite-row__email">${escapeHtml(inv.email)}</div>
+                    <div class="invite-row__email">${escapeHtml(inv.invited_user_name)}</div>
                     <div class="invite-row__meta">
-                      Invited as ${escapeHtml(inv.role_name || `#${inv.role_id}`)} ·
+                      Invited by ${escapeHtml(inv.invited_by_first_name + " " + inv.invited_by_last_name)} <br>
+                      Invited as ${escapeHtml(inv.role_name || `#${inv.role_id}`)} |
                       ${escapeHtml(inv.created_at?.slice(0, 10) || "")}
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="status-pill" data-status="${escapeHtml(inv.status)}">${escapeHtml(inv.status)}</span>
-                    ${
-                      inv.status === "pending"
+                    <span class="status-pill" data-status="${escapeHtml(inv.id)}">${escapeHtml(inv.status_name)}</span>
+                    ${[
+                      inv.status === 1
                         ? `<button class="button button--ghost button--sm" type="button"
                                    data-invite-id="${inv.id}" data-action="resend">Resend</button>
                            <button class="button button--ghost button--sm" type="button"
                                    style="color:var(--danger-500);"
                                    data-invite-id="${inv.id}" data-action="revoke">Revoke</button>`
-                        : ""
-                    }
+                        : "",
+                    ].join("")}
                   </div>
                 </div>`,
             )

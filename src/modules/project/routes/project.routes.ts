@@ -16,9 +16,9 @@ export class ProjectRoutes implements Routes {
   }
   private initializeRoutes(): void {
     this.router.get(
-      "/:projectId/invitation/pending",
+      "/:projectId/invitation/status",
       AuthMiddleware.authenticateAccessToken(),
-      this.controller.getMyPendingInvitations,
+      this.controller.getProjectInvitationStatus,
     );
 
     this.router.post(
