@@ -4,9 +4,13 @@ import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import {
   CreateProjectData,
   Project,
+  ProjectMember,
   UpdateProjectData,
 } from "../dto/project.dto";
-import { BadRequestException } from "../../../common/helpers/response/http-exception";
+import {
+  BadRequestException,
+  NotFoundException,
+} from "../../../common/helpers/response/http-exception";
 import { Role } from "../../auth/interfaces/auth.interface";
 
 export default class ProjectRepository {
@@ -79,7 +83,9 @@ export default class ProjectRepository {
     return row;
   }
 
-  async findUserByEmail(email: string): Promise<{ id: number; email: string } | null> {
+  async findUserByEmail(
+    email: string,
+  ): Promise<{ id: number; email: string } | null> {
     const query = `SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL`;
     const [rows] = await this.pool.query<RowDataPacket[]>(query, [email]);
     if (rows.length === 0) {
@@ -539,6 +545,21 @@ export default class ProjectRepository {
     return rows.length ? rows[0] : null;
   }
 
+  //--------------------------------------
+  // find findProjectMember by project id and user id
+  // -------------------------------------
+  async findProjectMember(
+    projectId: number,
+    userId: number,
+  ): Promise<ProjectMember | null> {
+    const query = `SELECT * FROM project_members WHERE project_id = ? AND user_id = ? AND deleted_at IS NULL`;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
+    return rows.length > 0 ? (rows as ProjectMember[])[0] : null;
+  }
+
   //------------------------------------
   // update project invitation status
   //------------------------------------
@@ -546,10 +567,15 @@ export default class ProjectRepository {
     invitationId: number,
     statusId: number,
     connection?: PoolConnection,
-  ): Promise<void> {
+  ): Promise<any> {
     const runner = connection ?? this.pool;
     const query = `UPDATE project_invitations SET status_id = ? WHERE id = ? AND deleted_at IS NULL`;
     await runner.query(query, [statusId, invitationId]);
+    const invitation = await this.getProjectInvitationById(invitationId);
+    if (!invitation) {
+      throw new NotFoundException("Invitation not found");
+    }
+    return invitation;
   }
 
   //------------------------------------
@@ -560,9 +586,14 @@ export default class ProjectRepository {
     userId: number,
     roleId: number,
     connection?: PoolConnection,
-  ): Promise<void> {
+  ): Promise<any> {
     const runner = connection ?? this.pool;
     const query = `INSERT INTO project_members (project_id, user_id, role_id) VALUES (?, ?, ?)`;
-    await runner.query(query, [projectId, userId, roleId]);
+    const [result] = await runner.query<ResultSetHeader>(query, [
+      projectId,
+      userId,
+      roleId,
+    ]);
+    return result;
   }
 }

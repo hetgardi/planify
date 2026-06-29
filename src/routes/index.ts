@@ -23,6 +23,7 @@ import { TaskRoutes } from "../modules/tasks/routes/tasks.route";
 import { ProjectViewRoutes } from "../modules/project-view/routes/project-view.route";
 import { CommentRoutes } from "../modules/comments/routes/comment.route";
 import { AttachmentRoutes } from "../modules/attachment/routes/attachment.routes";
+import { TaskViewRoutes } from "../modules/tasks-view/routers/task-view-router";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -44,6 +45,7 @@ export function buildApiRouter(): Router {
     new DashboardViewRoutes(),
     new WorkspaceViewRoutes(),
     new ProjectViewRoutes(),
+    new TaskViewRoutes(),
   ];
 
   // Mount each route class on the router
