@@ -41,9 +41,9 @@ export class SectionRepository {
         return rows;
     }
 
-    async findOneByName(name: string): Promise<Section> {
-        const query = `SELECT * FROM sections WHERE name = ? AND deleted_at IS NULL`;
-        const [rows] = await this.pool.execute<SectionRow[]>(query, [name]);
+    async findOneByName(name: string, projectId: number): Promise<Section> {
+        const query = `SELECT * FROM sections WHERE name = ? AND project_id = ? AND deleted_at IS NULL`;
+        const [rows] = await this.pool.execute<SectionRow[]>(query, [name, projectId]);
         return rows[0] ?? null;
     }
 
