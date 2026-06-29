@@ -238,16 +238,10 @@ export default class ProjectService {
     return project;
   }
 
-  // ----------------------------------------
-  // get my projects
-  // ----------------------------------------
   async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
     return await this.projectRepo.getMyProjects(workspaceId, userId);
   }
 
-  // ----------------------------------------
-  // update project
-  // ----------------------------------------
   async updateProject(
     projectId: number,
     userId: number,
@@ -274,9 +268,6 @@ export default class ProjectService {
     return await this.projectRepo.updateProject(projectId, data);
   }
 
-  // ----------------------------------------
-  // delete project
-  // ----------------------------------------
   async deleteProject(projectId: number, userId: number): Promise<void> {
     const project = await this.projectRepo.findById(projectId);
 

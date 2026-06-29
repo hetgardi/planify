@@ -71,7 +71,6 @@ export class ValidationMiddleware {
     }
 }
 
-
 export class AuthMiddleware {
     static authenticateAccessToken() {
         return passport.authenticate(

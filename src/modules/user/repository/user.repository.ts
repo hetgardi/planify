@@ -87,6 +87,8 @@ export class UserRepository {
 
   async updatePassword(userPassword: string, email: string) {
     const query = "update users set password_hash = ?,refresh_token = null where email = ?;"
+    console.log('user hashed password id ',userPassword,'email is ',email);
+    
     const [rows] = await pool.query<RowDataPacket[]>(query, [userPassword, email])
     return rows;
   }

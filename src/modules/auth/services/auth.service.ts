@@ -242,7 +242,7 @@ export class AuthService {
     if (!token) {
       throw new UnauthorizedException("Invalid token");
     }
-
+    console.log("reset password token is", token);
     const decode = jwt.verify(
       token as string,
       env.FORGOT_PASSWORD_SECRET!,
@@ -252,14 +252,18 @@ export class AuthService {
     if (!email) {
       throw new UnauthorizedException("Email is correct !");
     }
+    console.log('enaul is',email);
 
     const isValidOtp = await this.otpService.verifyOtp(email, otp);
 
     if (!isValidOtp) {
       throw new UnauthorizedException("Otp Is Incorrect. Please Check One More Time !");
     }
+    console.log('password hashed starting');
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
+    console.log('password hashed',hashedPassword);
+    
     await this.userRepo.updatePassword(hashedPassword, email);
 
     return { message: "Password Changed Successfully !" };

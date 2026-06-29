@@ -12,9 +12,6 @@ import { CreateProjectData } from "../dto/project.dto";
 export class ProjectController {
   private projectService = new ProjectService();
 
-  // ----------------------------------------
-  // POST /projects
-  // ----------------------------------------
   public createProject = async (
     req: Request,
     res: Response,

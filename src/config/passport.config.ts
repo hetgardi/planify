@@ -2,6 +2,7 @@ import passport from "passport";
 import { Strategy as JwtStrategy } from "passport-jwt";
 import { Request } from "express";
 import { UserRepository } from "../modules/user/repository/user.repository";
+import { log } from "node:console";
 
 export class PassportStrategy {
   static initialize() {
@@ -87,11 +88,12 @@ export class PassportStrategy {
           try {
             const userRepository = new UserRepository();
             const user = await userRepository.findById(payload.id);
-            console.log("user from repo: ", user)
+            // console.log("user from repo: ", user)
             if (!user) {
               return done(null, false);
             }
-
+            // console.log("user done");
+            
             return done(null, payload);
           } catch (error) {
             return done(error, false);
@@ -102,12 +104,12 @@ export class PassportStrategy {
   }
 
   private static accessTokenExtractor(req: Request) {
-    // console.log("Extracting access token from cookies:", req.cookies);
+    console.log("Extracting access token from cookies:", req.cookies.access_token);
     return req.cookies?.access_token ?? null;
   }
 
   private static refreshTokenExtractor(req: Request) {
-    // console.log("Extracting refresh token from cookies:", req.cookies);
+    console.log("Extracting refresh token from cookies:", req.cookies.refresh_token);
     return req.cookies?.refresh_token ?? null;
   }
 

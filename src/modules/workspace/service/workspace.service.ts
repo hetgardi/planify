@@ -767,9 +767,10 @@ export default class WorkspaceService {
     workspaceId: number,
     permission: string,
   ): Promise<boolean> {
-    if (await this.isPlatformSuperAdmin(userId)) {
-      return true;
-    }
+    //* due to role is not directly linked with user we have to get permission of user by workspace and role and then check if permission exist or not
+    // if (await this.isPlatformSuperAdmin(userId)) {
+    //   return true;
+    // }
 
     const workspacePerms = await this.getUserWorkspaceRolePermissions(
       userId,
