@@ -125,15 +125,8 @@
       } catch (err) {
         toast(err.message);
       }
->>>>>>> development
     });
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    document
-      .querySelectorAll(".modal-overlay:not(.hidden)")
-      .forEach((m) => closeModal(m.id));
-  });
+  }
 
   /* ─────────────────────────────────────────
      1. Load project meta
@@ -143,11 +136,6 @@
     const meta = qs("#project-meta");
     if (!meta) return;
     try {
-<<<<<<< HEAD
-      const response = await request(`/workspace/${workspaceId}/projects`);
-      console.log("response.data", response.data);
-      const project = response.data;
-=======
       const response = await request(
         `/workspace/${workspaceId}/projects/myProjects`,
       );
@@ -164,24 +152,15 @@
     }
   }
 
-<<<<<<< HEAD
-  loadProject();
-
-=======
->>>>>>> development
   /* ─────────────────────────────────────────
      2. Project roles
   ───────────────────────────────────────── */
 
   async function loadRoles() {
     try {
-<<<<<<< HEAD
-      const response = await request(`/workspace/${workspaceId}/roles`);
-=======
       const response = await request(
         `/workspace/${workspaceId}/projects/${projectId}/roles`,
       );
->>>>>>> development
       const roles = Array.isArray(response.data) ? response.data : [];
 
       const chipsEl = qs("#project-roles");
