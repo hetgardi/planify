@@ -112,7 +112,7 @@ export default class ProjectService {
   async sendInvitationToProject(
     projectId: number,
     invitedById: number,
-    user_id: number,
+    email: string,
     role_id: number,
   ): Promise<void> {
     // Check if the invited by is a member of the project and has permission to add members
@@ -133,7 +133,13 @@ export default class ProjectService {
         "You don't have permission to invite members to this project",
       );
     }
-
+    const user = await this.projectRepo.findUserByEmail(email);
+    console.log('user is from email',user);
+    
+    if (!user) {
+      throw new BadRequestException("User with this email does not exist");
+    }
+    const user_id = user.id;
     // Check if the user to be added is already a member of the project
     const isAlreadyMember = await this.projectRepo.isProjectMember(
       projectId,

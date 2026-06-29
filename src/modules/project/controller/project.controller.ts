@@ -60,10 +60,18 @@ export class ProjectController {
       const projectId = Number(req.params.projectId);
       const workspaceId = Number(req.params.workspaceId);
       const invitedById = currentUser.id;
-      const { user_id, role_id } = req.body;
+      console.log('req.body email is ',req.body.email);
+      
+      const { email, role_id } = req.body;
+      console.log('project invitation role id',role_id,'userid',email);
+      
+      if (!email ) {
+        throw new BadRequestException("Email is required");
+      }
 
-      if (!user_id || !role_id) {
-        throw new BadRequestException("user_id and role_id are required");
+      if(!role_id){
+        throw new BadRequestException("roles are required");
+
       }
 
       if (isNaN(projectId) || !projectId) {
@@ -73,7 +81,7 @@ export class ProjectController {
       await this.projectService.sendInvitationToProject(
         projectId,
         invitedById,
-        user_id,
+        email,
         role_id,
       );
 

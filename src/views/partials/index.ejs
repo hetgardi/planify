@@ -25,7 +25,6 @@
           <span class="brand__mark">P</span>
           <div>
             <div class="brand__name">Planify</div>
-            <div class="brand__tag">Minimal workspace UI</div>
           </div>
         </div>
 
@@ -40,6 +39,7 @@
           <div class="muted">Signed in as</div>
           <div class="sidebar-user"><%= user && user.email ? user.email : "Guest" %></div>
         </div>
+        <!-- <button class="button button--ghost" id="logout-button" type="button">Logout</button> -->
       </aside>
 
       <div class="app-main">
@@ -49,9 +49,9 @@
             <h1><%= heading %></h1>
           </div>
           <div class="topbar__actions">
-            <% if (user && user.id) { %>
+            <!-- <% if (user && user.id) { %>
               <span class="pill">#<%= user.id %></span>
-            <% } %>
+            <% } %> -->
             <button class="button button--ghost" id="logout-button" type="button">Logout</button>
           </div>
         </header>

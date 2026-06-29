@@ -79,6 +79,15 @@ export default class ProjectRepository {
     return row;
   }
 
+  async findUserByEmail(email: string): Promise<{ id: number; email: string } | null> {
+    const query = `SELECT id, email FROM users WHERE email = ? AND deleted_at IS NULL`;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [email]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as { id: number; email: string };
+  }
+
   // -----------------------------
   // add project member
   // -----------------------------
