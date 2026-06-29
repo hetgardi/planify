@@ -76,6 +76,7 @@ export class ProjectController {
 
       await this.projectService.sendInvitationToProject(
         projectId,
+        workspaceId,
         invitedById,
         email,
         role_id,
