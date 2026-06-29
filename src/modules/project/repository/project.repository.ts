@@ -418,29 +418,36 @@ export default class ProjectRepository {
   //------------------------------------
   // get pending invitation for user
   //------------------------------------
-  async getMyPendingInvitations(
+  async getProjectInvitationStatus(
     projectId: number,
-    userId: number,
+    workspaceId: number,
   ): Promise<Project[]> {
     const [rows] = await this.pool.query<RowDataPacket[]>(
       `
-        SELECT
-            pi.*
-        FROM project_invitations pi
-        WHERE pi.project_id = ?
-        AND pi.user_id = ?
-        AND pi.status_id = 1
-        AND pi.deleted_at IS NULL
-        AND pi.invited_by IN (
-            SELECT wm.user_id
-            FROM workspace_members wm
-            WHERE wm.workspace_id = ?
+    SELECT
+        pi.*, 
+        u.first_name AS invited_by_first_name, 
+        u.last_name AS invited_by_last_name, 
+        CONCAT(iu.first_name, ' ', iu.last_name) AS invited_user_name, -- Fetches the full name directly
+        pr.name AS role_name, 
+        ps.name AS status_name
+    FROM project_invitations pi
+    JOIN users u ON u.id = pi.invited_by
+    LEFT JOIN users iu ON iu.id = pi.user_id -- Added to fetch the invited user's data
+    JOIN project_roles pr ON pr.id = pi.role_id
+    JOIN invitation_statuses ps ON ps.id = pi.status_id
+    WHERE pi.project_id = ?
+      AND pi.invited_by IN (
+          SELECT wm.user_id
+          FROM workspace_members wm
+          WHERE wm.workspace_id = ?
             AND wm.deleted_at IS NULL
-        )
-        `,
-      [projectId, userId, projectId],
+      );
+    `,
+      [projectId, workspaceId],
     );
 
+    // No more loops or extra database queries needed!
     return rows as Project[];
   }
 

@@ -134,8 +134,8 @@ export default class ProjectService {
       );
     }
     const user = await this.projectRepo.findUserByEmail(email);
-    console.log('user is from email',user);
-    
+    console.log("user is from email", user);
+
     if (!user) {
       throw new BadRequestException("User with this email does not exist");
     }
@@ -341,13 +341,16 @@ export default class ProjectService {
   }
 
   //-------------------------
-  // get pending invitation of user
+  // get pending invitation of project
   //-------------------------
-  async getMyPendingInvitations(
+  async getProjectInvitationStatus(
     projectId: number,
-    userId: number,
+    workspaceId: number,
   ): Promise<Project[]> {
-    return await this.projectRepo.getMyPendingInvitations(projectId, userId);
+    return await this.projectRepo.getProjectInvitationStatus(
+      projectId,
+      workspaceId,
+    );
   }
 
   //------------------------------------

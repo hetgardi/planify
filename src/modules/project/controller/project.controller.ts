@@ -57,18 +57,17 @@ export class ProjectController {
       const projectId = Number(req.params.projectId);
       const workspaceId = Number(req.params.workspaceId);
       const invitedById = currentUser.id;
-      console.log('req.body email is ',req.body.email);
-      
+      console.log("req.body email is ", req.body.email);
+
       const { email, role_id } = req.body;
-      console.log('project invitation role id',role_id,'userid',email);
-      
-      if (!email ) {
+      console.log("project invitation role id", role_id, "userid", email);
+
+      if (!email) {
         throw new BadRequestException("Email is required");
       }
 
-      if(!role_id){
+      if (!role_id) {
         throw new BadRequestException("roles are required");
-
       }
 
       if (isNaN(projectId) || !projectId) {
@@ -119,8 +118,19 @@ export class ProjectController {
       if (isNaN(projectId) || !projectId) {
         throw new BadRequestException("Invalid project id");
       }
-      console.log('project id',projectId,'invitedbt',invitedById,'user id',user_id,'roleid',role_id,'status id',status_id);
-      
+      console.log(
+        "project id",
+        projectId,
+        "invitedbt",
+        invitedById,
+        "user id",
+        user_id,
+        "roleid",
+        role_id,
+        "status id",
+        status_id,
+      );
+
       await this.projectService.addMemberToProject(
         projectId,
         invitedById,
@@ -386,7 +396,7 @@ export class ProjectController {
   //------------------------------------
   // GET /invitation/pending
   //------------------------------------
-  public getMyPendingInvitations = async (
+  public getProjectInvitationStatus = async (
     req: Request,
     res: Response,
     next: NextFunction,
@@ -398,14 +408,15 @@ export class ProjectController {
       }
 
       const projectId = Number(req.params.projectId);
+      const workspaceId = Number(req.params.workspaceId);
 
       if (isNaN(projectId) || !projectId) {
         throw new BadRequestException("Invalid project id");
       }
 
-      const projects = await this.projectService.getMyPendingInvitations(
+      const projects = await this.projectService.getProjectInvitationStatus(
         projectId,
-        currentUser.id,
+        workspaceId,
       );
 
       generalResponse({
