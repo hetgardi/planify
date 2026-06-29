@@ -23,6 +23,7 @@ import { SocketManager } from "../../../common/socket/socket.manager";
 import { UserRepository } from "../../user/repository/user.repository";
 import { WORKSPACE_ROLE_PERMISSIONS } from "../../../common/constants/workspace-permissions";
 import { RowDataPacket } from "mysql2";
+import ProjectRepository from "../../project/repository/project.repository";
 
 const ROLE_RANK: Record<string, number> = {
   Owner: 3,
@@ -33,10 +34,12 @@ const ROLE_RANK: Record<string, number> = {
 
 export default class WorkspaceService {
   private workspaceRepo: WorkspaceRepository;
+  private projectRepo: ProjectRepository;
   private userRepo: UserRepository;
 
   constructor() {
     this.workspaceRepo = new WorkspaceRepository();
+    this.projectRepo = new ProjectRepository();
     this.userRepo = new UserRepository();
   }
 
@@ -657,6 +660,94 @@ export default class WorkspaceService {
 
         await connection.commit();
         return rejectedInvitation;
+      } catch (error) {
+        await connection.rollback();
+        throw error;
+      } finally {
+        connection.release();
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //--------------------------------------------
+  // process project invitation
+  //--------------------------------------------
+  async processProjectInvitation(
+    invitationId: number,
+    userId: number,
+    userEmail: string,
+    action: string,
+  ): Promise<WorkspaceInvitation> {
+    try {
+      const invitation =
+        await this.projectRepo.getProjectInvitationById(invitationId);
+      if (!invitation) {
+        throw new NotFoundException(
+          `Invitation not found with id ${invitationId}`,
+        );
+      }
+
+      if (invitation.status_id !== 1) {
+        throw new BadRequestException(
+          `This invitation has already been processed.`,
+        );
+      }
+
+      // if (invitation.email.toLowerCase() !== userEmail.toLowerCase()) {
+      //   throw new ForbiddenException("This invitation does not belong to you");
+      // }
+
+      const project = await this.projectRepo.findById(invitation.project_id);
+      if (!project) {
+        throw new NotFoundException(
+          `Project not found with id ${invitation.project_id}`,
+        );
+      }
+
+      const existingMember = await this.projectRepo.findProjectMember(
+        invitation.project_id,
+        userId,
+      );
+
+      if (existingMember) {
+        throw new ConflictException(
+          `User is already a member of project with id ${invitation.project_id}`,
+        );
+      }
+
+      const status_id =
+        action === "accept"
+          ? await this.workspaceRepo.findStatusIdByStatusName("Accepted")
+          : await this.workspaceRepo.findStatusIdByStatusName("Declined");
+      if (!status_id) {
+        throw new Error("Invalid status id");
+      }
+
+      const connection = await this.projectRepo.getConnection();
+      try {
+        await connection.beginTransaction();
+
+        const processedInvitation =
+          await this.projectRepo.updateProjectInvitationStatus(
+            invitationId,
+            status_id,
+            connection,
+          );
+
+        // add member if action is accept
+        if (action === "accept") {
+          await this.projectRepo.addProjectMember(
+            invitation.project_id,
+            userId,
+            invitation.role_id,
+            connection,
+          );
+        }
+
+        await connection.commit();
+        return processedInvitation;
       } catch (error) {
         await connection.rollback();
         throw error;
