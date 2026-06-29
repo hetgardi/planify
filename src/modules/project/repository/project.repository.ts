@@ -263,6 +263,28 @@ export default class ProjectRepository {
     return rows.length ? rows[0].role_id : null;
   }
 
+  async isUserWorkspaceMember(
+    workspaceId: number,
+    userId: number,
+    connection?: PoolConnection,
+  ): Promise<boolean> {
+    const runner = connection ?? this.pool;
+
+    const [rows] = await runner.query<RowDataPacket[]>(
+      `
+      SELECT id
+      FROM workspace_members
+      WHERE workspace_id = ?
+      AND user_id = ?
+      AND deleted_at IS NULL
+      LIMIT 1
+      `,
+      [workspaceId, userId],
+    );
+
+    return rows.length > 0;
+  }
+
   // -----------------------------
   // check duplicate project name
   // -----------------------------
