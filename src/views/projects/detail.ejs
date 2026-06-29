@@ -844,13 +844,25 @@
         <div class="card__head-actions">
           <a id="back-to-projects" class="button button--ghost"
             href="/dashboard/workspaces/<%= workspaceId %>/projects">← Back</a>
-          <a class="button button--primary"
+          <!-- <a class="button button--primary"
             href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
             Kanban view
-          </a>
+          </a> -->
         </div>
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+          Kanban view
+        </a>&emsp13;
+        <!-- <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+          Calender view
+        </a>&emsp13; -->
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
+          Gantt chat
+        </a>
     </div>
 
     <div class="grid grid--2">
