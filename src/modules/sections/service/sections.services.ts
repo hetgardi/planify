@@ -10,7 +10,7 @@ export class SectionService {
     }
 
     public async createSection(sectionData: CreateSection): Promise<Section> {
-        const existingSection = await this.sectionRepository.findOneByName(sectionData.name);
+        const existingSection = await this.sectionRepository.findOneByName(sectionData.name,sectionData.project_id);
         if (existingSection) {
             throw new ConflictException('A section with this name already exists');
         }
@@ -52,8 +52,8 @@ export class SectionService {
         }
         console.log("section data name is", sectionData.name, "section name is", section.name);
         console.log(sectionData.name === section.name);
-        if(sectionData.name) {
-            const existingSection = await this.sectionRepository.findOneByName(sectionData.name);
+        if(sectionData.name) {  
+            const existingSection = await this.sectionRepository.findOneByName(sectionData.name, section.project_id);
             if (existingSection) {
                 throw new ConflictException('A section with this name already exists');
             }
