@@ -19,8 +19,6 @@ export class ProjectController {
   ): Promise<void> => {
     try {
       const body = req.body as CreateProjectData;
-      console.log(body);
-
       const currentUser = req.user;
       const user_id = currentUser?.id;
       if (!user_id) {
@@ -59,10 +57,18 @@ export class ProjectController {
       const projectId = Number(req.params.projectId);
       const workspaceId = Number(req.params.workspaceId);
       const invitedById = currentUser.id;
-      const { user_id, role_id } = req.body;
+      console.log('req.body email is ',req.body.email);
+      
+      const { email, role_id } = req.body;
+      console.log('project invitation role id',role_id,'userid',email);
+      
+      if (!email ) {
+        throw new BadRequestException("Email is required");
+      }
 
-      if (!user_id || !role_id) {
-        throw new BadRequestException("user_id and role_id are required");
+      if(!role_id){
+        throw new BadRequestException("roles are required");
+
       }
 
       if (isNaN(projectId) || !projectId) {
@@ -72,7 +78,7 @@ export class ProjectController {
       await this.projectService.sendInvitationToProject(
         projectId,
         invitedById,
-        user_id,
+        email,
         role_id,
       );
 
@@ -299,6 +305,75 @@ export class ProjectController {
         res,
         data: roles,
         message: "Roles fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //-------------------------------------
+  // POST /workspace/:workspaceId/projects/:projectId/roles
+  //-------------------------------------
+  public createProjectRole = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      const project = await this.projectService.createProjectRole(
+        projectId,
+        req.body,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: project,
+        message: "Project role created successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //-----------------------\
+  // GET /workspace/:workspaceId/projects/:projectId/permissions
+  public getProjectPermissions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      // const permissions = await this.projectService.getProjectPermissions(
+      //   projectId,
+      //   currentUser.id,
+      // );
+
+      generalResponse({
+        req,
+        res,
+        // data: permissions,
+        message: "Permissions fetched successfully",
         statusCode: 200,
       });
     } catch (error) {
