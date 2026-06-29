@@ -111,6 +111,7 @@ export default class ProjectService {
   // send invitation to user to join project
   async sendInvitationToProject(
     projectId: number,
+    workspaceId: number,
     invitedById: number,
     email: string,
     role_id: number,
@@ -129,16 +130,7 @@ export default class ProjectService {
     // );
 
     // whome to invite must be a member of the worksp
-    const isInvitedUserWorkspaceMember = await this.projectRepo.isUserWorkspaceMember(
-      invitedById,
-      projectId,
-    );
 
-    if (!isInvitedUserWorkspaceMember) {
-      throw new UnauthorizedException(
-        "You can only invite users who are members of the workspace",
-      );
-    }
 
     if (!isProjectMember /* || !hasPermission */) {
       throw new UnauthorizedException(
@@ -152,6 +144,16 @@ export default class ProjectService {
       throw new BadRequestException("User with this email does not exist");
     }
     const user_id = user.id;
+    const isInvitedUserWorkspaceMember = await this.projectRepo.isUserWorkspaceMember(
+      workspaceId,
+      user_id
+    );
+
+    if (!isInvitedUserWorkspaceMember) {
+      throw new UnauthorizedException(
+        "You can only invite users who are members of the workspace",
+      );
+    }
     // Check if the user to be added is already a member of the project
     const isAlreadyMember = await this.projectRepo.isProjectMember(
       projectId,
