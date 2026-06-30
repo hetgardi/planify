@@ -647,4 +647,30 @@ export default class ProjectRepository {
     ]);
     return result;
   }
+
+  //------------------------------------
+  // get all project members
+  //------------------------------------
+  async getProjectMembers(projectId: number): Promise<any[]> {
+    const query = `
+    SELECT 
+        pm.id,
+        pm.project_id,
+        pm.user_id,
+        u.first_name,
+        u.last_name,
+        u.email,
+        pr.name AS role_name,
+        pm.created_at
+    FROM project_members pm
+    INNER JOIN users u ON u.id = pm.user_id
+    INNER JOIN project_roles pr ON pr.id = pm.role_id
+    WHERE pm.project_id = ? 
+      AND pm.deleted_at IS NULL
+    ORDER BY pm.created_at DESC
+    `;
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [projectId]);
+    console.log(rows);
+    return rows;
+  }
 }

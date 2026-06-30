@@ -646,6 +646,65 @@
     }
   }
 
+  /*-------------------------------------
+    12. Project Members
+  -------------------------------------*/
+  async function loadProjectMembers() {
+    const container = qs("#project-members");
+    if (!container) return;
+
+    try {
+      const response = await request(
+        `/workspace/${workspaceId}/projects/${projectId}/members`,
+      );
+
+      const members = Array.isArray(response.data) ? response.data : [];
+      console.log("pro memebers:", members);
+
+      container.innerHTML = members.length
+        ? members
+            .map((member) => {
+              return `
+                <div class="workspace-member-row" data-member-id="${member.id}">
+                  <div class="workspace-member-info">
+                    <div class="workspace-member-avatar">
+                      ${
+                        member.avatar_url
+                          ? `<img src="${escapeHtml(member.avatar_url)}" alt="${escapeHtml(member.first_name)}">`
+                          : `<div class="avatar-placeholder">
+                        ${escapeHtml(member.first_name.charAt(0) + member.last_name.charAt(0))}
+                      </div>`
+                      }
+                    </div>
+                    <div class="workspace-member-details">
+                      <div class="workspace-member-name">
+                        ${escapeHtml(member.first_name)} ${escapeHtml(member.last_name)}
+                      </div>
+                      <div class="workspace-member-email">
+                        ${escapeHtml(member.email)}
+                      </div>
+                      <div class="workspace-member-roles">
+                        <span class="role-badge">${member.role_name}</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  ${
+                    member.is_owner
+                      ? `<span class="badge badge--primary">Owner</span>`
+                      : ""
+                  }
+                </div>
+              `;
+            })
+            .join("")
+        : `<p class="empty-state">No members yet. Invite a teammate to get started.</p>`;
+    } catch (err) {
+      container.innerHTML = `<p class="empty-state error">Failed to load members.</p>`;
+      console.error("Error loading project members:", err);
+    }
+  }
+
   /* ─────────────────────────────────────────
      13. Project role modal
   ───────────────────────────────────────── */
@@ -782,6 +841,7 @@
       loadRoles(),
       populateSectionSelect(),
       loadInvitations(),
+      loadProjectMembers(),
     ]);
     await loadBoard();
     bindSectionForm();

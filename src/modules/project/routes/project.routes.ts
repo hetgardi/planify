@@ -21,6 +21,13 @@ export class ProjectRoutes implements Routes {
       this.controller.getProjectInvitationStatus,
     );
 
+    //get all project members
+    this.router.get(
+      "/:projectId/members",
+      AuthMiddleware.authenticateAccessToken(),
+      this.controller.getProjectMembers,
+    );
+
     this.router.post(
       "/",
       AuthMiddleware.authenticateAccessToken(),
