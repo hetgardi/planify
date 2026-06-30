@@ -1,6 +1,7 @@
 import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import connectionPool from "../../../database/mysql/client";
 import { CreateTaskData, Project, Section, Task, TaskAssignee, TaskDependency, UpdateTaskData } from "../interfaces/tasks.interface";
+import { count } from "node:console";
 
 export default class TaskRepository {
     private pool: typeof connectionPool;
@@ -219,6 +220,8 @@ export default class TaskRepository {
             query,
             [projectId, userId]
         );
+
+        console.log('is user invited to project:', 'count ',rows[0].count,'and',rows[0].count > 0);
 
         return rows[0].count > 0;
     }

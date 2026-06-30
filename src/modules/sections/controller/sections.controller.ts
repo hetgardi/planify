@@ -18,11 +18,13 @@ export class SectionController {
     next: NextFunction,
   ): Promise<void> => {
     const body = req.body as CreateSection;
-    const user = req.user as User;
-
+    if(!req.user || !req.user.id) {
+      throw new BadRequestException("User not found");
+    }
+    const user_id = req.user.id;
     try {
       console.log("section create payload : ", body);
-      const section = await this.sectionService.createSection(body);
+      const section = await this.sectionService.createSection(body,user_id);
       generalResponse({
         req,
         res,

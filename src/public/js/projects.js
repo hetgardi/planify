@@ -146,7 +146,7 @@
       meta.innerHTML = `
         <strong>${escapeHtml(project.name)}</strong> —
         ${escapeHtml(project.description || "No description")}
-        <span style="margin-left:8px;" class="chip">Status #${escapeHtml(String(project.status_id))}</span>`;
+        <span style="margin-left:8px;" class="chip"> #${escapeHtml(String(project.status))}</span>`;
     } catch (err) {
       toast(err.message);
     }
