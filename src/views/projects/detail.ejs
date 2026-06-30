@@ -851,17 +851,26 @@
         </div>
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
+      <br>
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list">
+          List view
+        </a>&emsp13;
         <a class="button button--primary"
           href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
           Kanban view
         </a>&emsp13;
-        <!-- <a class="button button--primary"
-          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar">
           Calender view
-        </a>&emsp13; -->
+        </a>&emsp13;
         <a class="button button--primary"
           href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
           Gantt chart
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown">
+          Burn-up & Burn-down
         </a>
     </div>
 
