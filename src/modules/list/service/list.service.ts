@@ -159,7 +159,7 @@ export class ListService {
 
   // ─── PATCH /api/list/tasks/:taskId/reorder ──────────────────────────────────
   /**
-   * Moves a row to a new section group and/or position (drag handle reorder).
+   * Moves a row to a new section group and/or display_order (drag handle reorder).
    * Position is informational for the client's optimistic re-sort; the only
    * persisted field is section_id, matching how Kanban/Calendar treat moves.
    */
