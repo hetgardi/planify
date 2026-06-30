@@ -183,6 +183,16 @@ export default class ProjectService {
     );
   }
 
+  async getProjectMembers(projectId: number): Promise<{ id: number; name: string; email: string; role: Role }[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const members = await this.projectRepo.getProjectMembers(projectId);
+    return members;
+  }
   // add member to project(invite member to project)
 
   async addMemberToProject(
