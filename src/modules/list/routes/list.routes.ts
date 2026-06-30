@@ -25,7 +25,7 @@ export class ListRoutes implements Routes {
     this.router.get(
       "/projects/:projectId",
       AuthMiddleware.authenticateAccessToken(),
-      // ValidationMiddleware.validate(ListValidator.GetBoard, "params"),
+      ValidationMiddleware.validate(ListValidator.GetBoard, "params"),
       this.controller.getBoard
     );
 
