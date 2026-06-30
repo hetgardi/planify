@@ -28,6 +28,15 @@ import { KanbanViewRoutes } from "../modules/kanban-view/routes/kanban-view.rout
 // ─── Gantt chart module ───────────────────────────────────────────────────────
 import { GanttRoutes } from "../modules/gantt/routes/gantt.routes";
 import { GanttViewRoutes } from "../modules/gantt-view/routes/gantt-view.routes";
+// ─── Burndown / Burnup chart module ───────────────────────────────────────────
+import { BurndownRoutes } from "../modules/burndown/routes/burndown.routes";
+import { BurndownViewRoutes } from "../modules/burndown-view/routes/burndown-view.routes";
+
+import { CalendarRoutes } from "../modules/calendar/routes/calendar.routes";
+import { CalendarViewRoutes } from "../modules/calendar-view/routes/calendar-view.routes";
+
+import { ListRoutes } from "../modules/list/routes/list.routes";
+import { ListViewRoutes } from "../modules/list-view/routes/list-view.routes";
 
 export function buildApiRouter(): Router {
   const router = Router();
@@ -44,7 +53,9 @@ export function buildApiRouter(): Router {
     new CommentRoutes(),
     new AttachmentRoutes(),
     new KanbanRoutes(),
-    new GanttRoutes(),       // ← Gantt API routes
+    new GanttRoutes(),         
+    new BurndownRoutes(),      
+    new CalendarRoutes(),
 
     /* View Routes */
     new AuthViewRoutes(),
@@ -52,7 +63,10 @@ export function buildApiRouter(): Router {
     new WorkspaceViewRoutes(),
     new ProjectViewRoutes(),
     new KanbanViewRoutes(),
-    new GanttViewRoutes(),   // ← Gantt view route
+    new GanttViewRoutes(),     
+    new ListViewRoutes(),
+    new BurndownViewRoutes(),  
+    new CalendarViewRoutes(),
   ];
 
   // Mount each route class on the router
