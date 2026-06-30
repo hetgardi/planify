@@ -195,7 +195,7 @@ export default class ProjectRepository {
     role_id: number,
   ): Promise<void> {
     const query =
-      "insert into project_invitations (project_id,invited_by,user_id,role_id) values (?, ?, ?, ?); ";
+      "insert into project_invitations (project_id,invited_by,user_id,role_id) values (?, ?, ?, ?) ON duplicate KEY UPDATE status_id = 1";
 
     await this.pool.query(query, [projectId, invitedById, user_id, role_id]);
   }
