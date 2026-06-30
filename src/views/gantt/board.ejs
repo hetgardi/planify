@@ -678,6 +678,10 @@
       <div id="live-badge" style="display:none;align-items:center;gap:5px;font-size:11px;color:var(--success-500)">
         <span style="width:6px;height:6px;background:currentColor;border-radius:50%;display:inline-block;"></span> Live
       </div>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list" class="btn btn--ghost btn--sm">List view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban" class="btn btn--ghost btn--sm">Kanban view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar" class="btn btn--ghost btn--sm">Calendar view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown" class="btn btn--ghost btn--sm">Burn Chart</a>
       <button class="btn btn--ghost btn--sm" id="scroll-today-btn">Go to Today</button>
     </div>
   </div>
@@ -1141,7 +1145,7 @@
       // Today marker
       const todayIdx = visibleDays.findIndex(d => isToday(d));
       const todayMarker = todayIdx >= 0
-        ? `<div class="today-marker" style="left:${todayIdx * dayWidth + Math.floor(dayWidth/2)}px;top:${72}px;bottom:0;"></div>`
+        ? `<div class="today-marker" style="left:${todayIdx * dayWidth + Math.floor(dayWidth/2)}px;top:${22}px;bottom:0;"></div>`
         : '';
 
       ganttCanvas.innerHTML = headerHtml + `<div class="gantt-rows" style="position:relative;">${rowsHtml}${todayMarker}</div>`;
