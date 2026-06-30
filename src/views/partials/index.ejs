@@ -37,7 +37,12 @@
 
         <div class="sidebar-card">
           <div class="muted">Signed in as</div>
-          <div class="sidebar-user"><%= user && user.email ? user.email : "Guest" %></div>
+          <div class="sidebar-user">
+            <% if (user && user.id) { %>
+              <span class="status-indicator disconnected" id="socket-status-dot" title="Connecting..."></span>
+            <% } %>
+            <%= user && user.email ? user.email : "Guest" %>
+          </div>
         </div>
         <!-- <button class="button button--ghost" id="logout-button" type="button">Logout</button> -->
       </aside>

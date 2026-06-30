@@ -12,7 +12,7 @@ export class NotificationSocket {
       // Register user on login
       socket.on("register_notification_user", (userId: number) => {
         this.userSockets.set(userId, socket.id);
-        // console.log(`👤 User ${userId} registered for global notifications.`);
+        console.log(`👤 User ${userId} registered for global notifications.`);
       });
 
       socket.on("disconnect", () => {
