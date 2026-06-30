@@ -68,10 +68,13 @@
     return socket;
   }
 
-  function connectNotifications(userId, onNotification) {
+  function connectNotifications(userId, onNotification, onConnect) {
     if (!userId) return null;
     const socket = connectSocket("/notifications", (socket) => {
       socket.emit("register_notification_user", Number(userId));
+      socket.on("connect", () => {
+        if (onConnect) onConnect();
+      });
       socket.on("new_invitation", (payload) => {
         toast(payload.message || "New invitation received");
         if (onNotification) onNotification(payload);
@@ -112,6 +115,49 @@
         toast(error.message);
       }
     });
+  }
+
+  // Auto-connect notifications globally if user is logged in
+  const userId = root.dataset.userId;
+  let notificationSocket = null;
+
+  if (userId) {
+    const statusDot = document.getElementById("socket-status-dot");
+    const updateStatus = (isConnected) => {
+      if (!statusDot) return;
+      if (isConnected) {
+        statusDot.classList.add("connected");
+        statusDot.classList.remove("disconnected");
+        statusDot.title = "Connected";
+      } else {
+        statusDot.classList.add("disconnected");
+        statusDot.classList.remove("connected");
+        statusDot.title = "Disconnected";
+      }
+    };
+
+    notificationSocket = connectNotifications(
+      userId,
+      // Notification received callback
+      (payload) => {
+        window.dispatchEvent(new CustomEvent("app:notification", { detail: payload }));
+      },
+      // Connection successful callback
+      () => {
+        console.log("Global notifications connected");
+        updateStatus(true);
+      }
+    );
+
+    if (notificationSocket) {
+      notificationSocket.on("disconnect", () => {
+        console.log("Global notifications disconnected");
+        updateStatus(false);
+      });
+      notificationSocket.on("connect_error", () => {
+        updateStatus(false);
+      });
+    }
   }
 
   window.App = {

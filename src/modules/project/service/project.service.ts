@@ -1,5 +1,6 @@
 import ProjectRepository from "../repository/project.repository";
 import WorkspaceService from "../../workspace/service/workspace.service";
+import { SocketManager } from "../../../common/socket/socket.manager";
 
 import {
   BadRequestException,
@@ -131,7 +132,6 @@ export default class ProjectService {
 
     // whome to invite must be a member of the worksp
 
-
     if (!isProjectMember /* || !hasPermission */) {
       throw new UnauthorizedException(
         "You don't have permission to invite members to this project",
@@ -144,10 +144,8 @@ export default class ProjectService {
       throw new BadRequestException("User with this email does not exist");
     }
     const user_id = user.id;
-    const isInvitedUserWorkspaceMember = await this.projectRepo.isUserWorkspaceMember(
-      workspaceId,
-      user_id
-    );
+    const isInvitedUserWorkspaceMember =
+      await this.projectRepo.isUserWorkspaceMember(workspaceId, user_id);
 
     if (!isInvitedUserWorkspaceMember) {
       throw new UnauthorizedException(
@@ -171,7 +169,9 @@ export default class ProjectService {
     );
 
     if (isAlreadyInvited) {
-      throw new ConflictException("User has already been invited to this project");
+      throw new ConflictException(
+        "User has already been invited to this project",
+      );
     }
 
     // Send invitation logic here (e.g., send email, create invitation record, etc.)
@@ -181,9 +181,19 @@ export default class ProjectService {
       user_id,
       role_id,
     );
+
+    // Send real-time notification to the invited user
+    const project = await this.projectRepo.findById(projectId);
+    SocketManager.sendNotification(user_id, "new_invitation", {
+      message: `You have been invited to join the project: "${project.name}"`,
+      projectId,
+      invitedBy: invitedById,
+    });
   }
 
+  //--------------------------------------------------------------------------------
   // add member to project(invite member to project)
+  //--------------------------------------------------------
 
   async addMemberToProject(
     projectId: number,

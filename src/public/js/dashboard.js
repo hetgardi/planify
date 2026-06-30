@@ -1,7 +1,5 @@
 (function () {
-  const { request, toast, connectNotifications, qs } = window.App;
-  const userId = document.body.dataset.userId;
-  connectNotifications(userId);
+  const { request, toast, qs } = window.App;
 
   const workspacesMetric = qs("#metric-workspaces");
   const invitesMetric = qs("#metric-invites");
