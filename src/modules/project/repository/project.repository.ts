@@ -485,7 +485,8 @@ export default class ProjectRepository {
           FROM workspace_members wm
           WHERE wm.workspace_id = ?
             AND wm.deleted_at IS NULL
-      );
+      )
+    ORDER BY pi.created_at DESC;
     `,
       [projectId, workspaceId],
     );

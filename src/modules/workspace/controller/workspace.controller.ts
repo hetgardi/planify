@@ -627,4 +627,44 @@ export class WorkspaceController {
       }
     },
   );
+
+  //----------------------------------
+  // GET workspace members
+  // GET /workspace/:id/members
+  //----------------------------------
+
+  public getWorkspaceMembers = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        const isMember = await this.workspaceService.isMemberOfWorkspace(
+          currentUser.id,
+          workspaceId,
+        );
+        if (!isMember) {
+          throw new UnauthorizedException(
+            "You are not authorized to access this workspace",
+          );
+        }
+        const workspaceMembers =
+          await this.workspaceService.getWorkspaceMembers(workspaceId);
+        generalResponse({
+          req,
+          res,
+          data: workspaceMembers,
+          message: "Workspace members fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 }

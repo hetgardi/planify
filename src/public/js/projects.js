@@ -607,14 +607,19 @@
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span class="status-pill" data-status="${escapeHtml(inv.id)}">${escapeHtml(inv.status_name)}</span>
                     ${[
-                      inv.status === 1
+                      inv.status_id === 1
                         ? `<button class="button button--ghost button--sm" type="button"
-                                   data-invite-id="${inv.id}" data-action="resend">Resend</button>
-                           <button class="button button--ghost button--sm" type="button"
                                    style="color:var(--danger-500);"
                                    data-invite-id="${inv.id}" data-action="revoke">Revoke</button>`
                         : "",
                     ].join("")}
+
+                    ${
+                      inv.status_id === 4
+                        ? `<button class="button button--ghost button--sm" type="button"
+                                   data-invite-id="${inv.id}" data-action="resend">Resend</button>`
+                        : ""
+                    }
                   </div>
                 </div>`,
             )

@@ -401,7 +401,9 @@ textarea {
   border-radius: 50%;
   margin-right: 6px;
   vertical-align: middle;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 .status-indicator.connected {
   background-color: #10b981;
@@ -410,4 +412,52 @@ textarea {
 .status-indicator.disconnected {
   background-color: #ef4444;
   box-shadow: 0 0 8px #ef4444;
+}
+
+/* Target the specific invitation containers */
+#workspace-invitations,
+#workspace-members,
+#project-invitations,
+#workspace-feed {
+  max-height: 350px;
+  /* Adjust this height to whatever fits your design best */
+  overflow-y: auto;
+  /* Adds a vertical scrollbar ONLY when the content exceeds the max-height */
+  padding-right: 8px;
+  /* Optional: Adds a little breathing room so content doesn't hug the scrollbar */
+}
+
+/* Optional: Make the scrollbars look clean and modern */
+#workspace-invitations::-webkit-scrollbar,
+#workspace-feed::-webkit-scrollbar {
+  width: 6px;
+}
+
+#workspace-invitations::-webkit-scrollbar-thumb,
+#workspace-feed::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.15); /* Light grey thumb */
+  border-radius: 4px;
+}
+
+#workspace-invitations::-webkit-scrollbar-track,
+#workspace-feed::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.topbar__actions {
+  justify-content: end;
+  width: 100%;
+  margin-left: auto;
+}
+
+/* Make the button only take minimum space */
+.topbar__actions .button {
+  white-space: nowrap;
+  min-width: max-content;
+}
+
+#workspace-members {
+  max-height: 200px;
+  display: grid;
+  grid-template-columns: repeat(2, 2fr);
 }

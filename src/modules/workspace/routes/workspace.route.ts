@@ -65,6 +65,13 @@ export class WorkspaceRoutes implements Routes {
       this.workspaceController.deleteWorkspace,
     );
 
+    //get members of workspace
+    this.router.get(
+      "/:id/members",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspaceMembers,
+    );
+
     // Workspace Invitations
     this.router.post(
       "/:id/invite",

@@ -851,18 +851,17 @@
         </div>
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
-        <a class="button button--primary"
-          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
-          Kanban view
-        </a>&emsp13;
-        <!-- <a class="button button--primary"
+      <a class="button button--primary"
+        href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+        Kanban view
+      </a>&emsp13;
+      <!-- <a class="button button--primary"
           href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
           Calender view
         </a>&emsp13; -->
-        <a class="button button--primary"
-          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
-          Gantt chart
-        </a>
+      <a class="button button--primary" href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
+        Gantt chart
+      </a>
     </div>
 
     <div class="grid grid--2">
@@ -1216,7 +1215,6 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="status-pill" data-status="pending">Pending</span>
-              <button class="button button--ghost button--sm" type="button">Resend</button>
               <button class="button button--ghost button--sm" style="color:var(--danger-500);"
                 type="button">Revoke</button>
             </div>

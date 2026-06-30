@@ -976,4 +976,26 @@ GROUP BY
       description: string;
     }[];
   }
+
+  //---------------------------------
+  // get all workspace members
+  //---------------------------------
+  async getWorkspaceMembers(workspaceId: number) {
+    const query = `
+    SELECT 
+      wm.id AS member_id,
+      CONCAT(u.first_name , ' ' , u.last_name) AS user_name,
+      u.id AS user_id,
+      u.email AS user_email,
+      wr.name AS role_name,
+      wr.id AS role_id
+    FROM workspace_members wm
+    JOIN users u ON wm.user_id = u.id
+    JOIN workspace_roles wr ON wm.role_id = wr.id
+    WHERE wm.workspace_id = ?
+    `;
+    const runner = this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [workspaceId]);
+    return rows;
+  }
 }
