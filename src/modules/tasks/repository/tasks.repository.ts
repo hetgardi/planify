@@ -344,11 +344,12 @@ export class TaskAssigneeRepository {
     ): Promise<TaskAssignee[]> {
 
         const query = `
-            SELECT *
+            SELECT task_assignees.*, CONCAT(users.first_name, ' ', users.last_name) AS user_name, users.email
             FROM task_assignees
-            WHERE task_id = ?
-              AND deleted_at IS NULL
-            ORDER BY assigned_at ASC
+            inner join users on task_assignees.user_id = users.id
+            WHERE task_assignees.task_id = ?
+              AND task_assignees.deleted_at IS NULL
+            ORDER BY task_assignees.assigned_at ASC
         `;
 
         const runner = connection ?? this.pool;

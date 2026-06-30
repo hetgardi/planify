@@ -362,12 +362,14 @@
     const panel = qs("#task-panel");
     if (!panel) return;
     try {
-      const [taskRes, commentsRes, attachmentsRes] = await Promise.all([
+      const [taskRes, taskAssigneesRes, commentsRes, attachmentsRes] = await Promise.all([
         request(`/task/${taskId}`),
+        request(`/task/${taskId}/assignees`),
         request(`/comments/${taskId}`),
         request(`/attachments/task/${taskId}`),
       ]);
       const task = taskRes.data;
+      const taskAssignees = Array.isArray(taskAssigneesRes.data) ? taskAssigneesRes.data : [];
       const comments = Array.isArray(commentsRes.data) ? commentsRes.data : [];
       const attachments = Array.isArray(attachmentsRes.data)
         ? attachmentsRes.data
@@ -414,7 +416,17 @@
                     aria-haspopup="dialog" aria-controls="assignee-modal">+ Assign</button>
           </div>
           <div id="td-assignees" class="assignee-list">
-            <p class="muted">No assignees yet.</p>
+            ${taskAssignees.length
+          ? taskAssignees.map((assignee) => `
+                  <div class="assignee-row">
+                    <span class="assignee-row__name">${escapeHtml(assignee.user_name || "Unknown")}</span>
+                    <span class="assignee-row__email">${escapeHtml(assignee.email || "No email")}</span>
+                    <button class="button button--danger button--sm" type="button" data-assignee-id="${escapeHtml(String(assignee.user_id))}">Remove</button>
+                  </div>
+                  
+                `).join("")
+          : `<p class="muted">No assignees yet.</p>`
+        }
           </div>
         </div>
 
@@ -425,7 +437,15 @@
                     aria-haspopup="dialog" aria-controls="dependency-modal">+ Link task</button>
           </div>
           <div id="td-deps" class="stack" style="gap:6px;">
-            <p class="muted">No dependencies linked.</p>
+            ${task.dependencies && task.dependencies.length
+          ? task.dependencies.map((dep) => `
+                  <div class="dependency-row">
+                    <span class="dependency-row__id">#${escapeHtml(String(dep.id))}</span>
+                    <span class="dependency-row__title">${escapeHtml(dep.title)}</span>
+                  </div>
+                `).join("")
+          : `<p class="muted">No dependencies linked.</p>`
+        }
           </div>
         </div>
 
@@ -498,6 +518,7 @@
       bindCommentForm(taskId);
       bindAttachmentForm(taskId);
       bindDeleteTask(taskId);
+      bindRemoveAssigneeButtons(taskId);
     } catch (err) {
       toast(err.message);
     }
@@ -546,6 +567,24 @@
       }
     });
   }
+
+  function bindRemoveAssigneeButtons(taskId) {
+    const btn = qs("#td-assignees button[data-assignee-id]");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      if (!confirm("Remove this assignee?")) return;
+      const assigneeId = Number(btn.dataset.assigneeId);
+      console.log ('Removing assignee', assigneeId, 'from task', taskId);
+      try {
+        await request(`/task/${taskId}/assignees/${assigneeId}`, { method: "DELETE" });
+        toast("Assignee removed");
+        openTask(taskId);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  }
+
 
   /* ─────────────────────────────────────────
      8. Comment form
