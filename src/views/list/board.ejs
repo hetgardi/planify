@@ -562,6 +562,10 @@
       <div id="live-badge" style="display:none;align-items:center;gap:5px;font-size:11px;color:var(--success-500)">
         <span style="width:6px;height:6px;background:currentColor;border-radius:50%;display:inline-block;"></span> Live
       </div>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban" class="btn btn--ghost btn--sm">Kanban view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar" class="btn btn--ghost btn--sm">Calendar view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt" class="btn btn--ghost btn--sm">Gantt chart</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown" class="btn btn--ghost btn--sm">Burn chart</a>
       <button class="btn btn--ghost btn--sm" id="logout-button">Logout</button>
     </div>
   </div>
@@ -694,19 +698,19 @@
     }
 
     // ── DOM refs ────────────────────────────────────────────────────────
-    const listBody       = document.getElementById('list-body');
-    const overlay         = document.getElementById('overlay');
-    const detailPanel     = document.getElementById('detail-panel');
-    const dpTitle         = document.getElementById('dp-title');
-    const dpSection       = document.getElementById('dp-section');
-    const dpBody          = document.getElementById('dp-body');
-    const dpSave           = document.getElementById('dp-save');
-    const dpCancel         = document.getElementById('dp-cancel');
-    const dpClose           = document.getElementById('dp-close');
-    const taskCountLbl      = document.getElementById('task-count-label');
-    const priorityMenu       = document.getElementById('priority-menu');
-    const statusMenu          = document.getElementById('status-menu');
-    const rowMenu               = document.getElementById('row-menu');
+    const listBody    = document.getElementById('list-body');
+    const overlay      = document.getElementById('overlay');
+    const detailPanel  = document.getElementById('detail-panel');
+    const dpTitle      = document.getElementById('dp-title');
+    const dpSection    = document.getElementById('dp-section');
+    const dpBody       = document.getElementById('dp-body');
+    const dpSave        = document.getElementById('dp-save');
+    const dpCancel = document.getElementById('dp-cancel');
+    const dpClose = document.getElementById('dp-close');
+    const taskCountLbl = document.getElementById('task-count-label');
+    const priorityMenu = document.getElementById('priority-menu');
+    const statusMenu = document.getElementById('status-menu');
+    const rowMenu = document.getElementById('row-menu');
 
     // ── Utility ─────────────────────────────────────────────────────────
     function fmtDate(d) {
@@ -1272,6 +1276,8 @@
     async function reload() {
       try {
         board = await fetchBoard();
+        
+        document.getElementById('project-link').textContent = board.project.name;
         populateStatusFilter();
         render();
       } catch (err) {

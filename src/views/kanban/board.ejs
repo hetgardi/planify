@@ -94,11 +94,11 @@
     .board-wrap {
       flex: 1;
       display: flex;
-      overflow-x: auto;
-      overflow-y: hidden;
+      flex-wrap: wrap;
+      overflow-x: hidden;
+      overflow-y: auto;
       padding: 16px 20px 24px;
       gap: 14px;
-      scroll-snap-type: x mandatory;
     }
 
     /* ── Kanban column ── */
@@ -107,7 +107,7 @@
       flex-direction: column;
       min-width: 280px;
       max-width: 300px;
-      height: 100%;
+      height: 50%;
       background: var(--paper-100);
       border-radius: var(--radius-lg);
       flex-shrink: 0;
@@ -157,12 +157,14 @@
     }
 
     .kb-column__cards {
-      flex: 1;
       overflow-y: auto;
+      height: 10vh;
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      flex: 1 1 300px;   /* grows, shrinks, minimum 300px */
+      min-width: 300px;
     }
 
     /* Empty column drop zone */
@@ -490,11 +492,22 @@
 
   <!-- ── Top bar ── -->
   <header class="topbar" data-workspace-id="<%= workspaceId %>" data-project-id="<%= projectId %>">
-    <a class="topbar__back" href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>">
-      ← Back to project
+    <a href="/dashboard/workspaces/<%= workspaceId %>" class="topbar__back">
+      ← Workspace
     </a>
+    <span style="color:var(--ink-300)">›</span>
+    <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>" class="topbar__back" id="project-link">
+      Project
+    </a>
+    <span style="color:var(--ink-300)">›</span>
     <div class="topbar__title" id="board-title">
       <span class="spinner" id="title-spinner"></span>
+    </div>
+    <div class="topbar__actions">    
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list" class="btn btn--ghost btn--sm">List view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar" class="btn btn--ghost btn--sm">Calendar view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt" class="btn btn--ghost btn--sm">Gantt chart</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown" class="btn btn--ghost btn--sm">Burn chart</a>
     </div>
     <span class="topbar__project-name" id="topbar-project-name"></span>
   </header>
@@ -750,9 +763,8 @@
     // ── Render board ──────────────────────────────────────────────────────────
     function renderBoard(data) {
       boardData = data;
-
-      document.getElementById('board-title').textContent    = '📋 Kanban Board';
-      document.getElementById('topbar-project-name').textContent = data.project_name;
+      document.getElementById('project-link').textContent = boardData.project_name;
+      document.getElementById('board-title').textContent    = 'Kanban Board';
 
       const wrap = document.getElementById('board-wrap');
       wrap.innerHTML = '';
@@ -761,7 +773,7 @@
       for (const col of data.columns) {
         wrap.appendChild(buildColumn(col, idx++));
       }
-
+      
       // Unsectioned tasks column (always last)
       if (data.unsectioned_tasks && data.unsectioned_tasks.length > 0) {
         const noneCol = {
