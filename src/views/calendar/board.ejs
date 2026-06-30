@@ -775,7 +775,7 @@
 
     // ── Filter predicate ────────────────────────────────────────────────
     function passesFilter(t) {
-      if (filterPriority && t.priority_name !== filterPriority) return false;
+      if (filterPriority && t.priority_name.toUpperCase() !== filterPriority.toUpperCase()) return false;
       if (filterStatus   && t.status_name   !== filterStatus)   return false;
       if (filterOverdue  && !t.is_overdue) return false;
       return true;

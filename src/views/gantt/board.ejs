@@ -920,7 +920,7 @@
     // ── Filter all_tasks ────────────────────────────────────────────────
     function filteredTasks() {
       return board.all_tasks.filter(t => {
-        if (filterPriority && t.priority_name !== filterPriority) return false;
+        if (filterPriority && t.priority_name.toUpperCase() !== filterPriority.toUpperCase()) return false;
         if (filterStatus   && t.status_name   !== filterStatus)   return false;
         if (filterHasDates && !t.has_dates) return false;
         if (filterOverdue  && !t.is_overdue) return false;
