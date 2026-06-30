@@ -94,6 +94,37 @@ export class ProjectController {
     }
   };
 
+  public getProjectMembers = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      const members = await this.projectService.getProjectMembers(projectId);
+
+      generalResponse({
+        req,
+        res,
+        data: members,
+        message: "Project members fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   public addMemberToProject = async (
     req: Request,
     res: Response,

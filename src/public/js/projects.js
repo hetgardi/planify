@@ -312,6 +312,27 @@
     }
   }
 
+  // populate project member select dynamically based on project roles and members.
+  async function populateProjectMemberSelect() {
+    const select = qs("#task-assignee");
+    if (!select) return;
+    try {
+      const response = await request(
+        `/workspace/${workspaceId}/projects/${projectId}/members`,
+      );
+      console.log("project member detaisl", response);
+
+      const members = Array.isArray(response.data) ? response.data : [];
+      select.innerHTML =
+        `<option value="">— none —</option>` +
+        members
+          .map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`)
+          .join("");
+    } catch (_) {
+      /* non-fatal */
+    }
+  }
+
   /* ─────────────────────────────────────────
      6. Task form
   ───────────────────────────────────────── */
@@ -477,12 +498,59 @@
         openModal("dependency-modal"),
       );
 
+      bindAssigneeForm(taskId);
       bindCommentForm(taskId);
       bindAttachmentForm(taskId);
       bindDeleteTask(taskId);
     } catch (err) {
       toast(err.message);
     }
+  }
+
+  // document.getElementById('post-assignee').addEventListener('click', () => {
+  //   const select = document.getElementById('task-assignee');
+  //   const selectedOptions = Array.from(select.selectedOptions);
+  //   const assigneeList = document.getElementById('td-assignees');
+  //   selectedOptions.forEach(option => {
+  //     const assigneeRow = document.createElement('div');
+  //     assigneeRow.className = 'assignee-row';
+  //     assigneeRow.innerHTML = `
+  //         <span class="avatar">${option.textContent.split(' ')[0][0]}${option.textContent.split(' ')[1][0]}</span>
+  //         <span style="font-size:13px;">${option.textContent}</span>
+  //         <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
+  //       `;
+  //     assigneeList.appendChild(assigneeRow);
+  //   });
+  //   closeModal('assignee-modal');
+  // });
+
+  function bindAssigneeForm(taskId) {
+    const postbtn = qs("#post-assignee");
+    if (!postbtn) return;
+    postbtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try {
+        // const payload = payloadFromForm(form);
+        // user_id - key for api request, but the select element has name="assignee" so we need to map it to user_id
+        const select = qs("#task-assignee");
+        if (!select) throw new Error("Assignee select not found");
+        // only one assignee can be selected at a time, so we can just take the first selected option
+        const selectedOption = select.selectedOptions[0];
+        if (!selectedOption) throw new Error("No assignee selected");
+        const payload = { user_id: Number(selectedOption.value) };
+        console.log("payload", payload);
+        payload.task_id = Number(taskId);
+        await request(`/task/${taskId}/assignees`, {
+          method: "POST",
+          body: payload,
+        });
+        toast("Assignee added");
+        form.reset();
+        openTask(taskId);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
   }
 
   /* ─────────────────────────────────────────
