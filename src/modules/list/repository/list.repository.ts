@@ -55,10 +55,10 @@ export class ListRepository {
   // ─── Fetch sections for a project (drives grouping) ────────────────────────
   async getSectionsByProject(projectId: number): Promise<ListSection[]> {
     const query = `
-      SELECT id, name, position
+      SELECT id, name, display_order
       FROM sections
       WHERE project_id = ? AND deleted_at IS NULL
-      ORDER BY position ASC
+      ORDER BY display_order ASC
     `;
     const [rows] = await this.pool.query<ListSectionRow[]>(query, [projectId]);
     return rows;

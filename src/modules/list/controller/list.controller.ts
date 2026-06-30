@@ -127,7 +127,7 @@ export class ListController {
 
   // ─── PATCH /api/list/tasks/:taskId/reorder ─────────────────────────────────
   /**
-   * Moves a row to a new section group / position (drag handle reorder).
+   * Moves a row to a new section group / display_order (drag handle reorder).
    * Broadcasts a real-time `card_moved` event, matching the Kanban convention.
    */
   reorderTask = async (

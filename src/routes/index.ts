@@ -56,6 +56,7 @@ export function buildApiRouter(): Router {
     new GanttRoutes(),         
     new BurndownRoutes(),      
     new CalendarRoutes(),
+    new ListRoutes(),
 
     /* View Routes */
     new AuthViewRoutes(),

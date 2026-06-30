@@ -69,7 +69,7 @@ export const ListValidator = {
    */
   ReorderTask: Joi.object({
     section_id: Joi.number().integer().positive().allow(null).required(),
-    position: Joi.number().integer().min(0).required(),
+    display_order: Joi.number().integer().min(0).required(),
   }),
 
   /**

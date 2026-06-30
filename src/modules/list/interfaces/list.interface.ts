@@ -55,7 +55,7 @@ export interface ListProject {
 export interface ListSection {
   id: number;
   name: string;
-  position: number;
+  display_order: number;
 }
 
 export interface ListBoard {
@@ -91,7 +91,7 @@ export interface CreateListTaskPayload {
 
 export interface ReorderListTaskPayload {
   section_id: number | null;
-  position: number;
+  display_order: number;
 }
 
 // ─── DB Row types ───────────────────────────────────────────────────────────
