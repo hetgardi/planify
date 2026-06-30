@@ -910,6 +910,7 @@
       populateSectionSelect(),
       loadInvitations(),
       loadProjectMembers(),
+      populateProjectMemberSelect(),
     ]);
     await loadBoard();
     bindSectionForm();
