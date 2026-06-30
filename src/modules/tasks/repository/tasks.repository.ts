@@ -221,7 +221,7 @@ export default class TaskRepository {
             [projectId, userId]
         );
 
-        console.log('is user invited to project:', 'count ',rows[0].count,'and',rows[0].count > 0);
+        console.log('project id:', projectId, 'user id:', userId, 'is user invited to project:', 'count ',rows[0].count,'and',rows[0].count > 0);
 
         return rows[0].count > 0;
     }

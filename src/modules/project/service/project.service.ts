@@ -396,7 +396,17 @@ export default class ProjectService {
   async getProjectInvitationStatus(
     projectId: number,
     workspaceId: number,
+    user_id: number,
   ): Promise<Project[]> {
+    
+    const isProjectMember = await this.taskRepository.isUserInvitedToProject(
+      user_id,
+      projectId
+    );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException("You are not a member of this project");
+    }
     return await this.projectRepo.getProjectInvitationStatus(
       projectId,
       workspaceId,
