@@ -356,6 +356,8 @@ export default class WorkspaceRepository {
     const query = `
       INSERT INTO workspace_invitations (workspace_id , email  , invited_by , role_id)
       VALUES (?, ? , ?, ?)
+      ON DUPLICATE KEY UPDATE 
+      status_id = 1
     `;
     const values = [workspaceId, email, invited_by, role_id];
     const runner = connection ?? this.pool;

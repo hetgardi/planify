@@ -1,11 +1,12 @@
 (function () {
-  const { request, toast, escapeHtml, connectNotifications, qs } = window.App;
+  const { request, toast, escapeHtml, qs } = window.App;
   const body = document.body;
   const page = body.dataset.page;
   const userId = body.dataset.userId;
 
-  connectNotifications(userId, () => {
-    if (page === "workspaces-pending" || page === "workspaces-detail") {
+  window.addEventListener("app:notification", (event) => {
+    console.log("Notification received:", event.detail);
+    if (page === "workspaces-pending") {
       loadPending();
     }
   });

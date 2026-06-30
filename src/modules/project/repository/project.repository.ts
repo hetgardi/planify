@@ -94,6 +94,25 @@ export default class ProjectRepository {
     return rows[0] as { id: number; email: string };
   }
 
+  async getProjectMembers(
+    projectId: number,
+  ): Promise<{ id: number; name: string; email: string; role: Role }[]> {
+    const query = `
+      SELECT
+          u.id,
+          CONCAT(u.first_name, ' ', u.last_name) AS name,
+          u.email,
+          pr.name AS role
+      FROM project_members pm
+      INNER JOIN users u ON pm.user_id = u.id
+      INNER JOIN project_roles pr ON pm.role_id = pr.id
+      WHERE pm.project_id = ?
+        AND pm.deleted_at IS NULL
+    `;
+
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [projectId]);
+    return rows as { id: number; name: string; email: string; role: Role }[];
+  } 
   // -----------------------------
   // add project member
   // -----------------------------
@@ -195,7 +214,7 @@ export default class ProjectRepository {
     role_id: number,
   ): Promise<void> {
     const query =
-      "insert into project_invitations (project_id,invited_by,user_id,role_id) values (?, ?, ?, ?); ";
+      "insert into project_invitations (project_id,invited_by,user_id,role_id) values (?, ?, ?, ?) ON duplicate KEY UPDATE status_id = 1";
 
     await this.pool.query(query, [projectId, invitedById, user_id, role_id]);
   }

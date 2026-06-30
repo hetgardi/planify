@@ -1131,7 +1131,7 @@
               <h4>Assignees</h4>
               <button id="open-assignee-modal" class="button button--sm" type="button" aria-haspopup="dialog"
                 aria-controls="assignee-modal">
-                + Assign
+                + Add Assign
               </button>
             </div>
             <div id="td-assignees" class="assignee-list">
@@ -1321,23 +1321,39 @@
       </div>
       <div class="modal-body">
         <div class="form stack">
-          <label for="assignee-search">
+          <!-- <label for="assignee-search">
             Search member
             <input id="assignee-search" type="text" placeholder="Name or email…" />
-          </label>
+          </label> -->
           <div id="assignee-results" class="stack" style="gap:6px;">
             <!-- populated dynamically -->
-            <div class="assignee-row"
+
+            <!-- 
+              {
+            "id": 58,
+            "name": "SBD SBD",
+            "email": "sbd@gmail.com",
+            "role": "Member"
+        },
+            -->
+            <label for="task-assignee">
+              Members
+              <select id="task-assignee" name="user_id">
+                <option value="">— none —</option>
+                <!-- populated dynamically -->
+              </select>
+            </label>
+            <!-- <div class="assignee-row"
               style="padding:8px 10px;border:1px solid var(--ink-100);border-radius:var(--radius-sm);">
               <span class="avatar">MB</span>
-              <span style="font-size:13px;flex:1;">Mark B.</span>
+              <span style="font-size:13px;flex:1;">dummy Mark B.</span>
               <button class="button button--primary button--sm" type="button">Add</button>
-            </div>
+            </div> -->
           </div>
         </div>
       </div>
       <div class="modal-actions">
-        <button class="button js-close-modal" data-target="assignee-modal" type="button">Done</button>
+        <button id="post-assignee" class="button js-close-modal" data-target="assignee-modal" type="button">Done</button>
       </div>
     </div>
   </div>
@@ -1469,6 +1485,26 @@
       list.appendChild(div);
       ta.value = '';
     });
+
+    /* assignee task */
+
+    document.getElementById('post-assignee').addEventListener('click', () => {
+      const select = document.getElementById('task-assignee');
+      const selectedOptions = Array.from(select.selectedOptions);
+      const assigneeList = document.getElementById('td-assignees');
+      selectedOptions.forEach(option => {
+        const assigneeRow = document.createElement('div');
+        assigneeRow.className = 'assignee-row';
+        assigneeRow.innerHTML = `
+          <span class="avatar">${option.textContent.split(' ')[0][0]}${option.textContent.split(' ')[1][0]}</span>
+          <span style="font-size:13px;">${option.textContent}</span>
+          <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
+        `;
+        assigneeList.appendChild(assigneeRow);
+      });
+      closeModal('assignee-modal');
+    });
+
   </script>
 
 </body>
