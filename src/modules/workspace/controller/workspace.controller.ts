@@ -548,6 +548,18 @@ export class WorkspaceController {
         }
         const body = req.body;
 
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          parseInt(req.params.id as string, 10),
+          "workspace:role:create",
+        );
+
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You dont have permission to create role",
+          );
+        }
+
         const workspace_role =
           await this.workspaceService.createRolePermissions({
             workspace_id: parseInt(req.params.id as string, 10),
