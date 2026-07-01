@@ -317,7 +317,7 @@
     const select = qs("#task-assignee");
     if (!select) return;
     try {
-      const response = await request(`/workspace/${workspaceId}/projects/${projectId}/members`);
+      const response = await request(`/workspace/${workspaceId}/projects/${projectId}/members-short`);
       console.log("project member detaisl", response);
 
       const members = Array.isArray(response.data) ? response.data : [];

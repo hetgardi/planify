@@ -94,7 +94,7 @@ export default class ProjectRepository {
     return rows[0] as { id: number; email: string };
   }
 
-  async getProjectMembers(
+  async getProjectMembersForSelect(
     projectId: number,
   ): Promise<{ id: number; name: string; email: string; role: Role }[]> {
     const query = `
