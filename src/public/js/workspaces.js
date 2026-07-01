@@ -275,6 +275,7 @@
     const summary = qs("#workspace-meta");
     const rolesHost = qs("#workspace-roles");
     const invitesHost = qs("#workspace-invitations");
+    const membersHost = qs("#workspace-members");
     const roleSelect = qs("#invite-role-select");
     const link = qs("#workspace-projects-link");
     if (link) link.href = `/dashboard/workspaces/${workspaceId}/projects`;
@@ -329,6 +330,34 @@
     } catch (error) {
       toast(error.message);
     }
+
+    const membersResponse = await request(`/workspace/${workspaceId}/members`);
+    const members = Array.isArray(membersResponse.data)
+      ? membersResponse.data
+      : [];
+
+    console.log("members", members);
+    if (membersHost) {
+      membersHost.innerHTML = members.length
+        ? members.map(renderMemberRow).join("")
+        : `<p class="muted">No members yet.</p>`;
+    }
+  }
+
+  function renderMemberRow(member) {
+    return `
+      <div class="card">
+      
+        <div class="card__head">
+          <h3>${escapeHtml(member.user_name)}</h3>
+          <span class="badge">${escapeHtml(member.role_name || "")}</span>
+        </div>
+        <p class="muted">${escapeHtml(member.user_email)}</p>
+        <div class="topbar__actions">
+          ${member.user_id !== userId ? `<button data-remove="${member.user_id}" class="button button--ghost">Remove</button>` : ""}
+        </div>
+      </div>
+    `;
   }
 
   function renderInviteRow(invite) {

@@ -1225,7 +1225,6 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="status-pill" data-status="pending">Pending</span>
-              <button class="button button--ghost button--sm" type="button">Resend</button>
               <button class="button button--ghost button--sm" style="color:var(--danger-500);"
                 type="button">Revoke</button>
             </div>
@@ -1271,6 +1270,15 @@
         </div>
       </div>
 
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h3>All Members</h3>
+      </div>
+      <div id="project-members" class="stack" aria-live="polite">
+        <p class="empty-state">No members yet. Invite a teammate to get started.</p>
+      </div>
     </div>
 
   </section>
@@ -1489,22 +1497,22 @@
 
     /* assignee task */
 
-    // document.getElementById('post-assignee').addEventListener('click', () => {
-    //   const select = document.getElementById('task-assignee');
-    //   const selectedOptions = Array.from(select.selectedOptions);
-    //   const assigneeList = document.getElementById('td-assignees');
-    //   selectedOptions.forEach(option => {
-    //     const assigneeRow = document.createElement('div');
-    //     assigneeRow.className = 'assignee-row';
-    //     assigneeRow.innerHTML = `
-    //       <span class="avatar">${option.textContent.split(' ')[0][0]}${option.textContent.split(' ')[1][0]}</span>
-    //       <span style="font-size:13px;">${option.textContent}</span>
-    //       <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
-    //     `;
-    //     assigneeList.appendChild(assigneeRow);
-    //   });
-    //   closeModal('assignee-modal');
-    // });
+    document.getElementById('post-assignee').addEventListener('click', () => {
+      const select = document.getElementById('task-assignee');
+      const selectedOptions = Array.from(select.selectedOptions);
+      const assigneeList = document.getElementById('td-assignees');
+      selectedOptions.forEach(option => {
+        const assigneeRow = document.createElement('div');
+        assigneeRow.className = 'assignee-row';
+        assigneeRow.innerHTML = `
+          <span class="avatar">${option.textContent.split(' ')[0][0]}${option.textContent.split(' ')[1][0]}</span>
+          <span style="font-size:13px;">${option.textContent}</span>
+          <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
+        `;
+        assigneeList.appendChild(assigneeRow);
+      });
+      closeModal('assignee-modal');
+    });
 
   </script>
 

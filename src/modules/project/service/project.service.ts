@@ -505,4 +505,26 @@ export default class ProjectService {
     // update status to Declined (4)
     await this.projectRepo.updateProjectInvitationStatus(invitationId, 4);
   }
+
+  //-----------------------------
+  // get project members
+  //-----------------------------
+  async getProjectMembers(projectId: number, userId: number): Promise<any[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const isProjectMember = await this.projectRepo.isProjectMember(
+      projectId,
+      userId,
+    );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException("You are not a member of this project");
+    }
+
+    return await this.projectRepo.getProjectMembers(projectId);
+  }
 }

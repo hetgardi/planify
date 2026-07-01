@@ -887,4 +887,15 @@ export default class WorkspaceService {
       throw error;
     }
   }
+
+  //get workspace members
+  async getWorkspaceMembers(workspaceId: number): Promise<RowDataPacket[]> {
+    try {
+      const workspaceMembers =
+        await this.workspaceRepo.getWorkspaceMembers(workspaceId);
+      return workspaceMembers;
+    } catch (error) {
+      throw error;
+    }
+  }
 }
