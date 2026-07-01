@@ -94,7 +94,7 @@ export class ProjectController {
     }
   };
 
-  public getProjectMembers = async (
+  public getProjectMembersForSelect = async (
     req: Request,
     res: Response,
     next: NextFunction,
@@ -111,7 +111,7 @@ export class ProjectController {
         throw new BadRequestException("Invalid project id");
       }
 
-      const members = await this.projectService.getProjectMembers(projectId);
+      const members = await this.projectService.getProjectMembersForSelect(projectId);
 
       generalResponse({
         req,

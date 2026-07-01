@@ -41,7 +41,7 @@ export class SocketManager {
   // Global helper to broadcast Kanban board shifts to everyone else on that board
   public static broadcastKanbanUpdate(
     projectId: number,
-    event: "card_moved" | "column_updated",
+    event: "card_moved" | "column_updated" | "task_deleted",
     data: any,
   ): void {
     if (!this.io) return;
