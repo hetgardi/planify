@@ -435,6 +435,12 @@
     .btn--danger { background: var(--danger-100); border-color: #f6cfc9; color: var(--danger-500); }
     .btn--sm { padding: 4px 8px; font-size: 12px; }
 
+    /* Add assign button */
+    .button--sm {
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+
     /* Toast */
     .toast-container {
       position: fixed;
@@ -575,7 +581,12 @@
 
         <!-- Assignees -->
         <div class="panel-section">
-          <div class="panel-section__head"><h4>Assignees</h4></div>
+          <div class="panel-section__head"><h4>Assignees</h4>
+            <button id="open-assignee-modal" class="button button--sm" type="button" aria-haspopup="dialog"
+              aria-controls="assignee-modal">
+              + Add Assign
+            </button>
+          </div>
           <div id="dp-assignees" style="display:flex;flex-direction:column;gap:6px;">
             <span style="font-size:12px;color:var(--ink-300);">None</span>
           </div>
@@ -628,6 +639,21 @@
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || 'Request failed');
       return json.data;
+    }
+
+    // -- Add Assign button--------------
+    document.getElementById('open-assignee-modal').addEventListener('click', () => openModal('assignee-modal'));
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.setAttribute('aria-hidden', 'false');
+      m.querySelector('button,input,select,textarea')?.focus();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.setAttribute('aria-hidden', 'true');
     }
 
     // ── Toast ──────────────────────────────────────────────────────────────────
