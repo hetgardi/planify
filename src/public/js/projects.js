@@ -62,7 +62,8 @@
         ? projects
           .map(
             (project) => `
-                <a class="card" href="/dashboard/workspaces/${workspaceId}/projects/${project.id}">
+                <a class="
+                " href="/dashboard/workspaces/${workspaceId}/projects/${project.id}">
                   <div class="card__head">
                     <h3>${escapeHtml(project.name)}</h3>
                     <span class="badge">${escapeHtml(project.status || `#${project.status_id}`)}</span>
@@ -232,7 +233,11 @@
                  style="--section-color:${escapeHtml(section.color || "#6366f1")}">
               <div class="board-column__head">
                 <span class="board-column__title">${escapeHtml(section.name)}</span>
-                <span class="board-column__count">${sectionTasks.length}</span>
+                <span class="board-column__count">Total Task ${sectionTasks.length}</span>
+                <button class="button button--ghost button--sm" type="button" id="remove-section-${section.id}" data-section-id="${section.id}">
+                  <i class="fas fa-trash">remove section</i>
+                </button>
+
               </div>
               <div class="board-column__body">
                 ${sectionTasks.length ? sectionTasks.map(renderTask).join("") : `<p class="muted">No tasks</p>`}
@@ -251,6 +256,9 @@
             openTask(Number(row.dataset.taskId));
           }
         });
+      });
+      sections.forEach((section) => {
+        bindRemoveSectionButtons(section.id);
       });
     } catch (err) {
       toast(err.message);
@@ -329,6 +337,24 @@
     } catch (_) {
       /* non-fatal */
     }
+  }
+
+  async function bindRemoveSectionButtons(sectionId) {
+    console.log('Removing section', sectionId);
+    const btn = qs(`#remove-section-${sectionId}`);
+    console.log('Removing section btn', btn);
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      if (!confirm("Remove this section? This will also remove all tasks in it.")) return;
+      try {
+        await request(`/sections/delete/${sectionId}`, { method: "PATCH" });
+        toast("Section removed");
+        await loadBoard();
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
   }
 
   /* ─────────────────────────────────────────
@@ -574,7 +600,7 @@
     btn.addEventListener("click", async () => {
       if (!confirm("Remove this assignee?")) return;
       const assigneeId = Number(btn.dataset.assigneeId);
-      console.log ('Removing assignee', assigneeId, 'from task', taskId);
+      console.log('Removing assignee', assigneeId, 'from task', taskId);
       try {
         await request(`/task/${taskId}/assignees/${assigneeId}`, { method: "DELETE" });
         toast("Assignee removed");
@@ -708,19 +734,18 @@
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span class="status-pill" data-status="${escapeHtml(inv.id)}">${escapeHtml(inv.status_name)}</span>
                     ${[
-                      inv.status_id === 1
-                        ? `<button class="button button--ghost button--sm" type="button"
+                inv.status_id === 1
+                  ? `<button class="button button--ghost button--sm" type="button"
                                    style="color:var(--danger-500);"
                                    data-invite-id="${inv.id}" data-action="revoke">Revoke</button>`
-                        : "",
-                    ].join("")}
+                  : "",
+              ].join("")}
 
-                    ${
-                      inv.status_id === 4
-                        ? `<button class="button button--ghost button--sm" type="button"
+                    ${inv.status_id === 4
+                ? `<button class="button button--ghost button--sm" type="button"
                                    data-invite-id="${inv.id}" data-action="resend">Resend</button>`
-                        : ""
-                    }
+                : ""
+              }
                   </div>
                 </div>`,
           )
@@ -764,18 +789,17 @@
 
       container.innerHTML = members.length
         ? members
-            .map((member) => {
-              return `
+          .map((member) => {
+            return `
                 <div class="workspace-member-row" data-member-id="${member.id}">
                   <div class="workspace-member-info">
                     <div class="workspace-member-avatar">
-                      ${
-                        member.avatar_url
-                          ? `<img src="${escapeHtml(member.avatar_url)}" alt="${escapeHtml(member.first_name)}">`
-                          : `<div class="avatar-placeholder">
+                      ${member.avatar_url
+                ? `<img src="${escapeHtml(member.avatar_url)}" alt="${escapeHtml(member.first_name)}">`
+                : `<div class="avatar-placeholder">
                         ${escapeHtml(member.first_name.charAt(0) + member.last_name.charAt(0))}
                       </div>`
-                      }
+              }
                     </div>
                     <div class="workspace-member-details">
                       <div class="workspace-member-name">
@@ -790,15 +814,14 @@
                     </div>
                   </div>
                   
-                  ${
-                    member.is_owner
-                      ? `<span class="badge badge--primary">Owner</span>`
-                      : ""
-                  }
+                  ${member.is_owner
+                ? `<span class="badge badge--primary">Owner</span>`
+                : ""
+              }
                 </div>
               `;
-            })
-            .join("")
+          })
+          .join("")
         : `<p class="empty-state">No members yet. Invite a teammate to get started.</p>`;
     } catch (err) {
       container.innerHTML = `<p class="empty-state error">Failed to load members.</p>`;
