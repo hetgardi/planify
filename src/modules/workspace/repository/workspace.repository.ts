@@ -687,7 +687,7 @@ GROUP BY
     connection?: PoolConnection,
   ): Promise<{ permission: string }[] | []> {
     const query = `
-      SELECT p.name as permission
+      SELECT DISTINCT p.name as permission
       FROM permissions p
       JOIN workspace_role_permissions wrp ON wrp.permission_id = p.id
       JOIN workspace_roles wr ON wr.id = wrp.workspace_role_id
