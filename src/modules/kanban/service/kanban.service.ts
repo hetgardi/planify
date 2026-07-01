@@ -60,7 +60,7 @@ export class KanbanService {
     // 5. Attach assignees to tasks
     const enrichedTasks: KanbanTask[] = tasks.map((t) => ({
       ...t,
-      assignees: assigneeMap.get(t.id) ?? [],
+      assignees: assigneeMap.get(t.id) ?? [], 
     }));
 
     // 6. Build section_id → column lookup
