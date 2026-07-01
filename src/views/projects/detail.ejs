@@ -852,24 +852,26 @@
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
       <br>
-      <a class="button button--primary" href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list">
-        List view
-      </a>&emsp13;
-      <a class="button button--primary"
-        href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
-        Kanban view
-      </a>&emsp13;
-      <a class="button button--primary"
-        href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar">
-        Calender view
-      </a>&emsp13;
-      <a class="button button--primary" href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
-        Gantt chart
-      </a>&emsp13;
-      <a class="button button--primary"
-        href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown">
-        Burn-up & Burn-down
-      </a>
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list">
+          List view
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+          Kanban view
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar">
+          Calender view
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
+          Gantt chart
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown">
+          Burn-up & Burn-down
+        </a>
     </div>
 
     <div class="grid grid--2">
@@ -892,7 +894,7 @@
               Color
               <div class="color-row">
                 <input id="section-color-swatch" type="color" value="#6b7280" aria-label="Pick section color" />
-                <input id="section-color" name="color" type="text" maxlength="7" placeholder="#6b7280" />
+                <input id="section-color" hidden name="color" type="text" maxlength="7" placeholder="#6b7280" />
               </div>
             </label>
           </div>
@@ -1340,7 +1342,7 @@
             "name": "SBD SBD",
             "email": "sbd@gmail.com",
             "role": "Member"
-        },
+              },
             -->
             <label for="task-assignee">
               Members

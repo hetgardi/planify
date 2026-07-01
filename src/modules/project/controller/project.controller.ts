@@ -369,12 +369,13 @@ export class ProjectController {
       if (!currentUser?.id) {
         throw new UnauthorizedException("Unauthorized");
       }
-
+      const user_id = currentUser.id;
       const projectId = Number(req.params.projectId);
 
       const project = await this.projectService.createProjectRole(
         projectId,
         req.body,
+        user_id
       );
 
       generalResponse({
@@ -438,7 +439,7 @@ export class ProjectController {
       if (!currentUser?.id) {
         throw new UnauthorizedException("Unauthorized");
       }
-
+      const user_id = currentUser.id;
       const projectId = Number(req.params.projectId);
       const workspaceId = Number(req.params.workspaceId);
 
@@ -449,6 +450,7 @@ export class ProjectController {
       const projects = await this.projectService.getProjectInvitationStatus(
         projectId,
         workspaceId,
+        user_id,
       );
 
       generalResponse({

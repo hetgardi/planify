@@ -1,6 +1,7 @@
 import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import connectionPool from "../../../database/mysql/client";
 import { CreateTaskData, Project, Section, Task, TaskAssignee, TaskDependency, UpdateTaskData } from "../interfaces/tasks.interface";
+import { count } from "node:console";
 
 export default class TaskRepository {
     private pool: typeof connectionPool;
@@ -220,6 +221,8 @@ export default class TaskRepository {
             [projectId, userId]
         );
 
+        console.log('project id:', projectId, 'user id:', userId, 'is user invited to project:', 'count ',rows[0].count,'and',rows[0].count > 0);
+
         return rows[0].count > 0;
     }
     //Delete task by id
@@ -344,11 +347,12 @@ export class TaskAssigneeRepository {
     ): Promise<TaskAssignee[]> {
 
         const query = `
-            SELECT *
+            SELECT task_assignees.*, CONCAT(users.first_name, ' ', users.last_name) AS user_name, users.email
             FROM task_assignees
-            WHERE task_id = ?
-              AND deleted_at IS NULL
-            ORDER BY assigned_at ASC
+            inner join users on task_assignees.user_id = users.id
+            WHERE task_assignees.task_id = ?
+              AND task_assignees.deleted_at IS NULL
+            ORDER BY task_assignees.assigned_at ASC
         `;
 
         const runner = connection ?? this.pool;

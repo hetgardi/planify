@@ -15,10 +15,13 @@ import {
   UpdateProjectData,
 } from "../dto/project.dto";
 import { Role } from "../../auth/interfaces/auth.interface";
+import TaskRepository from "../../tasks/repository/tasks.repository";
 
 export default class ProjectService {
   private projectRepo = new ProjectRepository();
   private workspaceService = new WorkspaceService();
+  private taskRepository = new TaskRepository();
+
 
   // ----------------------------------------
   // create project
@@ -192,6 +195,16 @@ export default class ProjectService {
   }
 
   //--------------------------------------------------------------------------------
+  async getProjectMembers(projectId: number): Promise<{ id: number; name: string; email: string; role: Role }[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const members = await this.projectRepo.getProjectMembers(projectId);
+    return members;
+  }
   // add member to project(invite member to project)
   //--------------------------------------------------------
 
@@ -346,13 +359,16 @@ export default class ProjectService {
   async createProjectRole(
     projectId: number,
     data: { name: string; permissions: string[] },
+    user_id: number,
   ): Promise<any> {
-    const project = await this.projectRepo.findById(projectId);
 
-    if (!project) {
-      throw new BadRequestException("Project not found");
+    const projectmember = await this.taskRepository.isUserInvitedToProject(user_id, projectId);
+    
+    if (!projectmember) {
+      throw new BadRequestException("Project not found,or you are not a member of this project");
     }
-
+    
+    const project = await this.projectRepo.findById(projectId);
     // add this later
 
     // const hasPermission = await this.workspaceService.hasPermission(
@@ -380,7 +396,17 @@ export default class ProjectService {
   async getProjectInvitationStatus(
     projectId: number,
     workspaceId: number,
+    user_id: number,
   ): Promise<Project[]> {
+    
+    const isProjectMember = await this.taskRepository.isUserInvitedToProject(
+      user_id,
+      projectId
+    );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException("You are not a member of this project");
+    }
     return await this.projectRepo.getProjectInvitationStatus(
       projectId,
       workspaceId,

@@ -60,8 +60,8 @@
       const projects = Array.isArray(response.data) ? response.data : [];
       host.innerHTML = projects.length
         ? projects
-            .map(
-              (project) => `
+          .map(
+            (project) => `
                 <a class="card" href="/dashboard/workspaces/${workspaceId}/projects/${project.id}">
                   <div class="card__head">
                     <h3>${escapeHtml(project.name)}</h3>
@@ -71,8 +71,8 @@
                   <small>Start date: ${escapeHtml(project.start_date || "N/A")}</small>
                   <small>End date: ${escapeHtml(project.end_date || "N/A")}</small>
                 </a>`,
-            )
-            .join("")
+          )
+          .join("")
         : `<p class="muted">No projects yet.</p>`;
     } catch (err) {
       toast(err.message);
@@ -93,11 +93,11 @@
       const templates = Array.isArray(response.data) ? response.data : [];
       host.innerHTML = templates.length
         ? templates
-            .map(
-              (t) =>
-                `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`,
-            )
-            .join("")
+          .map(
+            (t) =>
+              `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`,
+          )
+          .join("")
         : `<option disabled>No templates available</option>`;
     } catch (err) {
       toast(err.message);
@@ -146,7 +146,7 @@
       meta.innerHTML = `
         <strong>${escapeHtml(project.name)}</strong> —
         ${escapeHtml(project.description || "No description")}
-        <span style="margin-left:8px;" class="chip">Status #${escapeHtml(String(project.status_id))}</span>`;
+        <span style="margin-left:8px;" class="chip"> #${escapeHtml(String(project.status))}</span>`;
     } catch (err) {
       toast(err.message);
     }
@@ -167,14 +167,14 @@
       if (chipsEl) {
         chipsEl.innerHTML = roles.length
           ? roles
-              .map(
-                (role) => `
+            .map(
+              (role) => `
                   <span class="chip" data-role="${escapeHtml(role.name.toLowerCase())}">
                     ${escapeHtml(role.name)}
                     <span class="chip__count">${role.member_count ?? ""}</span>
                   </span>`,
-              )
-              .join("")
+            )
+            .join("")
           : `<p class="muted">No roles yet.</p>`;
       }
 
@@ -317,9 +317,7 @@
     const select = qs("#task-assignee");
     if (!select) return;
     try {
-      const response = await request(
-        `/workspace/${workspaceId}/projects/${projectId}/members`,
-      );
+      const response = await request(`/workspace/${workspaceId}/projects/${projectId}/members`);
       console.log("project member detaisl", response);
 
       const members = Array.isArray(response.data) ? response.data : [];
@@ -364,12 +362,14 @@
     const panel = qs("#task-panel");
     if (!panel) return;
     try {
-      const [taskRes, commentsRes, attachmentsRes] = await Promise.all([
+      const [taskRes, taskAssigneesRes, commentsRes, attachmentsRes] = await Promise.all([
         request(`/task/${taskId}`),
+        request(`/task/${taskId}/assignees`),
         request(`/comments/${taskId}`),
         request(`/attachments/task/${taskId}`),
       ]);
       const task = taskRes.data;
+      const taskAssignees = Array.isArray(taskAssigneesRes.data) ? taskAssigneesRes.data : [];
       const comments = Array.isArray(commentsRes.data) ? commentsRes.data : [];
       const attachments = Array.isArray(attachmentsRes.data)
         ? attachmentsRes.data
@@ -416,7 +416,17 @@
                     aria-haspopup="dialog" aria-controls="assignee-modal">+ Assign</button>
           </div>
           <div id="td-assignees" class="assignee-list">
-            <p class="muted">No assignees yet.</p>
+            ${taskAssignees.length
+          ? taskAssignees.map((assignee) => `
+                  <div class="assignee-row">
+                    <span class="assignee-row__name">${escapeHtml(assignee.user_name || "Unknown")}</span>
+                    <span class="assignee-row__email">${escapeHtml(assignee.email || "No email")}</span>
+                    <button class="button button--danger button--sm" type="button" data-assignee-id="${escapeHtml(String(assignee.user_id))}">Remove</button>
+                  </div>
+                  
+                `).join("")
+          : `<p class="muted">No assignees yet.</p>`
+        }
           </div>
         </div>
 
@@ -427,28 +437,35 @@
                     aria-haspopup="dialog" aria-controls="dependency-modal">+ Link task</button>
           </div>
           <div id="td-deps" class="stack" style="gap:6px;">
-            <p class="muted">No dependencies linked.</p>
+            ${task.dependencies && task.dependencies.length
+          ? task.dependencies.map((dep) => `
+                  <div class="dependency-row">
+                    <span class="dependency-row__id">#${escapeHtml(String(dep.id))}</span>
+                    <span class="dependency-row__title">${escapeHtml(dep.title)}</span>
+                  </div>
+                `).join("")
+          : `<p class="muted">No dependencies linked.</p>`
+        }
           </div>
         </div>
 
         <div class="panel-section">
           <div class="panel-section__head"><h4>Attachments</h4></div>
           <div id="td-attachments" class="attachment-list" style="margin-bottom:8px;">
-            ${
-              attachments.length
-                ? attachments
-                    .map(
-                      (a) => `
+            ${attachments.length
+          ? attachments
+            .map(
+              (a) => `
                       <div class="attachment-row">
                         <span class="attachment-row__icon">📄</span>
                         <span class="attachment-row__name">${escapeHtml(a.fileName || a.file_name || "Attachment")}</span>
                         <span class="attachment-row__size">${escapeHtml(String(a.size || ""))}</span>
                         <a class="button button--ghost button--sm" href="${escapeHtml(a.url || "#")}" target="_blank">Download</a>
                       </div>`,
-                    )
-                    .join("")
-                : `<p class="muted">No attachments yet.</p>`
-            }
+            )
+            .join("")
+          : `<p class="muted">No attachments yet.</p>`
+        }
           </div>
           <form id="attachment-form" class="form" data-task-id="${taskId}">
             <label class="upload-zone" tabindex="0" role="button" aria-label="Upload file">
@@ -461,11 +478,10 @@
         <div class="panel-section">
           <div class="panel-section__head"><h4>Comments</h4></div>
           <div id="td-comments" class="comment-list">
-            ${
-              comments.length
-                ? comments
-                    .map(
-                      (c) => `
+            ${comments.length
+          ? comments
+            .map(
+              (c) => `
                       <div class="comment">
                         <div class="comment__meta">
                           <span class="comment__author">${escapeHtml(c.author_name || c.user_id || "Member")}</span>
@@ -473,10 +489,10 @@
                         </div>
                         <p>${escapeHtml(c.body_markdown)}</p>
                       </div>`,
-                    )
-                    .join("")
-                : `<p class="muted">No comments yet.</p>`
-            }
+            )
+            .join("")
+          : `<p class="muted">No comments yet.</p>`
+        }
           </div>
           <div class="comment-input-row">
             <textarea id="new-comment" placeholder="Add a comment…" aria-label="New comment"></textarea>
@@ -502,10 +518,12 @@
       bindCommentForm(taskId);
       bindAttachmentForm(taskId);
       bindDeleteTask(taskId);
+      bindRemoveAssigneeButtons(taskId);
     } catch (err) {
       toast(err.message);
     }
   }
+
 
   // document.getElementById('post-assignee').addEventListener('click', () => {
   //   const select = document.getElementById('task-assignee');
@@ -540,10 +558,7 @@
         const payload = { user_id: Number(selectedOption.value) };
         console.log("payload", payload);
         payload.task_id = Number(taskId);
-        await request(`/task/${taskId}/assignees`, {
-          method: "POST",
-          body: payload,
-        });
+        await request(`/task/${taskId}/assignees`, { method: "POST", body: payload });
         toast("Assignee added");
         form.reset();
         openTask(taskId);
@@ -552,6 +567,24 @@
       }
     });
   }
+
+  function bindRemoveAssigneeButtons(taskId) {
+    const btn = qs("#td-assignees button[data-assignee-id]");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      if (!confirm("Remove this assignee?")) return;
+      const assigneeId = Number(btn.dataset.assigneeId);
+      console.log ('Removing assignee', assigneeId, 'from task', taskId);
+      try {
+        await request(`/task/${taskId}/assignees/${assigneeId}`, { method: "DELETE" });
+        toast("Assignee removed");
+        openTask(taskId);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  }
+
 
   /* ─────────────────────────────────────────
      8. Comment form
@@ -661,8 +694,8 @@
 
       container.innerHTML = invitations.length
         ? invitations
-            .map(
-              (inv) => `
+          .map(
+            (inv) => `
                 <div class="invite-row">
                   <div>
                     <div class="invite-row__email">${escapeHtml(inv.invited_user_name)}</div>
@@ -690,8 +723,8 @@
                     }
                   </div>
                 </div>`,
-            )
-            .join("")
+          )
+          .join("")
         : `<p class="empty-state">No invitations yet. Invite a teammate to get started.</p>`;
 
       container.querySelectorAll("[data-action]").forEach((btn) => {
@@ -834,15 +867,15 @@
           ([group, keys]) => `
           <div class="perm-group-label">${escapeHtml(group)}</div>
           ${keys
-            .map(
-              (key) => `
+              .map(
+                (key) => `
             <label class="perm-label">
               <input type="checkbox" name="permissions" value="${escapeHtml(key)}"
                      style="margin-top:2px;accent-color:var(--accent-600);" />
               ${escapeHtml(formatPermissionLabel(key))}
             </label>`,
-            )
-            .join("")}
+              )
+              .join("")}
         `,
         )
         .join("");
