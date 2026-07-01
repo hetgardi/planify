@@ -847,6 +847,7 @@ export default class WorkspaceService {
           `Role with name ${data.name} already exists in workspace`,
         );
       }
+
       const rolePermission =
         await this.workspaceRepo.createRolePermissionsWorkspace({
           workspace_id: data.workspace_id,
