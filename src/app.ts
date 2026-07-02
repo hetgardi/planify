@@ -26,14 +26,18 @@ import cookieParser from "cookie-parser";
 // import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
 import cors from "cors";
+import cors from "cors";
 
 export function createApp(): Application {
   const app = express();
 
-  app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  }));
+  // --- CORS Configuration ---
+  app.use(
+    cors({
+      origin: "http://localhost:5173",
+      credentials: true,
+    }),
+  );
 
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));
