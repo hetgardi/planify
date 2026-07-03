@@ -25,6 +25,8 @@ export class AuthController {
   private authService = new AuthService();
 
   register = catchAsync(async (req: Request, res: Response) => {
+    console.log('controller reached with data -',req.body);
+    
     const result = await this.authService.register(req.body);
     res.cookie("access_token", result.accessToken)
     res.cookie("refresh_token", result.refreshToken)
@@ -48,10 +50,6 @@ export class AuthController {
   });
 
   login = catchAsync(async (req: Request, res: Response) => {
-    console.log("controller reached");
-    console.log("user object in req",req.body);
-    
-    
     const result = await this.authService.login(req.body);
     // console.log('result',result);
     
@@ -70,6 +68,14 @@ export class AuthController {
       },
       message: 'Login successful'
     });
+  });
+
+  getMe = catchAsync(async (req: Request, res: Response) => {
+    const user = req.user;
+    if (!user) {
+      throw new UnauthorizedException("Unauthorized access");
+    }
+    generalResponse({ req, res, data: user, message: 'User details fetched successfully' });
   });
 
   getOtp = catchAsync(async(req: Request, res: Response): Promise<void>=>{

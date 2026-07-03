@@ -25,9 +25,26 @@ import passport from "passport";
 import cookieParser from "cookie-parser";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
+import cors from "cors";
+
 
 export function createApp(): Application {
   const app = express();
+
+  // --- Security Middlewares ---
+  app.use(
+    cors({
+      origin: "http://localhost:5173",
+      credentials: true,
+    })
+  );
+
+  app.use((req, res, next) => {
+    console.log("====== REQUEST ======");
+    console.log(req.method);
+    console.log(req.originalUrl);
+    next();
+  });
 
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));
