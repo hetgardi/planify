@@ -72,6 +72,7 @@ export function buildApiRouter(): Router {
 
   // Mount each route class on the router
   routes.forEach((route) => {
+    console.log("Mounting route:", route.path);
     router.use(route.path, route.router);
   });
 

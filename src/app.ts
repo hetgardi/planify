@@ -25,9 +25,29 @@ import passport from "passport";
 import cookieParser from "cookie-parser";
 import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
+import cors from "cors";
+import { AuthRoutes } from "./modules/auth/routes/auth.routes";
+import { WorkspaceRoutes } from "./modules/workspace/routes/workspace.route";
+import { ProjectRoutes } from "./modules/project/routes/project.routes";
 
 export function createApp(): Application {
   const app = express();
+
+  // --- React PMS ---
+  app.use(
+    cors({
+      origin: "http://localhost:5173",
+      credentials: true,
+    })
+  );
+
+  const authRoutes = new AuthRoutes();
+  const workspaceRoutes = new WorkspaceRoutes();
+  const projectRoutes = new ProjectRoutes();
+  
+  // app.use("/api/auth", authRoutes.router);
+  // app.use("/api/workspaces", workspaceRoutes.router);
+  // app.use("/api/projects", projectRoutes.router);
 
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));
@@ -50,6 +70,7 @@ export function createApp(): Application {
 
   // --- API Routes ---
   app.use("/", buildApiRouter());
+
 
   // --- Error Handling (MUST be last) ---
   // app.use(notFoundMiddleware);

@@ -34,6 +34,7 @@ import { type IUser, type CreateUserInput } from "../../user/interfaces/user.int
 
 export class UserRepository {
   async create(input: CreateUserInput): Promise<IUser> {
+    console.log("create new user: ",input );
     const query = `
     INSERT INTO users 
     (email, first_name, last_name, password_hash) 

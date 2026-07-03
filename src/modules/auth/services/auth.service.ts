@@ -156,7 +156,7 @@ export class AuthService {
     };
   }
 
-  async forgotPassword(data: { email: string }) {
+  async forgetPassword(data: { email: string }) {
     // Step 1: Check Is User Exists With This Email Id Or Not  
     const user = await this.userRepo.findByEmail(data.email);
     if (!user) throw new UnauthorizedException("Email is incorrect !");
