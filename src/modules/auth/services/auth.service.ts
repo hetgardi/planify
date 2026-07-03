@@ -85,6 +85,16 @@ export class AuthService {
     return { user, ...tokens };
   }
   
+  async getMe(userId: number) {
+    const user = await this.userRepo.findById(userId);
+    if (!user) throw new UnauthorizedException("User not found");
+    return {
+      id: user.id,
+      email: user.email,
+      first_name: user.first_name,
+      last_name: user.last_name,
+    };
+  }
 
   private generateTokens(payload: JwtPayload) {
     const accessToken = jwt.sign(payload, env.JWT_SECRET, {

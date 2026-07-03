@@ -25,8 +25,8 @@ export class AuthController {
   private authService = new AuthService();
 
   register = catchAsync(async (req: Request, res: Response) => {
-    console.log('controller reached with data -',req.body);
-    
+    console.log('controller reached with data -', req.body);
+
     const result = await this.authService.register(req.body);
     res.cookie("access_token", result.accessToken)
     res.cookie("refresh_token", result.refreshToken)
@@ -42,7 +42,7 @@ export class AuthController {
           email: result.user.email,
           role: result.user.role,
         },
-        accessToken: result.accessToken,
+        // accessToken: result.accessToken,
       },
       message: 'Registration successful',
       statusCode: HttpStatus.CREATED,
@@ -52,11 +52,12 @@ export class AuthController {
   login = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.login(req.body);
     // console.log('result',result);
-    
+
     res.cookie("access_token", result.accessToken);
     res.cookie("refresh_token", result.refreshToken);
 
-    generalResponse({ req, res, data: {
+    generalResponse({
+      req, res, data: {
         user: {
           id: result.user.id,
           first_name: result.user.first_name,
@@ -64,7 +65,7 @@ export class AuthController {
           email: result.user.email,
           role: result.user.role,
         },
-        accessToken: result.accessToken,
+        // accessToken: result.accessToken,
       },
       message: 'Login successful'
     });
@@ -72,13 +73,16 @@ export class AuthController {
 
   getMe = catchAsync(async (req: Request, res: Response) => {
     const user = req.user;
+
+    console.log("user from getMe: ", user);
     if (!user) {
       throw new UnauthorizedException("Unauthorized access");
     }
-    generalResponse({ req, res, data: user, message: 'User details fetched successfully' });
+    const data = await this.authService.getMe(user.id);
+    generalResponse({ req, res, data: data, message: 'User details fetched successfully' });
   });
 
-  getOtp = catchAsync(async(req: Request, res: Response): Promise<void>=>{
+  getOtp = catchAsync(async (req: Request, res: Response): Promise<void> => {
     console.log("forget email: ", req.body.email);
     const result = await this.authService.getOtp(req.body.email);
     // console.log("getOtp: ", result);
@@ -110,9 +114,9 @@ export class AuthController {
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.forgotPassword(req.body);
     // console.log('Result: ', result);
-    res.cookie("forget_password_token", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
+    res.cookie("forget_password_token", result.forgetPasswordToken, { expires: new Date(Date.now() + (2 * 60 * 1000)) }); // 2 min only
 
-    generalResponse({ req, res, data: {otp : result.otp}, message: 'Otp Sended Successfully Check Your Email !' });
+    generalResponse({ req, res, data: { otp: result.otp }, message: 'Otp Sended Successfully Check Your Email !' });
   });
 
   // enterOtp = catchAsync(async (req: Request, res: Response) => {
@@ -145,7 +149,7 @@ export class AuthController {
     const newPassword = password;
 
     const result = await this.authService.resetPassword(token, newPassword, otp);
-    console.log("auth.controller result: ",result)
+    console.log("auth.controller result: ", result)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });
 
@@ -169,7 +173,7 @@ export class AuthController {
     const user = req.user;
     const user_id = user?.id;
     // console.log("user id is " + user_id);
-    
+
     if (!user_id) {
       throw new BadRequestException("User ID not found in request");
     }
