@@ -851,17 +851,26 @@
         </div>
       </div>
       <div class="muted" id="project-meta" aria-live="polite">Loading project…</div>
+      <br>
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list">
+          List view
+        </a>&emsp13;
         <a class="button button--primary"
           href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
           Kanban view
         </a>&emsp13;
-        <!-- <a class="button button--primary"
-          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban">
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar">
           Calender view
-        </a>&emsp13; -->
+        </a>&emsp13;
         <a class="button button--primary"
           href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt">
           Gantt chart
+        </a>&emsp13;
+        <a class="button button--primary"
+          href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown">
+          Burn-up & Burn-down
         </a>
     </div>
 
@@ -885,7 +894,7 @@
               Color
               <div class="color-row">
                 <input id="section-color-swatch" type="color" value="#6b7280" aria-label="Pick section color" />
-                <input id="section-color" name="color" type="text" maxlength="7" placeholder="#6b7280" />
+                <input id="section-color" hidden name="color" type="text" maxlength="7" placeholder="#6b7280" />
               </div>
             </label>
           </div>
@@ -1122,7 +1131,7 @@
               <h4>Assignees</h4>
               <button id="open-assignee-modal" class="button button--sm" type="button" aria-haspopup="dialog"
                 aria-controls="assignee-modal">
-                + Assign
+                + Add Assign
               </button>
             </div>
             <div id="td-assignees" class="assignee-list">
@@ -1216,7 +1225,6 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <span class="status-pill" data-status="pending">Pending</span>
-              <button class="button button--ghost button--sm" type="button">Resend</button>
               <button class="button button--ghost button--sm" style="color:var(--danger-500);"
                 type="button">Revoke</button>
             </div>
@@ -1262,6 +1270,15 @@
         </div>
       </div>
 
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h3>All Members</h3>
+      </div>
+      <div id="project-members" class="stack" aria-live="polite">
+        <p class="empty-state">No members yet. Invite a teammate to get started.</p>
+      </div>
     </div>
 
   </section>
@@ -1312,23 +1329,40 @@
       </div>
       <div class="modal-body">
         <div class="form stack">
-          <label for="assignee-search">
+          <!-- <label for="assignee-search">
             Search member
             <input id="assignee-search" type="text" placeholder="Name or email…" />
-          </label>
+          </label> -->
           <div id="assignee-results" class="stack" style="gap:6px;">
             <!-- populated dynamically -->
-            <div class="assignee-row"
+
+            <!-- 
+              {
+            "id": 58,
+            "name": "SBD SBD",
+            "email": "sbd@gmail.com",
+            "role": "Member"
+              },
+            -->
+            <label for="task-assignee">
+              Members
+              <select id="task-assignee" name="user_id">
+                <option value="">— none —</option>
+                <!-- populated dynamically -->
+              </select>
+            </label>
+            <!-- <div class="assignee-row"
               style="padding:8px 10px;border:1px solid var(--ink-100);border-radius:var(--radius-sm);">
               <span class="avatar">MB</span>
-              <span style="font-size:13px;flex:1;">Mark B.</span>
+              <span style="font-size:13px;flex:1;">dummy Mark B.</span>
               <button class="button button--primary button--sm" type="button">Add</button>
-            </div>
+            </div> -->
           </div>
         </div>
       </div>
       <div class="modal-actions">
-        <button class="button js-close-modal" data-target="assignee-modal" type="button">Done</button>
+        <button id="post-assignee" class="button js-close-modal" data-target="assignee-modal"
+          type="button">Done</button>
       </div>
     </div>
   </div>
@@ -1460,6 +1494,26 @@
       list.appendChild(div);
       ta.value = '';
     });
+
+    /* assignee task */
+
+    document.getElementById('post-assignee').addEventListener('click', () => {
+      const select = document.getElementById('task-assignee');
+      const selectedOptions = Array.from(select.selectedOptions);
+      const assigneeList = document.getElementById('td-assignees');
+      selectedOptions.forEach(option => {
+        const assigneeRow = document.createElement('div');
+        assigneeRow.className = 'assignee-row';
+        assigneeRow.innerHTML = `
+          <span class="avatar">${option.textContent.split(' ')[0][0]}${option.textContent.split(' ')[1][0]}</span>
+          <span style="font-size:13px;">${option.textContent}</span>
+          <button class="button button--ghost button--sm" style="margin-left:auto;" type="button">Remove</button>
+        `;
+        assigneeList.appendChild(assigneeRow);
+      });
+      closeModal('assignee-modal');
+    });
+
   </script>
 
 </body>

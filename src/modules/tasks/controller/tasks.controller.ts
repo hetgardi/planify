@@ -384,7 +384,7 @@ export class TaskAssigneeController {
         if (!user || !user.id || !Number(req.params.taskId)) {
             throw new BadRequestException("User not found");
         }
-
+        const assigneeIds = req.body.assignee_ids as number[];
         try {
 
             const assignee =

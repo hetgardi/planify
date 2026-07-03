@@ -548,6 +548,18 @@ export class WorkspaceController {
         }
         const body = req.body;
 
+        const hasPermission = await this.workspaceService.hasPermission(
+          currentUser.id,
+          parseInt(req.params.id as string, 10),
+          "workspace:role:create",
+        );
+
+        if (!hasPermission) {
+          throw new UnauthorizedException(
+            "You dont have permission to create role",
+          );
+        }
+
         const workspace_role =
           await this.workspaceService.createRolePermissions({
             workspace_id: parseInt(req.params.id as string, 10),
@@ -620,6 +632,46 @@ export class WorkspaceController {
           res,
           data: projectTemplateList,
           message: "Project template list fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  //----------------------------------
+  // GET workspace members
+  // GET /workspace/:id/members
+  //----------------------------------
+
+  public getWorkspaceMembers = catchAsync(
+    async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+      try {
+        const currentUser = req.user as User | undefined;
+        if (!currentUser?.id) {
+          throw new UnauthorizedException("Unauthorized");
+        }
+        const workspaceId = parseInt(req.params.id as string, 10);
+        if (isNaN(workspaceId)) {
+          return next(new BadRequestException("Invalid workspace ID format"));
+        }
+        const isMember = await this.workspaceService.isMemberOfWorkspace(
+          currentUser.id,
+          workspaceId,
+        );
+        if (!isMember) {
+          throw new UnauthorizedException(
+            "You are not authorized to access this workspace",
+          );
+        }
+        const workspaceMembers =
+          await this.workspaceService.getWorkspaceMembers(workspaceId);
+        generalResponse({
+          req,
+          res,
+          data: workspaceMembers,
+          message: "Workspace members fetched successfully",
           statusCode: 200,
         });
       } catch (error) {

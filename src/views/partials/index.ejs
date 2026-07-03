@@ -1,74 +1,82 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title><%= heading %> | Planify</title>
-    <link rel="stylesheet" href="/public/css/app.css" />
-    <% if (typeof pageStyles !== 'undefined' && pageStyles && pageStyles.length) { %>
-      <% pageStyles.forEach(function (src) { %>
-        <link rel="stylesheet" href="<%= src %>" />
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>
+    <%= heading %> | Planify
+  </title>
+  <link rel="stylesheet" href="/public/css/app.css" />
+  <% if (typeof pageStyles !=='undefined' && pageStyles && pageStyles.length) { %>
+    <% pageStyles.forEach(function (src) { %>
+      <link rel="stylesheet" href="<%= src %>" />
       <% }); %>
-    <% } %>
-  </head>
-  <body
-    class="app-shell"
-    data-page="<%= pageKey || '' %>"
-    data-user-id="<%= user && user.id ? user.id : '' %>"
-    data-workspace-id="<%= typeof workspaceId !== 'undefined' ? workspaceId : '' %>"
-    data-project-id="<%= typeof projectId !== 'undefined' ? projectId : '' %>"
-    data-task-id="<%= typeof taskId !== 'undefined' ? taskId : '' %>"
-  >
-    <div class="app-frame">
-      <aside class="app-sidebar">
-        <div class="brand">
-          <span class="brand__mark">P</span>
-          <div>
-            <div class="brand__name">Planify</div>
-          </div>
+        <% } %>
+</head>
+
+<body class="app-shell" data-page="<%= pageKey || '' %>" data-user-id="<%= user && user.id ? user.id : '' %>"
+  data-workspace-id="<%= typeof workspaceId !== 'undefined' ? workspaceId : '' %>"
+  data-project-id="<%= typeof projectId !== 'undefined' ? projectId : '' %>"
+  data-task-id="<%= typeof taskId !== 'undefined' ? taskId : '' %>">
+  <div class="app-frame">
+    <aside class="app-sidebar">
+      <div class="brand">
+        <span class="brand__mark">P</span>
+        <div>
+          <div class="brand__name">Planify</div>
         </div>
+      </div>
 
-        <nav class="nav">
-          <a href="/dashboard" class="nav__link">Dashboard</a>
-          <a href="/dashboard/workspaces" class="nav__link">Workspaces</a>
-          <a href="/dashboard/workspaces/pending" class="nav__link">Invites</a>
-          <a href="/dashboard/workspaces/create" class="nav__link">New workspace</a>
-        </nav>
+      <nav class="nav">
+        <a href="/dashboard" class="nav__link">Dashboard</a>
+        <a href="/dashboard/workspaces" class="nav__link">Workspaces</a>
+        <a href="/dashboard/workspaces/pending" class="nav__link">Invites </a>
+        <a href="/dashboard/workspaces/create" class="nav__link">New workspace</a>
+      </nav>
 
-        <div class="sidebar-card">
-          <div class="muted">Signed in as</div>
-          <div class="sidebar-user"><%= user && user.email ? user.email : "Guest" %></div>
+      <div class="sidebar-card">
+        <div class="muted">Signed in as</div>
+        <div class="sidebar-user">
+          <% if (user && user.id) { %>
+            <span class="status-indicator disconnected" id="socket-status-dot" title="Connecting..."></span>
+            <% } %>
+              <%= user && user.email ? user.email : "Guest" %>
         </div>
-        <!-- <button class="button button--ghost" id="logout-button" type="button">Logout</button> -->
-      </aside>
+      </div>
+      <!-- <button class="button button--ghost" id="logout-button" type="button">Logout</button> -->
+    </aside>
 
-      <div class="app-main">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">Planify</p>
-            <h1><%= heading %></h1>
-          </div>
-          <div class="topbar__actions">
-            <!-- <% if (user && user.id) { %>
+    <div class="app-main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Planify</p>
+          <h1>
+            <%= heading %>
+          </h1>
+        </div>
+        <div class="topbar__actions">
+          <!-- <% if (user && user.id) { %>
               <span class="pill">#<%= user.id %></span>
             <% } %> -->
-            <button class="button button--ghost" id="logout-button" type="button">Logout</button>
-          </div>
-        </header>
+          <button class="button button--ghost" id="logout-button" type="button">Logout</button>
+        </div>
+      </header>
 
-        <main class="content">
-          <%- include("../" + content) %>
-        </main>
-      </div>
+      <main class="content">
+        <%- include("../" + content) %>
+      </main>
     </div>
+  </div>
 
-    <div id="toast-root" class="toast-root"></div>
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/public/js/app.js"></script>
-    <% if (typeof pageScripts !== 'undefined' && pageScripts && pageScripts.length) { %>
-      <% pageScripts.forEach(function (src) { %>
-        <script src="<%= src %>"></script>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/public/js/app.js"></script>
+  <% if (typeof pageScripts !=='undefined' && pageScripts && pageScripts.length) { %>
+    <% pageScripts.forEach(function (src) { %>
+      <script src="<%= src %>"></script>
       <% }); %>
-    <% } %>
-  </body>
+        <% } %>
+</body>
+
 </html>

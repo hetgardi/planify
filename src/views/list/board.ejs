@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planify — List</title>
+  <style>
+    /* ── Design tokens (mirrors kanban/gantt/calendar board) ── */
+    :root {
+      --ink-900:#15181f; --ink-700:#3a3f4b; --ink-500:#6b7180;
+      --ink-300:#a8adba; --ink-100:#e7e9ee; --ink-50:#f3f4f7;
+      --paper-0:#ffffff; --paper-50:#f7f8fa; --paper-100:#eef0f4;
+
+      --accent-600:#3c4ee3; --accent-500:#4d5ef0;
+      --accent-100:#e7e9fd; --accent-50:#f3f4fe;
+
+      --danger-500:#d4453c; --danger-100:#fbe9e7;
+      --success-500:#1f9d6c; --success-100:#e3f6ec;
+      --warn-500:#c47f17; --warn-100:#fef3d7;
+      --purple-500:#7c3aed; --purple-100:#ede9fe;
+
+      --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+      --shadow-card:0 1px 2px rgba(21,24,31,.06),0 1px 1px rgba(21,24,31,.04);
+      --shadow-pop:0 16px 40px rgba(21,24,31,.16),0 4px 10px rgba(21,24,31,.08);
+      --font-ui:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+      --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+
+      /* List-specific */
+      --row-h:40px;
+      --col-checkbox:36px;
+      --col-title:minmax(260px,1fr);
+      --col-assignee:96px;
+      --col-due:108px;
+      --col-priority:100px;
+      --col-status:130px;
+      --col-progress:120px;
+      --col-actions:40px;
+    }
+
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      background:var(--paper-50);
+      color:var(--ink-900);
+      font-family:var(--font-ui);
+      font-size:14px;
+      line-height:1.5;
+      -webkit-font-smoothing:antialiased;
+      height:100vh;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:0 20px;
+      height:52px;
+      background:var(--paper-0);
+      border-bottom:1px solid var(--ink-100);
+      flex-shrink:0;
+      z-index:100;
+    }
+    .topbar__back {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-size:13px;
+      font-weight:500;
+      color:var(--ink-500);
+      text-decoration:none;
+      padding:5px 10px;
+      border-radius:var(--radius-sm);
+      transition:background .15s;
+    }
+    .topbar__back:hover { background:var(--paper-100); color:var(--ink-900); }
+    .topbar__title { font-weight:600; font-size:15px; }
+    .topbar__spacer { flex:1; }
+    .topbar__actions { display:flex; align-items:center; gap:8px; }
+
+    /* ── Toolbar (group/sort/filter bar) ── */
+    .toolbar {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 20px;
+      background:var(--paper-0);
+      border-bottom:1px solid var(--ink-100);
+      flex-shrink:0;
+      flex-wrap:wrap;
+    }
+    .toolbar__label { font-size:12px; color:var(--ink-500); font-weight:500; }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 14px;
+      font-size:13px;
+      font-weight:500;
+      border-radius:var(--radius-sm);
+      border:1px solid transparent;
+      cursor:pointer;
+      transition:background .12s, border-color .12s;
+      font-family:inherit;
+    }
+    .btn--ghost { background:transparent; border-color:var(--ink-100); color:var(--ink-700); }
+    .btn--ghost:hover { background:var(--paper-100); }
+    .btn--primary { background:var(--accent-500); color:#fff; border-color:var(--accent-600); }
+    .btn--primary:hover { background:var(--accent-600); }
+    .btn--sm { padding:4px 10px; font-size:12px; }
+    .btn--icon { padding:5px 9px; border-color:var(--ink-100); background:transparent; color:var(--ink-700); }
+    .btn--icon:hover { background:var(--paper-100); }
+    .btn--active { background:var(--accent-100); border-color:var(--accent-500); color:var(--accent-600); }
+    .select-pill {
+      padding:5px 10px;
+      font-size:12px;
+      font-weight:500;
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-sm);
+      background:var(--paper-0);
+      color:var(--ink-700);
+      cursor:pointer;
+      font-family:inherit;
+    }
+    .search-input {
+      padding:6px 10px;
+      font-size:13px;
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-sm);
+      font-family:inherit;
+      background:var(--paper-0);
+      width:200px;
+    }
+    .search-input:focus { outline:none; border-color:var(--accent-500); box-shadow:0 0 0 3px var(--accent-100); }
+
+    /* ── Main layout ── */
+    .list-wrapper {
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+    .list-scroll {
+      flex:1;
+      overflow:auto;
+    }
+
+    /* ── Column header row ── */
+    .list-header-row {
+      display:grid;
+      grid-template-columns:
+        var(--col-checkbox) var(--col-title) var(--col-assignee)
+        var(--col-due) var(--col-priority) var(--col-status)
+        var(--col-progress) var(--col-actions);
+      align-items:center;
+      background:var(--paper-0);
+      border-bottom:1px solid var(--ink-100);
+      position:sticky;
+      top:0;
+      z-index:20;
+      height:36px;
+    }
+    .list-header-cell {
+      padding:0 10px;
+      font-size:11px;
+      font-weight:600;
+      color:var(--ink-500);
+      text-transform:uppercase;
+      letter-spacing:.05em;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    /* ── Section group ── */
+    .list-section {
+      border-bottom:1px solid var(--ink-50);
+    }
+    .list-section__head {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 14px;
+      background:var(--paper-50);
+      cursor:pointer;
+      user-select:none;
+      position:sticky;
+      top:36px;
+      z-index:15;
+      border-top:1px solid var(--ink-100);
+      border-bottom:1px solid var(--ink-100);
+    }
+    .list-section__chevron {
+      width:14px; height:14px;
+      flex-shrink:0;
+      transition:transform .15s;
+      color:var(--ink-500);
+    }
+    .list-section--collapsed .list-section__chevron { transform:rotate(-90deg); }
+    .list-section__name { font-size:12.5px; font-weight:700; color:var(--ink-700); }
+    .list-section__count {
+      font-size:11px;
+      color:var(--ink-500);
+      background:var(--paper-100);
+      padding:1px 7px;
+      border-radius:10px;
+    }
+    .list-section__add {
+      margin-left:auto;
+      font-size:11.5px;
+      font-weight:600;
+      color:var(--accent-600);
+      background:none;
+      border:none;
+      cursor:pointer;
+      padding:3px 8px;
+      border-radius:var(--radius-sm);
+      font-family:inherit;
+    }
+    .list-section__add:hover { background:var(--accent-50); }
+    .list-section__rows { display:flex; flex-direction:column; }
+    .list-section--collapsed .list-section__rows { display:none; }
+
+    /* ── Task row ── */
+    .list-row {
+      display:grid;
+      grid-template-columns:
+        var(--col-checkbox) var(--col-title) var(--col-assignee)
+        var(--col-due) var(--col-priority) var(--col-status)
+        var(--col-progress) var(--col-actions);
+      align-items:center;
+      height:var(--row-h);
+      border-bottom:1px solid var(--ink-50);
+      background:var(--paper-0);
+      transition:background .1s;
+      cursor:pointer;
+    }
+    .list-row:hover { background:var(--paper-50); }
+    .list-row--dragging { opacity:.4; }
+    .list-row--dragover { outline:2px dashed var(--accent-500); outline-offset:-2px; }
+    .list-row--completed .list-row__title { text-decoration:line-through; color:var(--ink-500); }
+
+    .list-cell { padding:0 10px; display:flex; align-items:center; overflow:hidden; }
+    .list-cell--checkbox { justify-content:center; cursor:grab; }
+    .list-cell--checkbox:active { cursor:grabbing; }
+    .list-row__drag-handle {
+      width:14px; height:14px;
+      color:var(--ink-300);
+      flex-shrink:0;
+      opacity:0;
+      transition:opacity .1s;
+    }
+    .list-row:hover .list-row__drag-handle { opacity:1; }
+    .row-checkbox {
+      width:16px; height:16px;
+      accent-color:var(--success-500);
+      cursor:pointer;
+      flex-shrink:0;
+    }
+
+    .list-row__type-dot { width:7px; height:7px; border-radius:2px; flex-shrink:0; margin-right:7px; }
+    .list-row__title {
+      font-size:13px;
+      font-weight:600;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      flex:1;
+    }
+    .list-row__title-input {
+      font-size:13px;
+      font-weight:600;
+      font-family:inherit;
+      border:1px solid var(--accent-500);
+      border-radius:4px;
+      padding:3px 6px;
+      width:100%;
+      background:var(--paper-0);
+    }
+    .list-row__title-input:focus { outline:none; box-shadow:0 0 0 3px var(--accent-100); }
+
+    .avatar {
+      width:22px; height:22px;
+      border-radius:50%;
+      border:1.5px solid var(--paper-0);
+      background:var(--accent-100);
+      color:var(--accent-600);
+      font-size:9px;
+      font-weight:700;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-shrink:0;
+      margin-left:-6px;
+    }
+    .avatar:first-child { margin-left:0; }
+    .avatar-stack { display:flex; align-items:center; }
+    .avatar-empty {
+      width:22px; height:22px;
+      border-radius:50%;
+      border:1.5px dashed var(--ink-300);
+      color:var(--ink-300);
+      font-size:13px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .due-pill {
+      font-size:11.5px;
+      font-weight:500;
+      color:var(--ink-700);
+      padding:3px 8px;
+      border-radius:var(--radius-sm);
+      background:var(--paper-100);
+    }
+    .due-pill--overdue { background:var(--danger-100); color:var(--danger-500); font-weight:600; }
+    .due-pill--empty { color:var(--ink-300); background:none; }
+
+    /* ── Priority / status badge (select-style pills, click to edit) ── */
+    .badge {
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:3px 8px;
+      border-radius:10px;
+      font-size:10.5px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:.03em;
+      cursor:pointer;
+      border:none;
+      font-family:inherit;
+    }
+    .badge--urgent { background:var(--danger-100); color:var(--danger-500); }
+    .badge--high { background:#fff3e0; color:#e65100; }
+    .badge--medium { background:var(--warn-100); color:var(--warn-500); }
+    .badge--low { background:var(--success-100); color:var(--success-500); }
+    .badge--status { background:var(--accent-100); color:var(--accent-600); text-transform:none; letter-spacing:0; font-size:11.5px; }
+    .badge--empty { background:var(--paper-100); color:var(--ink-300); }
+
+    .progress-track {
+      width:100%;
+      height:6px;
+      background:var(--ink-100);
+      border-radius:2px;
+      overflow:hidden;
+    }
+    .progress-track__fill {
+      height:100%;
+      border-radius:2px;
+      background:var(--success-500);
+      transition:width .3s;
+    }
+    .progress-wrap { display:flex; align-items:center; gap:8px; width:100%; }
+    .progress-label { font-size:11px; color:var(--ink-500); width:30px; flex-shrink:0; text-align:right; }
+
+    .row-menu-btn {
+      width:26px; height:26px;
+      border:none;
+      background:none;
+      cursor:pointer;
+      color:var(--ink-500);
+      border-radius:var(--radius-sm);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      opacity:0;
+      transition:opacity .1s, background .1s;
+    }
+    .list-row:hover .row-menu-btn { opacity:1; }
+    .row-menu-btn:hover { background:var(--paper-100); color:var(--ink-900); }
+
+    /* ── Inline "add task" row ── */
+    .add-task-row {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      height:var(--row-h);
+      padding:0 14px 0 calc(var(--col-checkbox) + 10px);
+      color:var(--ink-500);
+      font-size:13px;
+      cursor:text;
+      border-bottom:1px solid var(--ink-50);
+    }
+    .add-task-row:hover { background:var(--paper-50); color:var(--accent-600); }
+    .add-task-row__input {
+      border:none;
+      outline:none;
+      font-size:13px;
+      font-family:inherit;
+      background:transparent;
+      flex:1;
+      color:var(--ink-900);
+    }
+    .add-task-row__input::placeholder { color:var(--ink-300); }
+
+    /* ── Dropdown menu (priority/status pick, row overflow) ── */
+    .dropdown-menu {
+      position:fixed;
+      background:var(--paper-0);
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-md);
+      box-shadow:var(--shadow-pop);
+      z-index:300;
+      min-width:160px;
+      padding:4px;
+      display: none;
+    }
+    .dropdown-menu--open { display:block; }
+    .dropdown-menu__item {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 10px;
+      font-size:13px;
+      border-radius:var(--radius-sm);
+      cursor:pointer;
+      color:var(--ink-700);
+    }
+    .dropdown-menu__item:hover { background:var(--paper-100); }
+    .dropdown-menu__item--danger { color:var(--danger-500); }
+    .dropdown-menu__dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+    /* ── Detail side panel (same as calendar/kanban) ── */
+    .detail-panel {
+      position:fixed;
+      top:0; right:0; bottom:0;
+      width:380px;
+      background:var(--paper-0);
+      border-left:1px solid var(--ink-100);
+      box-shadow:var(--shadow-pop);
+      z-index:200;
+      display:flex;
+      flex-direction:column;
+      transform:translateX(100%);
+      transition:transform .25s cubic-bezier(.4,0,.2,1);
+    }
+    .detail-panel--open { transform:translateX(0); }
+    .detail-panel__head {
+      padding:20px;
+      border-bottom:1px solid var(--ink-100);
+      display:flex;
+      align-items:flex-start;
+      gap:12px;
+    }
+    .detail-panel__close {
+      margin-left:auto;
+      width:28px; height:28px;
+      border:none;
+      background:none;
+      cursor:pointer;
+      font-size:16px;
+      color:var(--ink-500);
+      border-radius:var(--radius-sm);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-shrink:0;
+    }
+    .detail-panel__close:hover { background:var(--paper-100); color:var(--ink-900); }
+    .detail-panel__title { font-size:15px; font-weight:700; line-height:1.3; }
+    .detail-panel__body { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+    .detail-field { display:flex; flex-direction:column; gap:4px; }
+    .detail-field__label { font-size:11px; font-weight:600; color:var(--ink-500); text-transform:uppercase; letter-spacing:.05em; }
+    .detail-field__value { font-size:13px; color:var(--ink-900); }
+    .detail-panel__footer { padding:16px 20px; border-top:1px solid var(--ink-100); display:flex; gap:8px; }
+
+    .date-input, .text-input, .select-input {
+      padding:5px 8px;
+      font-size:13px;
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-sm);
+      font-family:inherit;
+      color:var(--ink-900);
+      background:var(--paper-0);
+      width:100%;
+    }
+    .date-input:focus, .text-input:focus, .select-input:focus { outline:none; border-color:var(--accent-500); box-shadow:0 0 0 3px var(--accent-100); }
+
+    input[type=range] { width:100%; accent-color:var(--accent-500); }
+
+    /* ── Overlay ── */
+    .overlay {
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.2);
+      z-index:150;
+      display:none;
+    }
+    .overlay--visible { display:block; }
+
+    /* ── Toast ── */
+    .toast-root {
+      position:fixed;
+      bottom:20px;
+      right:20px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      z-index:9999;
+    }
+    .toast {
+      padding:10px 16px;
+      border-radius:var(--radius-md);
+      font-size:13px;
+      font-weight:500;
+      color:#fff;
+      box-shadow:var(--shadow-pop);
+      animation:toast-in .2s ease;
+    }
+    @keyframes toast-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    .toast--success { background:var(--success-500); }
+    .toast--error { background:var(--danger-500); }
+    .toast--info { background:var(--accent-600); }
+
+    .spinner {
+      width:28px; height:28px;
+      border:3px solid var(--ink-100);
+      border-top-color:var(--accent-500);
+      border-radius:50%;
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── Empty/loading states ── */
+    .state-empty {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:12px;
+      height:300px;
+      color:var(--ink-500);
+      width:100%;
+    }
+    .state-empty__icon { font-size:48px; opacity:.3; }
+    .state-empty h3 { font-size:16px; font-weight:600; color:var(--ink-700); }
+    .state-empty p { font-size:13px; }
+
+    .muted { color:var(--ink-500); font-size:12px; }
+    .text-overdue { color:var(--danger-500); }
+  </style>
+</head>
+<body>
+  <!-- Top bar -->
+  <div class="topbar">
+    <a href="/dashboard/workspaces/<%= workspaceId %>" class="topbar__back">
+      ← Workspace
+    </a>
+    <span style="color:var(--ink-300)">›</span>
+    <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>" class="topbar__back" id="project-link">
+      Project
+    </a>
+    <span style="color:var(--ink-300)">›</span>
+    <span class="topbar__title">List</span>
+    <span class="topbar__spacer"></span>
+    <div class="topbar__actions">
+      <div id="live-badge" style="display:none;align-items:center;gap:5px;font-size:11px;color:var(--success-500)">
+        <span style="width:6px;height:6px;background:currentColor;border-radius:50%;display:inline-block;"></span> Live
+      </div>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban" class="btn btn--ghost btn--sm">Kanban view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar" class="btn btn--ghost btn--sm">Calendar view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt" class="btn btn--ghost btn--sm">Gantt chart</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/burndown" class="btn btn--ghost btn--sm">Burn chart</a>
+      <button class="btn btn--ghost btn--sm" id="logout-button">Logout</button>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" class="search-input" id="search-input" placeholder="Search tasks…" />
+    <div style="width:1px;height:20px;background:var(--ink-100);margin:0 4px;"></div>
+    <span class="toolbar__label">Filter:</span>
+    <select class="select-pill" id="filter-priority">
+      <option value="">All priorities</option>
+      <option value="Urgent">🔴 Urgent</option>
+      <option value="High">🟠 High</option>
+      <option value="Medium">🟡 Medium</option>
+      <option value="Low">🟢 Low</option>
+    </select>
+    <select class="select-pill" id="filter-status">
+      <option value="">All statuses</option>
+    </select>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
+      <input type="checkbox" id="filter-overdue" />
+      <span style="color:var(--danger-500)">Overdue</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
+      <input type="checkbox" id="filter-hide-completed" />
+      <span>Hide completed</span>
+    </label>
+    <div style="width:1px;height:20px;background:var(--ink-100);margin:0 4px;"></div>
+    <button class="btn btn--ghost btn--sm" id="collapse-all-btn">Collapse all</button>
+    <button class="btn btn--ghost btn--sm" id="expand-all-btn">Expand all</button>
+    <span class="topbar__spacer"></span>
+    <span class="muted" id="task-count-label"></span>
+  </div>
+
+  <!-- Main list layout -->
+  <div class="list-wrapper" id="list-wrapper">
+    <div class="list-scroll" id="list-scroll">
+      <div class="list-header-row">
+        <div class="list-header-cell"></div>
+        <div class="list-header-cell">Task</div>
+        <div class="list-header-cell">Assignee</div>
+        <div class="list-header-cell">Due</div>
+        <div class="list-header-cell">Priority</div>
+        <div class="list-header-cell">Status</div>
+        <div class="list-header-cell">Progress</div>
+        <div class="list-header-cell"></div>
+      </div>
+      <div id="list-body">
+        <div class="state-empty">
+          <div class="spinner"></div>
+          <p>Loading…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dropdown menus (shared, repositioned on open) -->
+  <div class="dropdown-menu" id="priority-menu">
+    <div class="dropdown-menu__item" data-priority="Urgent"><span class="dropdown-menu__dot" style="background:#d4453c"></span>Urgent</div>
+    <div class="dropdown-menu__item" data-priority="High"><span class="dropdown-menu__dot" style="background:#e65100"></span>High</div>
+    <div class="dropdown-menu__item" data-priority="Medium"><span class="dropdown-menu__dot" style="background:#c47f17"></span>Medium</div>
+    <div class="dropdown-menu__item" data-priority="Low"><span class="dropdown-menu__dot" style="background:#1f9d6c"></span>Low</div>
+  </div>
+  <div class="dropdown-menu" id="status-menu"></div>
+  <div class="dropdown-menu" id="row-menu">
+    <div class="dropdown-menu__item" id="row-menu-open">Open details</div>
+    <div class="dropdown-menu__item dropdown-menu__item--danger" id="row-menu-delete">Delete task</div>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Detail side panel -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-panel__head">
+      <div>
+        <div class="detail-panel__title" id="dp-title">Task name</div>
+        <div class="muted" id="dp-section">—</div>
+      </div>
+      <button class="detail-panel__close" id="dp-close">✕</button>
+    </div>
+    <div class="detail-panel__body" id="dp-body"></div>
+    <div class="detail-panel__footer">
+      <button class="btn btn--primary" id="dp-save">Save changes</button>
+      <button class="btn btn--ghost" id="dp-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-root" id="toast-root"></div>
+
+  <!-- Socket.IO (already in app shell; re-declared to work standalone too) -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ── Config pulled from EJS ──────────────────────────────────────────
+    const PROJECT_ID   = <%= projectId %>;
+    const WORKSPACE_ID = <%= workspaceId %>;
+    const USER         = <%- JSON.stringify(user || {}) %>;
+
+    // ── State ───────────────────────────────────────────────────────────
+    let board = null;          // full ListBoard from API { project, sections, tasks, task_count }
+    let filterPriority = '';
+    let filterStatus    = '';
+    let filterOverdue   = false;
+    let hideCompleted    = false;
+    let searchQuery      = '';
+    let collapsedSections = new Set();   // section ids (or 'none') currently collapsed
+    let detailTask  = null;    // task currently open in panel
+    let detailEdits = {};      // pending edits in panel
+    let activeMenuTaskId = null;
+    let drag = null;           // { taskId, fromSectionId }
+
+    // priority → colour
+    const PRIORITY_COLOR = {
+      'Urgent': '#d4453c',
+      'High':   '#e65100',
+      'Medium': '#c47f17',
+      'Low':    '#1f9d6c',
+    };
+    function priorityColor(name) {
+      return PRIORITY_COLOR[name] ?? '#6b7180';
+    }
+    function priorityBadgeClass(name) {
+      if (!name) return 'badge--empty';
+      return 'badge--' + name.toLowerCase();
+    }
+
+    // ── DOM refs ────────────────────────────────────────────────────────
+    const listBody    = document.getElementById('list-body');
+    const overlay      = document.getElementById('overlay');
+    const detailPanel  = document.getElementById('detail-panel');
+    const dpTitle      = document.getElementById('dp-title');
+    const dpSection    = document.getElementById('dp-section');
+    const dpBody       = document.getElementById('dp-body');
+    const dpSave        = document.getElementById('dp-save');
+    const dpCancel = document.getElementById('dp-cancel');
+    const dpClose = document.getElementById('dp-close');
+    const taskCountLbl = document.getElementById('task-count-label');
+    const priorityMenu = document.getElementById('priority-menu');
+    const statusMenu = document.getElementById('status-menu');
+    const rowMenu = document.getElementById('row-menu');
+
+    // ── Utility ─────────────────────────────────────────────────────────
+    function fmtDate(d) {
+      if (!d) return '—';
+      const dt = new Date(d + 'T00:00:00');
+      return dt.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    }
+    function esc(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g,'&amp;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;');
+    }
+    function initials(first, last) {
+      return ((first?.[0] ?? '') + (last?.[0] ?? '')).toUpperCase() || '?';
+    }
+
+    // ── Toast ───────────────────────────────────────────────────────────
+    function toast(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `toast toast--${type}`;
+      el.textContent = msg;
+      document.getElementById('toast-root').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // ── Fetch board data ────────────────────────────────────────────────
+    async function fetchBoard() {
+      const res = await fetch(`/api/list/projects/${PROJECT_ID}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      return json.data;
+    }
+
+    // ── Save task update ────────────────────────────────────────────────
+    async function saveTaskUpdate(taskId, payload) {
+      const res = await fetch(`/api/list/tasks/${taskId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Update failed');
+      }
+      const json = await res.json();
+      return json.data;
+    }
+
+    // ── Reorder task (drag handle move across sections) ─────────────────
+    async function reorderTaskApi(taskId, sectionId, position) {
+      const res = await fetch(`/api/list/tasks/${taskId}/reorder`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section_id: sectionId, position }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Reorder failed');
+      }
+      const json = await res.json();
+      return json.data;
+    }
+
+    // ── Create task (inline add row) ─────────────────────────────────────
+    async function createTaskApi(title, sectionId) {
+      const res = await fetch(`/api/list/projects/${PROJECT_ID}/tasks`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, section_id: sectionId }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Create failed');
+      }
+      const json = await res.json();
+      return json.data;
+    }
+
+    // ── Delete task ─────────────────────────────────────────────────────
+    async function deleteTaskApi(taskId) {
+      const res = await fetch(`/api/list/tasks/${taskId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Delete failed');
+      }
+    }
+
+    // ── Build status options in filter select ────────────────────────────
+    function populateStatusFilter() {
+      if (!board) return;
+      const statuses = [...new Set(board.tasks.map(t => t.status_name).filter(Boolean))];
+      const sel = document.getElementById('filter-status');
+      sel.innerHTML = '<option value="">All statuses</option>';
+      statuses.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+    }
+
+    // ── Filter + search predicate ─────────────────────────────────────────
+    function passesFilter(t) {
+      if (filterPriority && t.priority_name.toUpperCase() !== filterPriority.toUpperCase()) return false;
+      if (filterStatus   && t.status_name   !== filterStatus)   return false;
+      if (filterOverdue  && !t.is_overdue) return false;
+      if (hideCompleted  && t.progress_pct >= 100) return false;
+      if (searchQuery && !t.title.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      return true;
+    }
+
+    // ── Render ──────────────────────────────────────────────────────────
+    function render() {
+      if (!board) return;
+
+      const filteredTasks = board.tasks.filter(passesFilter);
+      taskCountLbl.textContent = `${filteredTasks.length} of ${board.tasks.length} tasks`;
+
+      // group by section_id; sections without a row use a synthetic 'none' bucket
+      const bySection = new Map();
+      board.sections.forEach(s => bySection.set(s.id, []));
+      bySection.set('none', []);
+      filteredTasks.forEach(t => {
+        const key = t.section_id != null && bySection.has(t.section_id) ? t.section_id : 'none';
+        bySection.get(key).push(t);
+      });
+
+      if (board.tasks.length === 0) {
+        listBody.innerHTML = `
+          <div class="state-empty">
+            <div class="state-empty__icon">📋</div>
+            <h3>No tasks yet</h3>
+            <p>Add a task below to get started.</p>
+          </div>`;
+        return;
+      }
+
+      const groups = [...board.sections.map(s => ({ id: s.id, name: s.name })), { id: 'none', name: 'No section' }];
+
+      listBody.innerHTML = groups.map(group => {
+        const tasks = bySection.get(group.id) || [];
+        const collapsed = collapsedSections.has(group.id);
+        return `
+          <div class="list-section ${collapsed ? 'list-section--collapsed' : ''}" data-section-id="${group.id}">
+            <div class="list-section__head" data-toggle-section="${group.id}">
+              <svg class="list-section__chevron" viewBox="0 0 16 16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="list-section__name">${esc(group.name)}</span>
+              <span class="list-section__count">${tasks.length}</span>
+              <button class="list-section__add" data-add-section="${group.id}">+ Add task</button>
+            </div>
+            <div class="list-section__rows" data-dropzone-section="${group.id}">
+              ${tasks.map(rowHtml).join('')}
+              <div class="add-task-row" data-add-row-section="${group.id}" style="display:none;">
+                <input type="text" class="add-task-row__input" placeholder="Task name, press Enter to save" data-add-input-section="${group.id}" />
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      attachRowListeners();
+    }
+
+    function rowHtml(t) {
+      const isCompleted = t.progress_pct >= 100;
+      const assignees = t.assignees || [];
+      const dueClass = t.is_overdue ? 'due-pill--overdue' : (!t.due_date ? 'due-pill--empty' : '');
+      return `
+        <div class="list-row ${isCompleted ? 'list-row--completed' : ''}" draggable="true" data-task-id="${t.id}">
+          <div class="list-cell list-cell--checkbox">
+            <svg class="list-row__drag-handle" viewBox="0 0 16 16" fill="currentColor"><circle cx="5" cy="4" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="5" cy="12" r="1.3"/><circle cx="11" cy="4" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="11" cy="12" r="1.3"/></svg>
+            <input type="checkbox" class="row-checkbox" data-toggle-complete="${t.id}" ${isCompleted ? 'checked' : ''} title="Mark complete" />
+          </div>
+          <div class="list-cell" data-open-detail="${t.id}">
+            <span class="list-row__type-dot" style="background:${priorityColor(t.priority_name)}"></span>
+            <span class="list-row__title">${esc(t.title)}</span>
+          </div>
+          <div class="list-cell">
+            ${assignees.length
+              ? `<div class="avatar-stack">${assignees.slice(0,3).map(a => `<div class="avatar" title="${esc(a.first_name)} ${esc(a.last_name)}">${initials(a.first_name, a.last_name)}</div>`).join('')}</div>`
+              : `<div class="avatar-empty">+</div>`}
+          </div>
+          <div class="list-cell">
+            <span class="due-pill ${dueClass}">${fmtDate(t.due_date)}</span>
+          </div>
+          <div class="list-cell">
+            <button class="badge ${priorityBadgeClass(t.priority_name)}" data-edit-priority="${t.id}">${esc(t.priority_name || '—')}</button>
+          </div>
+          <div class="list-cell">
+            <button class="badge badge--status" data-edit-status="${t.id}">${esc(t.status_name || '—')}</button>
+          </div>
+          <div class="list-cell">
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-track__fill" style="width:${t.progress_pct || 0}%"></div></div>
+              <span class="progress-label">${t.progress_pct || 0}%</span>
+            </div>
+          </div>
+          <div class="list-cell">
+            <button class="row-menu-btn" data-row-menu="${t.id}">⋯</button>
+          </div>
+        </div>`;
+    }
+
+    // ── Row-level listeners (delegated where possible) ─────────────────────
+    function attachRowListeners() {
+      // Section collapse toggle
+      listBody.querySelectorAll('[data-toggle-section]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-add-section]')) return;
+          const id = el.dataset.toggleSection;
+          const key = id === 'none' ? 'none' : Number(id);
+          if (collapsedSections.has(key)) collapsedSections.delete(key);
+          else collapsedSections.add(key);
+          render();
+        });
+      });
+
+      // Show inline add-row input
+      listBody.querySelectorAll('[data-add-section]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.addSection;
+          const row = listBody.querySelector(`[data-add-row-section="${id}"]`);
+          row.style.display = 'flex';
+          row.querySelector('input').focus();
+        });
+      });
+      listBody.querySelectorAll('[data-add-input-section]').forEach(input => {
+        input.addEventListener('keydown', async (e) => {
+          if (e.key !== 'Enter') return;
+          const title = input.value.trim();
+          if (!title) return;
+          const rawId = input.dataset.addInputSection;
+          const sectionId = rawId === 'none' ? null : Number(rawId);
+          try {
+            await createTaskApi(title, sectionId);
+            toast('Task created', 'success');
+            input.value = '';
+            await reload();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+        input.addEventListener('blur', () => {
+          input.closest('.add-task-row').style.display = 'none';
+        });
+      });
+
+      // Open detail panel
+      listBody.querySelectorAll('[data-open-detail]').forEach(el => {
+        el.addEventListener('click', () => openDetail(Number(el.dataset.openDetail)));
+      });
+
+      // Complete checkbox
+      listBody.querySelectorAll('[data-toggle-complete]').forEach(cb => {
+        cb.addEventListener('click', (e) => e.stopPropagation());
+        cb.addEventListener('change', async () => {
+          const taskId = Number(cb.dataset.toggleComplete);
+          try {
+            const updated = await saveTaskUpdate(taskId, { progress_pct: cb.checked ? 100 : 0 });
+            applyTaskUpdate(updated);
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+            cb.checked = !cb.checked;
+          }
+        });
+      });
+
+      // Priority / status badge → dropdown
+      listBody.querySelectorAll('[data-edit-priority]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPriorityMenu(btn, Number(btn.dataset.editPriority));
+        });
+      });
+      listBody.querySelectorAll('[data-edit-status]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openStatusMenu(btn, Number(btn.dataset.editStatus));
+        });
+      });
+
+      // Row overflow menu
+      listBody.querySelectorAll('[data-row-menu]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRowMenu(btn, Number(btn.dataset.rowMenu));
+        });
+      });
+
+      // Drag and drop reorder across sections
+      listBody.querySelectorAll('.list-row').forEach(row => {
+        row.addEventListener('dragstart', (e) => {
+          drag = { taskId: Number(row.dataset.taskId) };
+          row.classList.add('list-row--dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        row.addEventListener('dragend', () => {
+          row.classList.remove('list-row--dragging');
+          drag = null;
+        });
+      });
+      listBody.querySelectorAll('[data-dropzone-section]').forEach(zone => {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('list-row--dragover');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('list-row--dragover'));
+        zone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          zone.classList.remove('list-row--dragover');
+          if (!drag) return;
+          const rawId = zone.dataset.dropzoneSection;
+          const sectionId = rawId === 'none' ? null : Number(rawId);
+          try {
+            const updated = await reorderTaskApi(drag.taskId, sectionId, 0);
+            applyTaskUpdate(updated);
+            render();
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+        });
+      });
+    }
+
+    // ── Shared dropdown positioning ─────────────────────────────────────
+    function positionMenu(menu, anchorEl) {
+      const r = anchorEl.getBoundingClientRect();
+      menu.style.top = `${r.bottom + 4}px`;
+      menu.style.left = `${r.left}px`;
+    }
+    function closeAllMenus() {
+      priorityMenu.classList.remove('dropdown-menu--open');
+      statusMenu.classList.remove('dropdown-menu--open');
+      rowMenu.classList.remove('dropdown-menu--open');
+      activeMenuTaskId = null;
+    }
+    document.addEventListener('click', closeAllMenus);
+
+    function openPriorityMenu(anchorEl, taskId) {
+      closeAllMenus();
+      activeMenuTaskId = taskId;
+      positionMenu(priorityMenu, anchorEl);
+      priorityMenu.classList.add('dropdown-menu--open');
+    }
+    priorityMenu.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const item = e.target.closest('[data-priority]');
+      if (!item || !activeMenuTaskId) return;
+      const priorityName = item.dataset.priority;
+      // priority_id lookup: reuse whatever id currently maps to this name in the board.
+      const sample = board.tasks.find(t => t.priority_name === priorityName);
+      if (!sample) { toast('Priority option unavailable', 'error'); return; }
+      try {
+        const updated = await saveTaskUpdate(activeMenuTaskId, { priority_id: sample.priority_id });
+        applyTaskUpdate(updated);
+        render();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+      closeAllMenus();
+    });
+
+    function openStatusMenu(anchorEl, taskId) {
+      closeAllMenus();
+      activeMenuTaskId = taskId;
+      const statuses = [...new Map(board.tasks.map(t => [t.status_id, t.status_name])).entries()];
+      statusMenu.innerHTML = statuses.map(([id, name]) =>
+        `<div class="dropdown-menu__item" data-status-id="${id}">${esc(name)}</div>`
+      ).join('');
+      positionMenu(statusMenu, anchorEl);
+      statusMenu.classList.add('dropdown-menu--open');
+    }
+    statusMenu.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const item = e.target.closest('[data-status-id]');
+      if (!item || !activeMenuTaskId) return;
+      try {
+        const updated = await saveTaskUpdate(activeMenuTaskId, { status_id: Number(item.dataset.statusId) });
+        applyTaskUpdate(updated);
+        render();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+      closeAllMenus();
+    });
+
+    function openRowMenu(anchorEl, taskId) {
+      closeAllMenus();
+      activeMenuTaskId = taskId;
+      positionMenu(rowMenu, anchorEl);
+      rowMenu.classList.add('dropdown-menu--open');
+    }
+    document.getElementById('row-menu-open').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (activeMenuTaskId) openDetail(activeMenuTaskId);
+      closeAllMenus();
+    });
+    document.getElementById('row-menu-delete').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!activeMenuTaskId) return;
+      const taskId = activeMenuTaskId;
+      closeAllMenus();
+      if (!confirm('Delete this task? This cannot be undone.')) return;
+      try {
+        await deleteTaskApi(taskId);
+        board.tasks = board.tasks.filter(t => t.id !== taskId);
+        board.task_count = board.tasks.length;
+        render();
+        toast('Task deleted', 'success');
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+
+    // ── Apply an updated task object back into board.tasks ─────────────────
+    function applyTaskUpdate(updated) {
+      const idx = board.tasks.findIndex(t => t.id === updated.id);
+      if (idx >= 0) board.tasks[idx] = { ...board.tasks[idx], ...updated };
+    }
+
+    // ── Detail panel ────────────────────────────────────────────────────
+    function openDetail(taskId) {
+      const task = board.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      detailTask = task;
+      detailEdits = {};
+
+      dpTitle.textContent = task.title;
+      dpSection.textContent = task.section_name || 'No section';
+
+      dpBody.innerHTML = `
+        <div class="detail-field">
+          <span class="detail-field__label">Title</span>
+          <input type="text" class="text-input" id="dp-field-title" value="${esc(task.title)}" />
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Start date</span>
+          <input type="date" class="date-input" id="dp-field-start" value="${task.start_date || ''}" />
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Due date</span>
+          <input type="date" class="date-input" id="dp-field-due" value="${task.due_date || ''}" />
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Progress</span>
+          <input type="range" min="0" max="100" id="dp-field-progress" value="${task.progress_pct || 0}" />
+          <span class="muted" id="dp-progress-readout">${task.progress_pct || 0}%</span>
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Estimated hours</span>
+          <input type="number" min="0" class="text-input" id="dp-field-estimate" value="${task.estimated_hours ?? ''}" />
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Assignees</span>
+          <div class="detail-field__value">${
+            (task.assignees || []).map(a => esc(a.first_name + ' ' + a.last_name)).join(', ') || '—'
+          }</div>
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Status</span>
+          <div class="detail-field__value">${esc(task.status_name || '—')}</div>
+        </div>
+        <div class="detail-field">
+          <span class="detail-field__label">Priority</span>
+          <div class="detail-field__value">${esc(task.priority_name || '—')}</div>
+        </div>
+      `;
+
+      document.getElementById('dp-field-progress').addEventListener('input', (e) => {
+        document.getElementById('dp-progress-readout').textContent = `${e.target.value}%`;
+      });
+
+      overlay.classList.add('overlay--visible');
+      detailPanel.classList.add('detail-panel--open');
+    }
+
+    function closeDetail() {
+      overlay.classList.remove('overlay--visible');
+      detailPanel.classList.remove('detail-panel--open');
+      detailTask = null;
+      detailEdits = {};
+    }
+
+    dpClose.addEventListener('click', closeDetail);
+    dpCancel.addEventListener('click', closeDetail);
+    overlay.addEventListener('click', closeDetail);
+
+    dpSave.addEventListener('click', async () => {
+      if (!detailTask) return;
+      const payload = {
+        title: document.getElementById('dp-field-title').value.trim(),
+        start_date: document.getElementById('dp-field-start').value || null,
+        due_date: document.getElementById('dp-field-due').value || null,
+        progress_pct: Number(document.getElementById('dp-field-progress').value),
+        estimated_hours: document.getElementById('dp-field-estimate').value
+          ? Number(document.getElementById('dp-field-estimate').value)
+          : null,
+      };
+      try {
+        const updated = await saveTaskUpdate(detailTask.id, payload);
+        applyTaskUpdate(updated);
+        render();
+        toast('Task updated', 'success');
+        closeDetail();
+      } catch (err) {
+        toast(err.message, 'error');
+      }
+    });
+
+    // ── Toolbar listeners ───────────────────────────────────────────────
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+    document.getElementById('filter-priority').addEventListener('change', (e) => {
+      filterPriority = e.target.value;
+      render();
+    });
+    document.getElementById('filter-status').addEventListener('change', (e) => {
+      filterStatus = e.target.value;
+      render();
+    });
+    document.getElementById('filter-overdue').addEventListener('change', (e) => {
+      filterOverdue = e.target.checked;
+      render();
+    });
+    document.getElementById('filter-hide-completed').addEventListener('change', (e) => {
+      hideCompleted = e.target.checked;
+      render();
+    });
+    document.getElementById('collapse-all-btn').addEventListener('click', () => {
+      if (!board) return;
+      collapsedSections = new Set([...board.sections.map(s => s.id), 'none']);
+      render();
+    });
+    document.getElementById('expand-all-btn').addEventListener('click', () => {
+      collapsedSections = new Set();
+      render();
+    });
+
+    // ── Logout ──────────────────────────────────────────────────────────
+    document.getElementById('logout-button').addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      } finally {
+        window.location.href = '/auth/login';
+      }
+    });
+
+    // ── Load / reload ───────────────────────────────────────────────────
+    async function reload() {
+      try {
+        board = await fetchBoard();
+        
+        document.getElementById('project-link').textContent = board.project.name;
+        populateStatusFilter();
+        render();
+      } catch (err) {
+        listBody.innerHTML = `
+          <div class="state-empty">
+            <div class="state-empty__icon">⚠️</div>
+            <h3>Couldn't load the list</h3>
+            <p>${esc(err.message)}</p>
+          </div>`;
+      }
+    }
+
+    // ── Socket.IO real-time sync (same /kanban namespace as Kanban/Gantt/Calendar) ──
+    function initSocket() {
+      try {
+        const socket = io('/kanban', { transports: ['websocket'] });
+        socket.on('connect', () => {
+          socket.emit('join_project', { project_id: PROJECT_ID });
+          document.getElementById('live-badge').style.display = 'flex';
+        });
+        socket.on('disconnect', () => {
+          document.getElementById('live-badge').style.display = 'none';
+        });
+        socket.on('column_updated', ({ source, task }) => {
+          if (!board || !task) return;
+          const idx = board.tasks.findIndex(t => t.id === task.id);
+          if (idx >= 0) board.tasks[idx] = task;
+          else board.tasks.push(task);
+          render();
+        });
+        socket.on('card_moved', ({ task }) => {
+          if (!board || !task) return;
+          const idx = board.tasks.findIndex(t => t.id === task.id);
+          if (idx >= 0) board.tasks[idx] = task;
+          render();
+        });
+        socket.on('task_deleted', ({ task_id }) => {
+          if (!board) return;
+          board.tasks = board.tasks.filter(t => t.id !== task_id);
+          render();
+        });
+      } catch (e) {
+        // Socket.IO not available — list still works without real-time sync.
+      }
+    }
+
+    // ── Init ────────────────────────────────────────────────────────────
+    reload();
+    initSocket();
+  })();
+  </script>
+</body>
+</html>

@@ -4,7 +4,8 @@
 import { Router } from "express";
 import { Routes } from "../../../common/interfaces/routes.interface";
 import { WorkspaceController } from "../controller/workspace.controller";
-import { AuthMiddleware } from "../../../middlewares/auth.middleware";
+import { AuthMiddleware, ValidationMiddleware } from "../../../middlewares/auth.middleware";
+import { WorkspaceValidator } from "../validation/workspace.validation";
 
 export class WorkspaceRoutes implements Routes {
   public path: string = "/workspace";
@@ -42,6 +43,7 @@ export class WorkspaceRoutes implements Routes {
     this.router.post(
       "/",
       AuthMiddleware.authenticateAccessToken(),
+      ValidationMiddleware.validate(WorkspaceValidator.CreateWorkspace),
       this.workspaceController.createWorkspace,
     );
     this.router.get(
@@ -57,6 +59,7 @@ export class WorkspaceRoutes implements Routes {
     this.router.put(
       "/:id",
       AuthMiddleware.authenticateAccessToken(),
+      ValidationMiddleware.validate(WorkspaceValidator.UpdateWorkspace),
       this.workspaceController.updateWorkspace,
     );
     this.router.delete(
@@ -65,10 +68,18 @@ export class WorkspaceRoutes implements Routes {
       this.workspaceController.deleteWorkspace,
     );
 
+    //get members of workspace
+    this.router.get(
+      "/:id/members",
+      AuthMiddleware.authenticateAccessToken(),
+      this.workspaceController.getWorkspaceMembers,
+    );
+
     // Workspace Invitations
     this.router.post(
       "/:id/invite",
       AuthMiddleware.authenticateAccessToken(),
+      ValidationMiddleware.validate(WorkspaceValidator.InviteToWorkspace),
       this.workspaceController.inviteToWorkspace,
     );
 
@@ -113,6 +124,7 @@ export class WorkspaceRoutes implements Routes {
     this.router.post(
       "/:id/roles",
       AuthMiddleware.authenticateAccessToken(),
+      ValidationMiddleware.validate(WorkspaceValidator.CreateRolePermissions),
       this.workspaceController.createRolePermissions,
     );
 

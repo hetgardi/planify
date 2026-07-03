@@ -1,5 +1,6 @@
 import ProjectRepository from "../repository/project.repository";
 import WorkspaceService from "../../workspace/service/workspace.service";
+import { SocketManager } from "../../../common/socket/socket.manager";
 
 import {
   BadRequestException,
@@ -14,10 +15,13 @@ import {
   UpdateProjectData,
 } from "../dto/project.dto";
 import { Role } from "../../auth/interfaces/auth.interface";
+import TaskRepository from "../../tasks/repository/tasks.repository";
 
 export default class ProjectService {
   private projectRepo = new ProjectRepository();
   private workspaceService = new WorkspaceService();
+  private taskRepository = new TaskRepository();
+
 
   // ----------------------------------------
   // create project
@@ -131,7 +135,6 @@ export default class ProjectService {
 
     // whome to invite must be a member of the worksp
 
-
     if (!isProjectMember /* || !hasPermission */) {
       throw new UnauthorizedException(
         "You don't have permission to invite members to this project",
@@ -144,10 +147,8 @@ export default class ProjectService {
       throw new BadRequestException("User with this email does not exist");
     }
     const user_id = user.id;
-    const isInvitedUserWorkspaceMember = await this.projectRepo.isUserWorkspaceMember(
-      workspaceId,
-      user_id
-    );
+    const isInvitedUserWorkspaceMember =
+      await this.projectRepo.isUserWorkspaceMember(workspaceId, user_id);
 
     if (!isInvitedUserWorkspaceMember) {
       throw new UnauthorizedException(
@@ -171,7 +172,9 @@ export default class ProjectService {
     );
 
     if (isAlreadyInvited) {
-      throw new ConflictException("User has already been invited to this project");
+      throw new ConflictException(
+        "User has already been invited to this project",
+      );
     }
 
     // Send invitation logic here (e.g., send email, create invitation record, etc.)
@@ -181,9 +184,29 @@ export default class ProjectService {
       user_id,
       role_id,
     );
+
+    // Send real-time notification to the invited user
+    const project = await this.projectRepo.findById(projectId);
+    SocketManager.sendNotification(user_id, "new_invitation", {
+      message: `You have been invited to join the project: "${project.name}"`,
+      projectId,
+      invitedBy: invitedById,
+    });
   }
 
+  //--------------------------------------------------------------------------------
+  async getProjectMembersForSelect(projectId: number): Promise<{ id: number; name: string; email: string; role: Role }[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const members = await this.projectRepo.getProjectMembersForSelect(projectId);
+    return members;
+  }
   // add member to project(invite member to project)
+  //--------------------------------------------------------
 
   async addMemberToProject(
     projectId: number,
@@ -336,13 +359,16 @@ export default class ProjectService {
   async createProjectRole(
     projectId: number,
     data: { name: string; permissions: string[] },
+    user_id: number,
   ): Promise<any> {
-    const project = await this.projectRepo.findById(projectId);
 
-    if (!project) {
-      throw new BadRequestException("Project not found");
+    const projectmember = await this.taskRepository.isUserInvitedToProject(user_id, projectId);
+    
+    if (!projectmember) {
+      throw new BadRequestException("Project not found,or you are not a member of this project");
     }
-
+    
+    const project = await this.projectRepo.findById(projectId);
     // add this later
 
     // const hasPermission = await this.workspaceService.hasPermission(
@@ -370,7 +396,17 @@ export default class ProjectService {
   async getProjectInvitationStatus(
     projectId: number,
     workspaceId: number,
+    user_id: number,
   ): Promise<Project[]> {
+    
+    const isProjectMember = await this.taskRepository.isUserInvitedToProject(
+      user_id,
+      projectId
+    );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException("You are not a member of this project");
+    }
     return await this.projectRepo.getProjectInvitationStatus(
       projectId,
       workspaceId,
@@ -468,5 +504,27 @@ export default class ProjectService {
 
     // update status to Declined (4)
     await this.projectRepo.updateProjectInvitationStatus(invitationId, 4);
+  }
+
+  //-----------------------------
+  // get project members
+  //-----------------------------
+  async getProjectMembers(projectId: number, userId: number): Promise<any[]> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new BadRequestException("Project not found");
+    }
+
+    const isProjectMember = await this.projectRepo.isProjectMember(
+      projectId,
+      userId,
+    );
+
+    if (!isProjectMember) {
+      throw new UnauthorizedException("You are not a member of this project");
+    }
+
+    return await this.projectRepo.getProjectMembers(projectId);
   }
 }

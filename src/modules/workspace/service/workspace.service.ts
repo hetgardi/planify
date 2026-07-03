@@ -847,6 +847,7 @@ export default class WorkspaceService {
           `Role with name ${data.name} already exists in workspace`,
         );
       }
+
       const rolePermission =
         await this.workspaceRepo.createRolePermissionsWorkspace({
           workspace_id: data.workspace_id,
@@ -883,6 +884,17 @@ export default class WorkspaceService {
       const projectTemplateList =
         await this.workspaceRepo.getProjectTemplateList();
       return projectTemplateList;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //get workspace members
+  async getWorkspaceMembers(workspaceId: number): Promise<RowDataPacket[]> {
+    try {
+      const workspaceMembers =
+        await this.workspaceRepo.getWorkspaceMembers(workspaceId);
+      return workspaceMembers;
     } catch (error) {
       throw error;
     }

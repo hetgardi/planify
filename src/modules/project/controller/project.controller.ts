@@ -94,6 +94,37 @@ export class ProjectController {
     }
   };
 
+  public getProjectMembersForSelect = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user;
+      if (!currentUser || !currentUser.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      const members = await this.projectService.getProjectMembersForSelect(projectId);
+
+      generalResponse({
+        req,
+        res,
+        data: members,
+        message: "Project members fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   public addMemberToProject = async (
     req: Request,
     res: Response,
@@ -338,12 +369,13 @@ export class ProjectController {
       if (!currentUser?.id) {
         throw new UnauthorizedException("Unauthorized");
       }
-
+      const user_id = currentUser.id;
       const projectId = Number(req.params.projectId);
 
       const project = await this.projectService.createProjectRole(
         projectId,
         req.body,
+        user_id
       );
 
       generalResponse({
@@ -407,7 +439,7 @@ export class ProjectController {
       if (!currentUser?.id) {
         throw new UnauthorizedException("Unauthorized");
       }
-
+      const user_id = currentUser.id;
       const projectId = Number(req.params.projectId);
       const workspaceId = Number(req.params.workspaceId);
 
@@ -418,6 +450,7 @@ export class ProjectController {
       const projects = await this.projectService.getProjectInvitationStatus(
         projectId,
         workspaceId,
+        user_id,
       );
 
       generalResponse({
@@ -425,6 +458,43 @@ export class ProjectController {
         res,
         data: projects,
         message: "Pending invitations fetched successfully",
+        statusCode: 200,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  //------------------
+  // get project memebers
+  //------------------
+  public getProjectMembers = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const currentUser = req.user as User | undefined;
+      if (!currentUser?.id) {
+        throw new UnauthorizedException("Unauthorized");
+      }
+
+      const projectId = Number(req.params.projectId);
+
+      if (isNaN(projectId) || !projectId) {
+        throw new BadRequestException("Invalid project id");
+      }
+
+      const members = await this.projectService.getProjectMembers(
+        projectId,
+        currentUser.id,
+      );
+
+      generalResponse({
+        req,
+        res,
+        data: members,
+        message: "Project members fetched successfully",
         statusCode: 200,
       });
     } catch (error) {

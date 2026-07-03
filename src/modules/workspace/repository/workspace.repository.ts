@@ -356,6 +356,8 @@ export default class WorkspaceRepository {
     const query = `
       INSERT INTO workspace_invitations (workspace_id , email  , invited_by , role_id)
       VALUES (?, ? , ?, ?)
+      ON DUPLICATE KEY UPDATE 
+      status_id = 1
     `;
     const values = [workspaceId, email, invited_by, role_id];
     const runner = connection ?? this.pool;
@@ -685,7 +687,7 @@ GROUP BY
     connection?: PoolConnection,
   ): Promise<{ permission: string }[] | []> {
     const query = `
-      SELECT p.name as permission
+      SELECT DISTINCT p.name as permission
       FROM permissions p
       JOIN workspace_role_permissions wrp ON wrp.permission_id = p.id
       JOIN workspace_roles wr ON wr.id = wrp.workspace_role_id
@@ -973,5 +975,27 @@ GROUP BY
       name: string;
       description: string;
     }[];
+  }
+
+  //---------------------------------
+  // get all workspace members
+  //---------------------------------
+  async getWorkspaceMembers(workspaceId: number) {
+    const query = `
+    SELECT 
+      wm.id AS member_id,
+      CONCAT(u.first_name , ' ' , u.last_name) AS user_name,
+      u.id AS user_id,
+      u.email AS user_email,
+      wr.name AS role_name,
+      wr.id AS role_id
+    FROM workspace_members wm
+    JOIN users u ON wm.user_id = u.id
+    JOIN workspace_roles wr ON wm.role_id = wr.id
+    WHERE wm.workspace_id = ?
+    `;
+    const runner = this.pool;
+    const [rows] = await runner.query<RowDataPacket[]>(query, [workspaceId]);
+    return rows;
   }
 }

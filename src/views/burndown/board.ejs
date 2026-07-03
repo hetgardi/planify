@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planify — Burndown & Burnup Chart</title>
+  <style>
+    :root {
+      --ink-900:#15181f; --ink-700:#3a3f4b; --ink-500:#6b7180;
+      --ink-300:#a8adba; --ink-100:#e7e9ee; --ink-50:#f3f4f7;
+      --paper-0:#ffffff; --paper-50:#f7f8fa; --paper-100:#eef0f4;
+
+      --accent-600:#3c4ee3; --accent-500:#4d5ef0;
+      --accent-100:#e7e9fd; --accent-50:#f3f4fe;
+
+      --danger-500:#d4453c; --danger-100:#fbe9e7;
+      --success-500:#1f9d6c; --success-100:#e3f6ec;
+      --warn-500:#c47f17; --warn-100:#fef3d7;
+      --purple-500:#7c3aed; --purple-100:#ede9fe;
+
+      --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+      --shadow-card:0 1px 2px rgba(21,24,31,.06),0 1px 1px rgba(21,24,31,.04);
+      --shadow-pop:0 16px 40px rgba(21,24,31,.16),0 4px 10px rgba(21,24,31,.08);
+      --font-ui:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      background:var(--paper-50);
+      color:var(--ink-900);
+      font-family:var(--font-ui);
+      font-size:14px;
+      line-height:1.5;
+      -webkit-font-smoothing:antialiased;
+      min-height:100vh;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:0 20px;
+      height:52px;
+      background:var(--paper-0);
+      border-bottom:1px solid var(--ink-100);
+      position:sticky;
+      top:0;
+      z-index:100;
+    }
+    .topbar__back {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-size:13px;
+      font-weight:500;
+      color:var(--ink-500);
+      text-decoration:none;
+      padding:5px 10px;
+      border-radius:var(--radius-sm);
+      transition:background .15s;
+    }
+    .topbar__back:hover { background:var(--paper-100); color:var(--ink-900); }
+    .topbar__title { font-weight:600; font-size:15px; }
+    .topbar__spacer { flex:1; }
+    .topbar__actions { display:flex; align-items:center; gap:8px; }
+
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 14px;
+      font-size:13px;
+      font-weight:500;
+      border-radius:var(--radius-sm);
+      border:1px solid transparent;
+      cursor:pointer;
+      transition:background .12s, border-color .12s;
+      font-family:inherit;
+    }
+    .btn--ghost { background:transparent; border-color:var(--ink-100); color:var(--ink-700); }
+    .btn--ghost:hover { background:var(--paper-100); }
+    .btn--sm { padding:4px 10px; font-size:12px; }
+    .btn--active { background:var(--accent-100); border-color:var(--accent-500); color:var(--accent-600); }
+    .select-pill {
+      padding:6px 12px;
+      font-size:12px;
+      font-weight:500;
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-sm);
+      background:var(--paper-0);
+      color:var(--ink-700);
+      cursor:pointer;
+      font-family:inherit;
+    }
+
+    /* ── Page layout ── */
+    .page {
+      max-width:1240px;
+      margin:0 auto;
+      padding:24px 20px 60px;
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+    }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      background:var(--paper-0);
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-md);
+      padding:12px 16px;
+      box-shadow:var(--shadow-card);
+    }
+    .toolbar__label { font-size:12px; color:var(--ink-500); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+    .toggle-group {
+      display:flex;
+      background:var(--paper-100);
+      border-radius:var(--radius-sm);
+      padding:3px;
+      gap:2px;
+    }
+    .toggle-group button {
+      padding:6px 16px;
+      font-size:13px;
+      font-weight:600;
+      border:none;
+      background:transparent;
+      border-radius:5px;
+      cursor:pointer;
+      color:var(--ink-500);
+      font-family:inherit;
+      transition:background .15s, color .15s;
+    }
+    .toggle-group button.active {
+      background:var(--paper-0);
+      color:var(--accent-600);
+      box-shadow:var(--shadow-card);
+    }
+
+    /* ── Stats cards row ── */
+    .stats-row {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
+      gap:14px;
+    }
+    .stat-card {
+      background:var(--paper-0);
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-md);
+      padding:16px 18px;
+      box-shadow:var(--shadow-card);
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+    .stat-card__label {
+      font-size:11px;
+      font-weight:600;
+      color:var(--ink-500);
+      text-transform:uppercase;
+      letter-spacing:.05em;
+    }
+    .stat-card__value {
+      font-size:24px;
+      font-weight:700;
+      color:var(--ink-900);
+      line-height:1.2;
+    }
+    .stat-card__sub {
+      font-size:12px;
+      color:var(--ink-500);
+    }
+    .stat-card--success .stat-card__value { color:var(--success-500); }
+    .stat-card--danger  .stat-card__value { color:var(--danger-500); }
+    .stat-card--accent  .stat-card__value { color:var(--accent-600); }
+    .pill {
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:2px 8px;
+      border-radius:10px;
+      font-size:11px;
+      font-weight:700;
+      width:fit-content;
+    }
+    .pill--on-track   { background:var(--success-100); color:var(--success-500); }
+    .pill--off-track  { background:var(--danger-100); color:var(--danger-500); }
+    .pill--neutral    { background:var(--ink-100); color:var(--ink-500); }
+
+    /* ── Chart card ── */
+    .chart-card {
+      background:var(--paper-0);
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-lg);
+      padding:24px;
+      box-shadow:var(--shadow-card);
+    }
+    .chart-card__head {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:16px;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .chart-card__title { font-size:16px; font-weight:700; }
+    .chart-card__subtitle { font-size:12px; color:var(--ink-500); margin-top:2px; }
+
+    .legend {
+      display:flex;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+    .legend__item {
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:12px;
+      color:var(--ink-700);
+    }
+    .legend__swatch {
+      width:14px; height:3px;
+      border-radius:2px;
+      flex-shrink:0;
+    }
+    .legend__swatch--dashed {
+      background-image:repeating-linear-gradient(to right, currentColor 0, currentColor 4px, transparent 4px, transparent 8px);
+      background-color:transparent !important;
+      height:2px;
+    }
+
+    /* ── SVG chart wrapper ── */
+    .chart-svg-wrap {
+      position:relative;
+      width:100%;
+      overflow-x:auto;
+    }
+    svg.burn-chart { display:block; }
+
+    .chart-tooltip {
+      position:fixed;
+      background:var(--ink-900);
+      color:#fff;
+      border-radius:var(--radius-md);
+      padding:10px 14px;
+      font-size:12px;
+      line-height:1.6;
+      pointer-events:none;
+      z-index:9999;
+      box-shadow:var(--shadow-pop);
+      opacity:0;
+      transition:opacity .1s;
+      min-width:140px;
+    }
+    .chart-tooltip--visible { opacity:1; }
+    .chart-tooltip__date { font-weight:700; margin-bottom:4px; }
+    .chart-tooltip__row { display:flex; justify-content:space-between; gap:14px; }
+    .chart-tooltip__dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px; }
+
+    /* ── Breakdown table ── */
+    .table-card {
+      background:var(--paper-0);
+      border:1px solid var(--ink-100);
+      border-radius:var(--radius-lg);
+      box-shadow:var(--shadow-card);
+      overflow:hidden;
+    }
+    .table-card__head {
+      padding:16px 20px;
+      border-bottom:1px solid var(--ink-100);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .table-card__title { font-size:15px; font-weight:700; }
+    table.breakdown {
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    table.breakdown thead th {
+      text-align:left;
+      padding:10px 16px;
+      font-size:11px;
+      font-weight:600;
+      color:var(--ink-500);
+      text-transform:uppercase;
+      letter-spacing:.04em;
+      border-bottom:1px solid var(--ink-100);
+      background:var(--paper-50);
+      position:sticky;
+      top:0;
+    }
+    table.breakdown tbody td {
+      padding:10px 16px;
+      border-bottom:1px solid var(--ink-50);
+      color:var(--ink-900);
+    }
+    table.breakdown tbody tr:hover { background:var(--paper-50); }
+    table.breakdown tbody tr:last-child td { border-bottom:none;}
+    .table-scroll { max-height:420px; overflow-y:auto; }
+
+    .badge {
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:2px 7px;
+      border-radius:10px;
+      font-size:10px;
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:.03em;
+    }
+    .badge--urgent { background:var(--danger-100); color:var(--danger-500); }
+    .badge--high { background:#fff3e0; color:#e65100; }
+    .badge--medium { background:var(--warn-100); color:var(--warn-500); }
+    .badge--low { background:var(--success-100); color:var(--success-500); }
+    .badge--done { background:var(--success-100); color:var(--success-500); }
+    .badge--open { background:var(--ink-100); color:var(--ink-500); }
+
+    .progress-track { width:70px; height:5px; background:var(--ink-100); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+    .progress-track__fill {display: block; height:100%; background:var(--success-500); border-radius:3px; }
+
+    /* ── States ── */
+    .state-empty {
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:12px;
+      height:300px;
+      color:var(--ink-500);
+      grid-column:1 / -1;
+    }
+    .state-empty__icon { font-size:48px; opacity:.3; }
+    .state-empty h3 { font-size:16px; font-weight:600; color:var(--ink-700); }
+    .state-empty p { font-size:13px; }
+    .spinner {
+      width:28px; height:28px;
+      border:3px solid var(--ink-100);
+      border-top-color:var(--accent-500);
+      border-radius:50%;
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    .muted { color:var(--ink-500); font-size:12px; }
+  </style>
+</head>
+<body>
+  <!-- Top bar -->
+  <div class="topbar">
+    <a href="/dashboard/workspaces/<%= workspaceId %>" class="topbar__back">← Workspace</a>
+    <span style="color:var(--ink-300)">›</span>
+    <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>" class="topbar__back" id="project-link">Project</a>
+    <span style="color:var(--ink-300)">›</span>
+    <span class="topbar__title">Burndown &amp; Burnup</span>
+    <span class="topbar__spacer"></span>
+    <div class="topbar__actions">
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/list" class="btn btn--ghost btn--sm">List view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/kanban" class="btn btn--ghost btn--sm">Kanban view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/calendar" class="btn btn--ghost btn--sm">Calendar view</a>
+      <a href="/dashboard/workspaces/<%= workspaceId %>/projects/<%= projectId %>/gantt" class="btn btn--ghost btn--sm">Gantt Chart</a>
+      <button class="btn btn--ghost btn--sm" id="refresh-btn">⟳ Refresh</button>
+      <button class="btn btn--ghost btn--sm" id="logout-button">Logout</button>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- Toolbar: chart mode + metric -->
+    <div class="toolbar">
+      <span class="toolbar__label">View:</span>
+      <div class="toggle-group" id="mode-toggle">
+        <button data-mode="burndown" class="active">Burndown</button>
+        <button data-mode="burnup">Burnup</button>
+        <button data-mode="both">Both</button>
+      </div>
+
+      <div style="width:1px;height:24px;background:var(--ink-100);margin:0 4px;"></div>
+
+      <span class="toolbar__label">Metric:</span>
+      <select class="select-pill" id="metric-select">
+        <option value="story_points">Story Points</option>
+        <option value="task_count">Task Count</option>
+        <option value="hours">Estimated Hours</option>
+      </select>
+
+      <span class="topbar__spacer"></span>
+      <span class="muted" id="range-label"></span>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="stats-row" id="stats-row">
+      <div class="state-empty">
+        <div class="spinner"></div>
+        <p>Loading…</p>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card">
+      <div class="chart-card__head">
+        <div>
+          <div class="chart-card__title" id="chart-title">Burndown Chart</div>
+          <div class="chart-card__subtitle" id="chart-subtitle">Remaining work over time</div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="chart-svg-wrap" id="chart-wrap">
+        <!-- SVG injected by JS -->
+      </div>
+    </div>
+
+    <!-- Breakdown table -->
+    <div class="table-card">
+      <div class="table-card__head">
+        <div class="table-card__title">Task Breakdown</div>
+        <span class="muted" id="task-count-label"></span>
+      </div>
+      <div class="table-scroll">
+        <table class="breakdown">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Section</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Points</th>
+              <th>Created</th>
+              <th>Completed</th>
+            </tr>
+          </thead>
+          <tbody id="breakdown-body">
+            <tr><td colspan="8" class="muted" style="text-align:center;padding:30px;">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tooltip -->
+  <div class="chart-tooltip" id="chart-tooltip"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const PROJECT_ID = <%= projectId %>;
+    const WORKSPACE_ID = <%= workspaceId %>;
+
+    let board = null;
+    let mode = 'burndown';     // 'burndown' | 'burnup' | 'both'
+    let metric = 'story_points';
+
+    const COLORS = {
+      idealBurndown:   '#a8adba',
+      actualBurndown:  '#d4453c',
+      idealBurnup:     '#a8adba',
+      actualBurnup:    '#4d5ef0',
+      scope:           '#7c3aed',
+      grid:            '#eef0f4',
+    };
+
+    const METRIC_LABEL = {
+      story_points: 'Story Points',
+      task_count:   'Tasks',
+      hours:        'Hours',
+    };
+
+    // ── DOM refs ─────────────────────────────────────────────────────────
+    const statsRow      = document.getElementById('stats-row');
+    const chartWrap      = document.getElementById('chart-wrap');
+    const chartTitle      = document.getElementById('chart-title');
+    const chartSubtitle    = document.getElementById('chart-subtitle');
+    const legendEl       = document.getElementById('legend');
+    const tooltip        = document.getElementById('chart-tooltip');
+    const rangeLabel     = document.getElementById('range-label');
+    const breakdownBody  = document.getElementById('breakdown-body');
+    const taskCountLbl   = document.getElementById('task-count-label');
+
+    // ── Utility ──────────────────────────────────────────────────────────
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtDate(s) {
+      if (!s) return '—';
+      const d = new Date(s);
+      return d.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+    }
+    function fmtDateShort(s) {
+      const d = new Date(s);
+      return d.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    }
+    function priorityColor(name) {
+      return { 'Urgent':'#d4453c','High':'#e65100','Medium':'#c47f17','Low':'#1f9d6c' }[name] ?? '#6b7180';
+    }
+
+    // ── Fetch board ──────────────────────────────────────────────────────
+    async function fetchBoard(m) {
+      const res = await fetch(`/api/burndown/projects/${PROJECT_ID}?metric=${m}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      return json.data;
+    }
+
+    // ── Stats cards ──────────────────────────────────────────────────────
+    function renderStats(stats, unitLabel) {
+      const onTrackPill = stats.is_on_track === null
+        ? `<span class="pill pill--neutral">No data yet</span>`
+        : stats.is_on_track
+          ? `<span class="pill pill--on-track">✓ On track</span>`
+          : `<span class="pill pill--off-track">⚠ Behind schedule</span>`;
+
+      statsRow.innerHTML = `
+        <div class="stat-card stat-card--accent">
+          <span class="stat-card__label">Total Scope</span>
+          <span class="stat-card__value">${stats.total_scope} ${unitLabel}</span>
+          ${stats.scope_added_after_start > 0
+            ? `<span class="stat-card__sub">+${stats.scope_added_after_start} added after start</span>`
+            : `<span class="stat-card__sub">No scope creep</span>`}
+        </div>
+        <div class="stat-card stat-card--success">
+          <span class="stat-card__label">Completed</span>
+          <span class="stat-card__value">${stats.completed} ${unitLabel}</span>
+          <span class="stat-card__sub">${stats.completion_pct}% done</span>
+        </div>
+        <div class="stat-card stat-card--danger">
+          <span class="stat-card__label">Remaining</span>
+          <span class="stat-card__value">${stats.remaining} ${unitLabel}</span>
+          <span class="stat-card__sub">${stats.days_remaining} day${stats.days_remaining !== 1 ? 's' : ''} left</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Velocity</span>
+          <span class="stat-card__value">${stats.velocity_per_day}</span>
+          <span class="stat-card__sub">${unitLabel}/day avg</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Projected Finish</span>
+          <span class="stat-card__value" style="font-size:18px;">${stats.projected_completion_date ? fmtDateShort(stats.projected_completion_date) : '—'}</span>
+          ${onTrackPill}
+        </div>
+      `;
+    }
+
+    // ── SVG Chart ────────────────────────────────────────────────────────
+    function renderChart(points, statsMeta) {
+      if (!points || points.length === 0) {
+        chartWrap.innerHTML = `<div class="state-empty">
+          <div class="state-empty__icon">📈</div>
+          <h3>No tasks yet</h3>
+          <p>Add tasks to this project to see burndown/burnup data.</p>
+        </div>`;
+        legendEl.innerHTML = '';
+        return;
+      }
+
+      const W = Math.max(700, points.length * 26);
+      const H = 360;
+      const PAD = { top: 20, right: 30, bottom: 36, left: 56 };
+      const plotW = W - PAD.left - PAD.right;
+      const plotH = H - PAD.top - PAD.bottom;
+
+      const maxScope = Math.max(
+        1,
+        ...points.map(p => Math.max(p.total_scope, p.ideal_completed || 0, p.actual_completed, p.actual_remaining))
+      );
+
+      const n = points.length;
+      const xStep = n > 1 ? plotW / (n - 1) : 0;
+      const xOf = i => PAD.left + i * xStep;
+      const yOf = v => PAD.top + plotH - (v / maxScope) * plotH;
+
+      // ── Build path strings ──
+      function buildLine(valueFn, skipNull = false) {
+        let d = '';
+        let started = false;
+        points.forEach((p, i) => {
+          const v = valueFn(p);
+          if (v === null || v === undefined) {
+            if (skipNull) { started = false; return; }
+          }
+          const x = xOf(i);
+          const y = yOf(v ?? 0);
+          d += (started ? ' L ' : 'M ') + x.toFixed(1) + ' ' + y.toFixed(1);
+          started = true;
+        });
+        return d;
+      }
+
+      const idealBurndownPath  = buildLine(p => p.ideal_remaining, true);
+      const actualBurndownPath = buildLine(p => p.is_future ? null : p.actual_remaining, true);
+      const idealBurnupPath    = buildLine(p => p.ideal_completed, true);
+      const actualBurnupPath   = buildLine(p => p.is_future ? null : p.actual_completed, true);
+      const scopePath          = buildLine(p => p.total_scope, true);
+
+      // ── Gridlines (Y axis) ──
+      const yTicks = 5;
+      let gridHtml = '';
+      let yLabelsHtml = '';
+      for (let i = 0; i <= yTicks; i++) {
+        const v = (maxScope / yTicks) * i;
+        const y = yOf(v);
+        gridHtml += `<line x1="${PAD.left}" y1="${y}" x2="${W - PAD.right}" y2="${y}" stroke="${COLORS.grid}" stroke-width="1" />`;
+        yLabelsHtml += `<text x="${PAD.left - 10}" y="${y + 4}" font-size="10" fill="#6b7180" text-anchor="end">${Math.round(v)}</text>`;
+      }
+
+      // ── X axis labels (sparse — show ~8 labels max) ──
+      const labelEvery = Math.max(1, Math.ceil(n / 10));
+      let xLabelsHtml = '';
+      points.forEach((p, i) => {
+        if (i % labelEvery === 0 || i === n - 1) {
+          const x = xOf(i);
+          xLabelsHtml += `<text x="${x}" y="${H - PAD.bottom + 18}" font-size="10" fill="#6b7180" text-anchor="middle">${fmtDateShort(p.date)}</text>`;
+        }
+      });
+
+      // ── Today marker ──
+      const todayIdx = points.findIndex(p => p.is_future);
+      const markerIdx = todayIdx === -1 ? n - 1 : Math.max(0, todayIdx - 1);
+      const todayX = xOf(markerIdx);
+      const todayLineHtml = `
+        <line x1="${todayX}" y1="${PAD.top}" x2="${todayX}" y2="${H - PAD.bottom}" stroke="#4d5ef0" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.6" />
+        <text x="${todayX}" y="${PAD.top - 6}" font-size="10" fill="#4d5ef0" font-weight="700" text-anchor="middle">Today</text>
+      `;
+
+      // ── Hover dots (invisible, for tooltips) ──
+      let hoverDotsHtml = '';
+      points.forEach((p, i) => {
+        const x = xOf(i);
+        hoverDotsHtml += `<rect x="${x - xStep/2}" y="${PAD.top}" width="${xStep || 10}" height="${plotH}" fill="transparent" data-idx="${i}" class="hover-zone" style="cursor:crosshair;" />`;
+      });
+
+      // ── Compose lines based on mode ──
+      let linesHtml = '';
+      if (mode === 'burndown' || mode === 'both') {
+        linesHtml += `<path d="${idealBurndownPath}" fill="none" stroke="${COLORS.idealBurndown}" stroke-width="2" stroke-dasharray="6 4" />`;
+        linesHtml += `<path d="${actualBurndownPath}" fill="none" stroke="${COLORS.actualBurndown}" stroke-width="2.5" />`;
+      }
+      if (mode === 'burnup' || mode === 'both') {
+        linesHtml += `<path d="${scopePath}" fill="none" stroke="${COLORS.scope}" stroke-width="2" stroke-dasharray="2 4" opacity="0.7" />`;
+        linesHtml += `<path d="${idealBurnupPath}" fill="none" stroke="${COLORS.idealBurnup}" stroke-width="2" stroke-dasharray="6 4" />`;
+        linesHtml += `<path d="${actualBurnupPath}" fill="none" stroke="${COLORS.actualBurnup}" stroke-width="2.5" />`;
+      }
+
+      const svg = `
+        <svg class="burn-chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+          ${gridHtml}
+          ${yLabelsHtml}
+          ${xLabelsHtml}
+          ${linesHtml}
+          ${todayLineHtml}
+          ${hoverDotsHtml}
+        </svg>
+      `;
+
+      chartWrap.innerHTML = svg;
+
+      // Wire up tooltip hover
+      chartWrap.querySelectorAll('.hover-zone').forEach(zone => {
+        zone.addEventListener('mousemove', e => showChartTooltip(e, points[parseInt(zone.dataset.idx)]));
+        zone.addEventListener('mouseleave', hideChartTooltip);
+      });
+
+      // Update legend
+      renderLegend();
+
+      // Update chart title/subtitle
+      if (mode === 'burndown') {
+        chartTitle.textContent = 'Burndown Chart';
+        chartSubtitle.textContent = `Remaining ${METRIC_LABEL[metric].toLowerCase()} over time — dashed line is ideal pace`;
+      } else if (mode === 'burnup') {
+        chartTitle.textContent = 'Burnup Chart';
+        chartSubtitle.textContent = `Completed ${METRIC_LABEL[metric].toLowerCase()} vs total scope over time`;
+      } else {
+        chartTitle.textContent = 'Burndown & Burnup Chart';
+        chartSubtitle.textContent = `Combined view — remaining work and cumulative completion`;
+      }
+    }
+
+    function renderLegend() {
+      const items = [];
+      if (mode === 'burndown' || mode === 'both') {
+        items.push({ color: COLORS.idealBurndown, dashed: true,  label: 'Ideal remaining' });
+        items.push({ color: COLORS.actualBurndown, dashed: false, label: 'Actual remaining' });
+      }
+      if (mode === 'burnup' || mode === 'both') {
+        items.push({ color: COLORS.scope, dashed: true, label: 'Total scope' });
+        items.push({ color: COLORS.idealBurnup, dashed: true, label: 'Ideal completed' });
+        items.push({ color: COLORS.actualBurnup, dashed: false, label: 'Actual completed' });
+      }
+      legendEl.innerHTML = items.map(it => `
+        <div class="legend__item">
+          <span class="legend__swatch${it.dashed ? ' legend__swatch--dashed' : ''}" style="background:${it.color};color:${it.color}"></span>
+          ${esc(it.label)}
+        </div>
+      `).join('');
+    }
+
+    function showChartTooltip(e, point) {
+      if (!point) return;
+      let rows = '';
+      if (mode === 'burndown' || mode === 'both') {
+        rows += `<div class="chart-tooltip__row"><span><span class="chart-tooltip__dot" style="background:${COLORS.actualBurndown}"></span>Remaining</span><span>${point.is_future ? '—' : point.actual_remaining}</span></div>`;
+        rows += `<div class="chart-tooltip__row"><span><span class="chart-tooltip__dot" style="background:${COLORS.idealBurndown}"></span>Ideal remaining</span><span>${point.ideal_remaining}</span></div>`;
+      }
+      if (mode === 'burnup' || mode === 'both') {
+        rows += `<div class="chart-tooltip__row"><span><span class="chart-tooltip__dot" style="background:${COLORS.actualBurnup}"></span>Completed</span><span>${point.is_future ? '—' : point.actual_completed}</span></div>`;
+        rows += `<div class="chart-tooltip__row"><span><span class="chart-tooltip__dot" style="background:${COLORS.scope}"></span>Total scope</span><span>${point.total_scope}</span></div>`;
+      }
+      if (point.tasks_completed_on_day > 0) {
+        rows += `<div class="chart-tooltip__row"><span>✓ Completed today</span><span>${point.tasks_completed_on_day}</span></div>`;
+      }
+      if (point.tasks_added_on_day > 0) {
+        rows += `<div class="chart-tooltip__row"><span>+ Added today</span><span>${point.tasks_added_on_day}</span></div>`;
+      }
+
+      tooltip.innerHTML = `<div class="chart-tooltip__date">${fmtDate(point.date)}</div>${rows}`;
+      tooltip.classList.add('chart-tooltip--visible');
+      moveTooltip(e);
+    }
+    function moveTooltip(e) {
+      const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+      let x = e.clientX + 16, y = e.clientY - th / 2;
+      if (x + tw > window.innerWidth - 8) x = e.clientX - tw - 16;
+      if (y < 8) y = 8;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+    }
+    function hideChartTooltip() { tooltip.classList.remove('chart-tooltip--visible'); }
+
+    // ── Breakdown table ──────────────────────────────────────────────────
+    function renderBreakdown(tasks) {
+      if (!tasks || tasks.length === 0) {
+        breakdownBody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;padding:30px;">No tasks yet</td></tr>`;
+        taskCountLbl.textContent = '';
+        return;
+      }
+      taskCountLbl.textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
+
+      breakdownBody.innerHTML = tasks.map(t => {
+        const isDone = !!t.is_terminal || !!t.completed_at || t.progress_pct >= 100;
+        return `
+          <tr>
+            <td>${esc(t.title)}</td>
+            <td class="muted">${esc(t.section_name || '—')}</td>
+            <td><span class="badge badge--${(t.priority_name||'').toLowerCase()}">${esc(t.priority_name)}</span></td>
+            <td><span class="badge badge--${isDone ? 'done' : 'open'}">${esc(t.status_name)}</span></td>
+            <td>
+              <span class="progress-track"><span class="progress-track__fill" style="width:${t.progress_pct}%"></span></span>
+              ${t.progress_pct}%
+            </td>
+            <td>${t.story_points ?? '—'}</td>
+            <td class="muted">${fmtDateShort(t.created_at)}</td>
+            <td class="muted">${t.completed_at ? fmtDateShort(t.completed_at) : '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ── Full render ──────────────────────────────────────────────────────
+    function render() {
+      if (!board) return;
+      const unitLabel = METRIC_LABEL[metric];
+      renderStats(board.stats, unitLabel);
+      renderChart(board.chart_points, board.stats);
+      renderBreakdown(board.tasks);
+      rangeLabel.textContent = `${fmtDate(board.date_range.start)} → ${fmtDate(board.date_range.end)}`;
+    }
+
+    // ── Mode toggle ──────────────────────────────────────────────────────
+    document.getElementById('mode-toggle').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-mode]');
+      if (!btn) return;
+      mode = btn.dataset.mode;
+      document.querySelectorAll('#mode-toggle button').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+
+    // ── Metric selector ──────────────────────────────────────────────────
+    document.getElementById('metric-select').addEventListener('change', async e => {
+      metric = e.target.value;
+      await loadAndRender();
+    });
+
+    // ── Refresh ──────────────────────────────────────────────────────────
+    document.getElementById('refresh-btn').addEventListener('click', loadAndRender);
+
+    // ── Logout ───────────────────────────────────────────────────────────
+    document.getElementById('logout-button')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      window.location.href = '/auth/login';
+    });
+
+    // ── Bootstrap ────────────────────────────────────────────────────────
+    async function loadAndRender() {
+      try {
+        statsRow.innerHTML = `<div class="state-empty"><div class="spinner"></div><p>Loading…</p></div>`;
+        board = await fetchBoard(metric);
+        document.getElementById('project-link').textContent = board.project.name;
+        render();
+      } catch (err) {
+        statsRow.innerHTML = `<div class="state-empty">
+          <div class="state-empty__icon">⚠️</div>
+          <h3>Could not load chart</h3>
+          <p>${esc(err.message)}</p>
+        </div>`;
+        chartWrap.innerHTML = '';
+        breakdownBody.innerHTML = '';
+      }
+    }
+
+    loadAndRender();
+  })();
+  </script>
+</body>
+</html>

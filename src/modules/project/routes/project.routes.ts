@@ -21,6 +21,13 @@ export class ProjectRoutes implements Routes {
       this.controller.getProjectInvitationStatus,
     );
 
+    //get all project members for selection dropdown
+    this.router.get(
+      "/:projectId/members-short",
+      AuthMiddleware.authenticateAccessToken(),
+      this.controller.getProjectMembersForSelect,
+    );
+
     this.router.post(
       "/",
       AuthMiddleware.authenticateAccessToken(),
@@ -72,6 +79,13 @@ export class ProjectRoutes implements Routes {
       AuthMiddleware.authenticateAccessToken(),
       this.controller.sendInvitationToProject,
     );
+
+    this.router.get(
+      "/:projectId/members",
+      AuthMiddleware.authenticateAccessToken(),
+      this.controller.getProjectMembers,
+    );
+
     this.router.post(
       "/:projectId/members",
       AuthMiddleware.authenticateAccessToken(),

@@ -18,11 +18,13 @@ export class SectionController {
     next: NextFunction,
   ): Promise<void> => {
     const body = req.body as CreateSection;
-    const user = req.user as User;
-
+    if(!req.user || !req.user.id) {
+      throw new BadRequestException("User not found");
+    }
+    const user_id = req.user.id;
     try {
       console.log("section create payload : ", body);
-      const section = await this.sectionService.createSection(body);
+      const section = await this.sectionService.createSection(body,user_id);
       generalResponse({
         req,
         res,
@@ -91,6 +93,10 @@ export class SectionController {
     next: NextFunction,
   ): Promise<void> => {
     const sectionId = Number(req.params.id);
+    if(!req.user || !req.user.id) {
+      throw new BadRequestException("User not found");
+    }
+    const user_id = req.user.id;
     const body = req.body as UpdateSection;
     if (!sectionId) {
       throw new BadRequestException("Invalid section ID");
@@ -99,6 +105,7 @@ export class SectionController {
       const updatedSection = await this.sectionService.updateSection(
         sectionId,
         body,
+        user_id
       );
       generalResponse({
         req,
