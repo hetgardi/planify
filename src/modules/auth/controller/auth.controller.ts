@@ -64,7 +64,7 @@ export class AuthController {
           first_name: result.user.first_name,
           last_name: result.user.last_name,
           email: result.user.email,
-          role: result.user.role,
+          role: result.user.role_id,
         },
         accessToken: result.accessToken,
       },
@@ -101,8 +101,8 @@ export class AuthController {
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
 
-  forgotPassword = catchAsync(async (req: Request, res: Response) => {
-    const result = await this.authService.forgotPassword(req.body);
+  forgetPassword = catchAsync(async (req: Request, res: Response) => {
+    const result = await this.authService.forgetPassword(req.body);
     // console.log('Result: ', result);
     res.cookie("forget_password_token", result.forgetPasswordToken, {expires: new Date(Date.now() + (2 * 60 * 1000))}); // 2 min only
 
@@ -123,7 +123,7 @@ export class AuthController {
     // console.log("token is", token);
 
     const result = await this.authService.showResetPassword(token)
-    generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+    generalResponse({ req, res, data: result, message: 'unique url generated..' });
 
   });
 

@@ -33,7 +33,7 @@ export class AuthRoutes implements Routes {
 
     // user can only refresh there token if accesstoken is expire or invalid and user has refresh token,
     this.router.post('/refresh', AuthMiddleware.authenticateRefreshToken(), this.controller.refreshToken);
-    this.router.post('/forgot-password', ValidationMiddleware.validate(AuthValidator.forgetPassword),this.controller.forgotPassword);
+    this.router.post('/forget-password', ValidationMiddleware.validate(AuthValidator.forgetPassword),this.controller.forgetPassword);
     this.router.post('/getOtp', ValidationMiddleware.validate(AuthValidator.forgetPassword), this.controller.getOtp);
     this.router.post('/reset-password', ValidationMiddleware.validate(AuthValidator.changePassword),this.controller.reset_password);
     this.router.post('/logout',AuthMiddleware.authenticateAccessToken(), this.controller.logout);
