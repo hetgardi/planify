@@ -244,7 +244,7 @@ export class WorkspaceController {
         const hasPermission = await this.workspaceService.hasPermission(
           currentUser.id,
           workspaceId,
-          "workspace.delete",
+          "workspace:delete",
         );
 
         if (!hasPermission) {
