@@ -39,6 +39,10 @@ export class WorkspaceController {
           throw new UnauthorizedException("Unauthorized");
         }
 
+        console.log("==================================================")
+        console.log(body);
+        console.log("==================================================")
+
         const workspace = await this.workspaceService.createWorkspace({
           user_id: currentUser.id,
           name: body.name,
@@ -142,9 +146,9 @@ export class WorkspaceController {
         const isMember = isSuperAdmin
           ? true
           : await this.workspaceService.isMemberOfWorkspace(
-              currentUser.id,
-              workspaceId,
-            );
+            currentUser.id,
+            workspaceId,
+          );
 
         if (!isMember) {
           throw new UnauthorizedException(

@@ -2,5 +2,5 @@
   "watch": ["src"],
   "ext": "ts",
   "ignore": ["src/**/*.spec.ts"],
-  "exec": "tsx ./src/server.ts"
+  "exec": "npx ts-node-dev --respawn --transpile-only ./src/server.ts"
 }

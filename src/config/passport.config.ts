@@ -104,8 +104,15 @@ export class PassportStrategy {
   }
 
   private static accessTokenExtractor(req: Request) {
-    console.log("Extracting access token from cookies:", req.cookies.access_token);
-    return req.cookies?.access_token ?? null;
+    let token = null;
+    if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+      token = req.headers.authorization.split(" ")[1];
+    }
+    if (!token) {
+      token = req.cookies?.access_token;
+    }
+    console.log("Extracted access token:", token);
+    return token ?? null;
   }
 
   private static refreshTokenExtractor(req: Request) {
