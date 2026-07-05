@@ -23,13 +23,13 @@ export const env = {
   LOG_LEVEL: process.env.LOG_LEVEL || 'debug',
 
   // Database
-  DATABASE_URL: process.env.DATABASE_URL || '',
-  DATABASE_HOST: process.env.DATABASE_HOST || 'localhost',
-  DATABASE_PORT: parseInt(process.env.DATABASE_PORT || '5432', 10),
-  DATABASE_NAME: process.env.DATABASE_NAME || 'project_guider_db',
-  DATABASE_USER: process.env.DATABASE_USER || 'user',
-  DATABASE_PASSWORD: process.env.DATABASE_PASSWORD || 'password',
-  DATABASE_DIALECT: process.env.DATABASE_DIALECT || 'postgres',
+  DATABASE_URL: 'mysql://avnadmin:AVNS_HaQfjCUvmm0mju-HSmo@mysql-3d4d0a8-bhaviksuiya22-fc8b.b.aivencloud.com:12098/defaultdb?ssl-mode=REQUIRED',
+  DATABASE_HOST: 'mysql-3d4d0a8-bhaviksuiya22-fc8b.b.aivencloud.com',
+  DATABASE_PORT: '12098',
+  DATABASE_NAME: 'defaultdb',
+  DATABASE_USER: 'avnadmin',
+  DATABASE_PASSWORD: 'AVNS_HaQfjCUvmm0mju-HSmo',
+  DATABASE_DIALECT: 'mysql',
 
   // MongoDB
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://localhost:27017/project_guider_db',

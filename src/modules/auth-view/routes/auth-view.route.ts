@@ -20,6 +20,7 @@ export class AuthViewRoutes implements Routes {
     this.router.get("/email", this.controller.emailPage)
     this.router.get("/reset-password", this.controller.resetPassword);
 
+    /*
     this.router.get(
       "/auth/google",
       passport.authenticate("google", { scope: ["profile", "email"] }),
@@ -34,9 +35,10 @@ export class AuthViewRoutes implements Routes {
       }),
       (req, res) => {
         return res.redirect("/dashboard/workspaces");
-        /*         generalResponse({ req, res, data: req.user, message: 'User Logged In Successfully !', statusCode: HttpStatus.OK }); */
+        //         generalResponse({ req, res, data: req.user, message: 'User Logged In Successfully !', statusCode: HttpStatus.OK });
       },
     );
+    */
     
     /*   
     this.router.get("/email/:slug", this.controller.email);
