@@ -37,10 +37,13 @@ export class OtpRepository {
       SELECT *
       FROM forget_password
       WHERE user_id = ?
+      AND otp = ?
+      AND expiration_time > NOW()
+      AND is_password_changed = 0
       ORDER BY ID DESC
       LIMIT 1
     `;
-    
+
     const [rows] = await pool.execute<IUserOtp[]>(
       query,
       [user_id, otp]
@@ -55,7 +58,7 @@ export class OtpRepository {
     }
 
     if (rows[0]) {
-      /*console.log(rows[0].id);*/      
+      /*console.log(rows[0].id);*/
       const updateForgetPasswordQuery = `UPDATE forget_password SET is_password_changed = true WHERE id = ${rows[0].id};`;
       await pool.execute(updateForgetPasswordQuery);
     }
@@ -71,6 +74,8 @@ export class OtpRepository {
       SELECT *
       FROM forget_password
       WHERE user_id = ?
+      AND expiration_time > NOW()
+      AND is_password_changed = 0
       ORDER BY created_at DESC
       LIMIT 1
     `;

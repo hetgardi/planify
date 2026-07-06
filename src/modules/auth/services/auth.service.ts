@@ -174,17 +174,20 @@ export class AuthService {
     // Step 2: Check Is Any Otp Is Active Or Not Expired Then If Not Expired Then
     const userotpdetails = await this.userRepo.otpdetails(user.id);
     const myDate = new Date(); // current time on local server not utc.
+    // console.log('is used ? ',userotpdetails?.is_password_changed);
+    
     if (
       userotpdetails &&
-      userotpdetails[0] &&
-      userotpdetails[0].length !== 0 &&
-      userotpdetails[0].expires_at > myDate
+      userotpdetails.length !== 0 &&
+      userotpdetails.expires_at > myDate
     ) {
       throw new ConflictException("Wait A Minute Otp Has Been Already Sended !");
     }
 
     // Step 3: Else Generate New Otp
     const otp: string = await this.otpService.generateOtp(user.email);
+
+    console.log("otp is", otp);
 
     // Step 4: Generate Token For Verification Of User That User Has Active Session Of Forget Password 
     const payload = {

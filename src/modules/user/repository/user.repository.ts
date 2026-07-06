@@ -87,10 +87,27 @@ export class UserRepository {
 
   async updatePassword(userPassword: string, email: string) {
     const query = "update users set password_hash = ?,refresh_token = null where email = ?;"
+    const checkForgotuser = "update forget_password set is_password_changed = true where user_id = (select id from users where email = ?) and is_password_changed = false;"
     console.log('user hashed password id ',userPassword,'email is ',email);
-    
-    const [rows] = await pool.query<RowDataPacket[]>(query, [userPassword, email])
-    return rows;
+
+    // make transaction to update password and mark OTP as used
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+
+      // Update the user's password
+      await connection.execute<ResultSetHeader>(query, [userPassword, email]);
+
+      // Mark the OTP as used
+      await connection.execute<ResultSetHeader>(checkForgotuser, [email]);
+
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   }
 
   async findById(id: number): Promise<IUser | null> {

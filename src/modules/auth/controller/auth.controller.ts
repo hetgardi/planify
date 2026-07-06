@@ -144,11 +144,11 @@ export class AuthController {
     //   return;
     // }
     const token = req.cookies.forget_password_token as string;
-    console.log("req.user: ", req.body)
     const { password, otp } = req.body;
-    const newPassword = password;
-
-    const result = await this.authService.resetPassword(token, newPassword, otp);
+    console.log("reset password token is", token);
+    console.log("reset password password is", password);
+    console.log("reset password otp is", otp);
+    const result = await this.authService.resetPassword(token, password, otp);
     console.log("auth.controller result: ", result)
     generalResponse({ req, res, data: result, message: 'password updated' });
   });

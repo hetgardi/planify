@@ -39,12 +39,12 @@ export function createApp(): Application {
     })
   );
 
-  app.use((req, res, next) => {
-    console.log("====== REQUEST ======");
-    console.log(req.method);
-    console.log(req.originalUrl);
-    next();
-  });
+  // app.use((req, res, next) => {
+  //   console.log("====== REQUEST ======");
+  //   console.log(req.method);
+  //   console.log(req.originalUrl);
+  //   next();
+  // });
 
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));

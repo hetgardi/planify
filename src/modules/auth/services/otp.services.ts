@@ -17,9 +17,11 @@ export class OtpService {
 
     const existingOtp = await this.otpRepo.findLatestByUserId(user.id);
 
+    // console.log('existing otp is ',existingOtp,'time-', existingOtp && new Date(existingOtp.expiration_time) > new Date(),'current time is ', new Date(),'stored time is ', existingOtp?.expiration_time,'used-', existingOtp && existingOtp.is_password_changed === 0);
+    
+
     if (
-      existingOtp &&
-      new Date(existingOtp.expiration_time) > new Date()
+      existingOtp
     ) {
       throw new ConflictException("OTP already sent. Please wait.");
     }
