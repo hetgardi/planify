@@ -133,7 +133,7 @@ export default class WorkspaceRepository {
       from workspaces w
       join workspace_members wm on w.id = wm.workspace_id
       join workspace_members all_members on w.id = all_members.workspace_id
-      where wm.user_id = ?
+      where wm.user_id = ? AND w.deleted_at IS NULL
       group by w.id, wm.role_id 
     `;
     const runner = connection ?? this.pool;

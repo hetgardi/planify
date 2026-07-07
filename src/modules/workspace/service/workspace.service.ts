@@ -395,8 +395,8 @@ export default class WorkspaceService {
         throw new NotFoundException(`Workspace not found with id ${id}`);
       }
       const deletedWorkspace = await this.workspaceRepo.update(id, {
-        name: workspace.name,
-        slug: workspace.slug,
+        name: `${workspace.name}-deleted-${id}`,
+        slug: `${workspace.slug}-deleted-${id}`,
         plan_id: workspace.plan_id,
         description: workspace.description,
         deleted_at: new Date(),

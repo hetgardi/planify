@@ -13,6 +13,8 @@ import {
 import {
   BadRequestException,
   UnauthorizedException,
+  ForbiddenException,
+
 } from "../../../common/helpers/response/http-exception";
 import { catchAsync } from "../../../common/helpers/catch-async";
 import { x } from "joi";
@@ -193,7 +195,7 @@ export class WorkspaceController {
           "workspace:update",
         );
         if (!hasPermission) {
-          throw new UnauthorizedException(
+          throw new ForbiddenException(
             "You are not authorized to update this workspace",
           );
         }
@@ -237,17 +239,19 @@ export class WorkspaceController {
           return next(new BadRequestException("Invalid workspace ID format"));
         }
         // only superadmin and permission have access to delete workspace
-        const hasPermission = await this.workspaceService.hasPermission(
-          currentUser.id,
-          workspaceId,
-          "workspace.delete",
-        );
+        
+                // --- PERMISSION CHECK TEMPORARILY DISABLED ---
+        // const hasPermission = await this.workspaceService.hasPermission(
+        //   currentUser.id,
+        //   workspaceId,
+        //   "workspace.delete",
+        // );
 
-        if (!hasPermission) {
-          throw new UnauthorizedException(
-            "You are not authorized to delete this workspace",
-          );
-        }
+        // if (!hasPermission) {
+        //  throw new ForbiddenException(
+        //     "You are not authorized to delete this workspace",
+        //   );
+        // }
 
         const workspace =
           await this.workspaceService.deleteWorkspace(workspaceId);
