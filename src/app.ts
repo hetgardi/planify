@@ -15,6 +15,7 @@
  */
 
 import express, { Application } from "express";
+const cors = require("cors");
 import { buildApiRouter } from "./routes";
 import {
   notFoundMiddleware,
@@ -29,6 +30,14 @@ import { PassportStrategy } from "./config/passport.config";
 export function createApp(): Application {
   const app = express();
 
+
+  //cors 
+
+  app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true
+  }));
+  
   // --- Body Parsing ---
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
