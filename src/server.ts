@@ -20,7 +20,8 @@ import { env } from "./config";
 import connectionPool from "./database/mysql/client";
 import { SocketManager } from "./common/socket/socket.manager";
 
-const PORT = process.env.PORT || 3000;
+const PORT = (process.env.PORT || 3000) as number;
+
 
 async function bootstrap(): Promise<void> {
   try {
@@ -37,8 +38,8 @@ async function bootstrap(): Promise<void> {
     SocketManager.initialize(server);
 
     // Step 5: Start listening
-    server.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+    server.listen(PORT, "192.168.59.36", () => {
+      console.log(`Server running on http://192.168.59.36:${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
     });
 

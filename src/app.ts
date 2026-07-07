@@ -34,7 +34,7 @@ export function createApp(): Application {
   // --- Security Middlewares ---
   app.use(
     cors({
-      origin: "http://localhost:5173",
+      origin: "http://192.168.59.36:5173",
       credentials: true,
     })
   );

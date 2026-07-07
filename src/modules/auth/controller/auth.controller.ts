@@ -19,6 +19,7 @@ import { generalResponse } from '../../../common/helpers/response/general-respon
 import { AuthService } from '../services/auth.service';
 import { HttpStatus } from '../../../common/constants/http.constants';
 import { cookieExtractor } from '../../../utils/helpers';
+import jwt from 'jsonwebtoken';
 import { BadRequestException, UnauthorizedException } from '../../../common/helpers/response/http-exception';
 
 export class AuthController {
@@ -83,9 +84,22 @@ export class AuthController {
   });
 
   getOtp = catchAsync(async (req: Request, res: Response): Promise<void> => {
-    console.log("forget email: ", req.body.email);
-    const result = await this.authService.getOtp(req.body.email);
-    // console.log("getOtp: ", result);
+    const token = req.cookies.forget_password_token;
+    console.log("Forget password token from cookies:", token);
+    if (!token) {
+      throw new UnauthorizedException("Forget password token not found");
+    }
+    const decoded = jwt.verify(token, process.env.FORGOT_PASSWORD_SECRET as string);
+    console.log("decoded token: ", decoded);
+    if (!decoded) {
+      throw new BadRequestException("Invalid token");
+    }
+    const email = (decoded as { email: string }).email;
+    console.log("email from token: ", email);
+    if (!email) {
+      throw new BadRequestException("Email not found in token");
+    }
+    const result = await this.authService.getOtp(email);
     res.json({
       otp: result
     })
@@ -114,9 +128,10 @@ export class AuthController {
   forgotPassword = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.forgotPassword(req.body);
     // console.log('Result: ', result);
-    res.cookie("forget_password_token", result.forgetPasswordToken, { expires: new Date(Date.now() + (2 * 60 * 1000)) }); // 2 min only
+    res.cookie("forget_password_token", result.forgetPasswordToken, { expires: new Date(Date.now() + (2 * 60 * 1000)),path: '/' }); // 2 min only
 
-    generalResponse({ req, res, data: { otp: result.otp }, message: 'Otp Sended Successfully Check Your Email !' });
+    // generalResponse({ req, res, data: { otp: result.otp }, message: 'Otp Sended Successfully Check Your Email !' });
+    generalResponse({ req, res, data:null, message: 'Otp Sended Successfully Check Your Email !' });
   });
 
   // enterOtp = catchAsync(async (req: Request, res: Response) => {

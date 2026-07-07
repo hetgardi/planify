@@ -93,6 +93,7 @@ export class PassportStrategy {
               return done(null, false);
             }
             // console.log("user done");
+            console.log("Forget Password Token Payload:", payload);
             
             return done(null, payload);
           } catch (error) {
@@ -114,6 +115,7 @@ export class PassportStrategy {
   }
 
   private static forgotPasswordTokenExtractor(req: Request) {
+    // console.log("Extracting forgot password token from cookies:", req.cookies.forget_password_token);
     return req.cookies?.forget_password_token ?? null;
   }
 }
