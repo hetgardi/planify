@@ -11,6 +11,7 @@ export class ProjectValidator {
         description: Joi.string()
             .trim()
             .max(500)
+            .empty("")
             .optional(),
         
         template_type_id: Joi.number()

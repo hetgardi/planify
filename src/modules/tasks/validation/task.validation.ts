@@ -168,7 +168,6 @@ export class TaskValidator {
     });
 }
 
-
 export class TaskAssigneeValidator {
 
     static taskAssignee = Joi.object({ 

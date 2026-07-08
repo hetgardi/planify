@@ -281,7 +281,17 @@ export class TaskController {
 
             const task = await this.taskService.getTaskByProjectId(
                 Number(req.params.id),
-                user_id
+                user_id,
+                req.query.title as string | null,
+                req.query.status as string | null,
+                req.query.priority as string | null,
+                req.query.taskType as string | null,
+                req.query.section as string | null,
+                req.query.sprint as string | null,
+                (req.query.sortBy as string) || 'created_at',
+                (req.query.sortOrder as 'ASC' | 'DESC') || 'DESC',
+                Number(req.query.limit) || 10,
+                Number(req.query.offset) || 0
             );
 
             generalResponse({

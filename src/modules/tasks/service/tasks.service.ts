@@ -116,7 +116,20 @@ export default class TaskService {
         }
     }
 
-    async getTaskByProjectId(id: number, user_id: number): Promise<Task[]> {
+    async getTaskByProjectId(
+        id: number,
+        user_id: number,
+        title: string | null,
+        status: string | null,
+        priority: string | null,
+        taskType: string | null,
+        section: string | null,
+        sprint: string | null,
+        sortBy: string = 'created_at',
+        sortOrder: 'ASC' | 'DESC' = 'DESC',
+        limit: number = 10,
+        offset: number = 0
+    ): Promise<Task[]> {
 
         try {
 
@@ -129,7 +142,19 @@ export default class TaskService {
                 );
             }
 
-            const task = await this.taskRepository.findTaskByProjectId(id);
+            const task = await this.taskRepository.findTaskByProjectId(
+                id,
+                title,
+                status,
+                priority,
+                taskType,
+                section,
+                sprint,
+                sortBy,
+                sortOrder,
+                limit,
+                offset,
+            );
 
             if (!task || task.length === 0) {
                 throw new ConflictException(
@@ -352,7 +377,7 @@ export class TaskAssigneeService {
 
     async assignUser(
         taskId: number,
-        userId: number ,
+        userId: number,
         assignedBy: number
     ): Promise<TaskAssignee> {
 
@@ -620,7 +645,7 @@ export class TaskDependencyService {
             await this.taskDependencyRepository.getConnection();
 
         try {
-            
+
             // check to both taskid exist and belong to same project and user has access to project
             const blockingTask =
                 await this.taskRepository.findById(

@@ -13,7 +13,7 @@ export default class TaskRepository {
     async getConnection(): Promise<PoolConnection> {
         return await this.pool.getConnection();
     }
-    
+
     //Get Project by section id
     async findProjectBySectionId(sectionId: number, connection?: PoolConnection): Promise<Section | null> {
         const query = `
@@ -34,13 +34,142 @@ export default class TaskRepository {
 
         return rows[0] as Section;
     }
-    async findTaskByProjectId(projectId: number, connection?: PoolConnection): Promise<Task[]> {
+    // async findTaskByProjectId(projectId: number, limit: number, offset: number, connection?: PoolConnection): Promise<Task[]> {
+    //     const query = `
+    //         SELECT *
+    //         FROM tasks
+    //         WHERE project_id=?
+    //         ORDER BY created_at DESC
+    //         LIMIT ?
+    //         OFFSET ?
+    //     `;
+
+    //     const runner = connection ?? this.pool;
+
+    //     const [rows] =
+    //         await runner.query<RowDataPacket[]>(
+    //             query,
+    //             [projectId, limit, offset]
+    //         );
+
+    //     return rows as Task[];
+    // }
+
+    async findTaskByProjectId(
+        projectId: number,
+        title: string | null,
+        status: string | null,
+        priority: string | null,
+        taskType: string | null,
+        section: string | null,
+        sprint: string | null,
+        sortBy: string = 'created_at',
+        sortOrder: 'ASC' | 'DESC' = 'DESC',
+        limit: number = 10,
+        offset: number = 0,
+        connection?: PoolConnection): Promise<Task[]> {
+
+        const sortableColumns: Record<string, string> = {
+            title: "t.title",
+            created_at: "t.created_at",
+            due_date: "t.due_date",
+            priority: "tp.display_order",
+            status: "ts.display_order",
+        };
+        const orderBy =
+            sortableColumns[sortBy] ?? "t.created_at";
+
+        const direction =
+            sortOrder === "ASC" ? "ASC" : "DESC";
         const query = `
-            SELECT *
-            FROM tasks
-            WHERE project_id = ?
-              AND deleted_at IS NULL
-            ORDER BY created_at DESC
+        SELECT
+            t.id,
+            t.title,
+            t.description_md,
+            t.story_points,
+            t.subtask_level,
+            t.start_date,
+            t.due_date,
+            t.completed_at,
+            t.estimated_hours,
+            t.logged_hours,
+            t.progress_pct,
+            t.is_archived,
+            t.created_at,
+            t.updated_at,
+
+            CONCAT(u.first_name,' ',u.last_name) AS created_by,
+
+            tt.name AS task_type,
+
+            tp.name AS priority,
+
+            ts.name AS status,
+
+            s.name AS section,
+
+            sp.name AS sprint
+
+        FROM tasks t
+
+        INNER JOIN users u
+        ON u.id = t.user_id
+
+        LEFT JOIN task_types tt
+        ON tt.id = t.task_type_id
+
+        LEFT JOIN task_priorities tp
+        ON tp.id = t.priority_id
+
+        LEFT JOIN task_statuses ts
+        ON ts.id = t.status_id
+
+        LEFT JOIN sections s
+        ON s.id = t.section_id
+
+        LEFT JOIN sprints sp
+        ON sp.id = t.sprint_id
+
+        WHERE
+            t.project_id = ?
+            AND t.deleted_at IS NULL
+            AND t.is_archived = 0
+
+            AND (
+                ? IS NULL
+                OR t.title LIKE CONCAT('%', ?, '%')
+                OR t.description_md LIKE CONCAT('%', ?, '%')
+            )
+
+            AND (
+                ? IS NULL
+                OR ts.name = ?
+            )
+
+            AND (
+                ? IS NULL
+                OR tp.name = ?
+            )
+
+            AND (
+                ? IS NULL
+                OR tt.name = ?
+            )
+
+            AND (
+                ? IS NULL
+                OR s.name = ?
+            )
+
+            AND (
+                ? IS NULL
+                OR sp.name = ?
+            )
+
+        ORDER BY ${orderBy} ${direction}
+
+        LIMIT ?
+        OFFSET ?;
         `;
 
         const runner = connection ?? this.pool;
@@ -48,14 +177,25 @@ export default class TaskRepository {
         const [rows] =
             await runner.query<RowDataPacket[]>(
                 query,
-                [projectId]
+                [
+                    projectId,
+                    title, title, title,
+                    status, status,
+                    priority, priority,
+                    taskType, taskType,
+                    section, section,
+                    sprint, sprint,
+                    limit,
+                    offset,
+                ]
             );
 
         return rows as Task[];
-    }   
+    }
+
     //Get workspace by project id
-    async findWorkspaceByProjectId(projectId: number, connection?: PoolConnection): Promise<Project | null>{
-        const query =`
+    async findWorkspaceByProjectId(projectId: number, connection?: PoolConnection): Promise<Project | null> {
+        const query = `
             SELECT * FROM projects where id = ?
         `;
 
@@ -63,7 +203,7 @@ export default class TaskRepository {
 
         const [rows] = await runner.query<RowDataPacket[]>(query, [projectId]);
 
-        if(rows.length === 0){
+        if (rows.length === 0) {
             return null;
         }
 
@@ -72,9 +212,9 @@ export default class TaskRepository {
 
     //Create a new Task
     async create(
-        data: {section_id: number | null, project_id: number, workspace_id: number, user_id: number, subtask_level?: number} & CreateTaskData,
+        data: { section_id: number | null, project_id: number, workspace_id: number, user_id: number, subtask_level?: number } & CreateTaskData,
         connection?: PoolConnection
-    ):Promise<Task> {
+    ): Promise<Task> {
 
         const query = `
             INSERT INTO tasks (
@@ -161,7 +301,7 @@ export default class TaskRepository {
     }
 
     //Find task by title
-    async findByTitle(title: string, connection?: PoolConnection): Promise<Task | null>{
+    async findByTitle(title: string, connection?: PoolConnection): Promise<Task | null> {
         const query = `
             SELECT * FROM tasks WHERE title = ? AND deleted_at IS NULL
         `;
@@ -170,7 +310,7 @@ export default class TaskRepository {
 
         const [rows] = await runner.query<RowDataPacket[]>(query, [title]);
 
-        if(rows.length === 0){
+        if (rows.length === 0) {
             return null;
         }
 
@@ -221,7 +361,7 @@ export default class TaskRepository {
             [projectId, userId]
         );
 
-        console.log('project id:', projectId, 'user id:', userId, 'is user invited to project:', 'count ',rows[0].count,'and',rows[0].count > 0);
+        console.log('project id:', projectId, 'user id:', userId, 'is user invited to project:', 'count ', rows[0].count, 'and', rows[0].count > 0);
 
         return rows[0].count > 0;
     }
@@ -238,15 +378,15 @@ export default class TaskRepository {
           AND deleted_at IS NULL
     `;
 
-    const runner = connection ?? this.pool;
+        const runner = connection ?? this.pool;
 
-    const [result] =
-        await runner.query<ResultSetHeader>(
-            query,
-            [id]
-        );
+        const [result] =
+            await runner.query<ResultSetHeader>(
+                query,
+                [id]
+            );
 
-    return result.affectedRows > 0;
+        return result.affectedRows > 0;
     }
 
     //Update task by id
@@ -291,14 +431,14 @@ export default class TaskRepository {
 }
 
 export class TaskAssigneeRepository {
-    
+
     private pool = connectionPool;
 
     async getConnection(): Promise<PoolConnection> {
         return await this.pool.getConnection();
     }
 
-    async findByAsigneeId(taskId: number, userId: number): Promise<TaskAssignee | undefined>{
+    async findByAsigneeId(taskId: number, userId: number): Promise<TaskAssignee | undefined> {
         const query = `
             SELECT * FROM task_assignees WHERE task_id = ? and user_id = ? AND deleted_at IS NULL
         `;
@@ -333,8 +473,8 @@ export class TaskAssigneeRepository {
             ]
         );
         // console.log('rows is ',row);
-            // table has combine primary key of task_id and user_id, so we can use either of them to find the asignee
-        
+        // table has combine primary key of task_id and user_id, so we can use either of them to find the asignee
+
         return await this.findByAsigneeId(
             taskId,
             userId
@@ -370,7 +510,7 @@ export class TaskAssigneeRepository {
         taskId: number,
         userId: number,
         connection?: PoolConnection
-    ): Promise<TaskAssignee | undefined>{
+    ): Promise<TaskAssignee | undefined> {
 
         const query = `
             SELECT *
@@ -384,7 +524,7 @@ export class TaskAssigneeRepository {
         const runner = connection ?? this.pool;
 
         const [result] = await runner.query<RowDataPacket[]>(query, [taskId, userId]);
-    
+
         return result[0] as TaskAssignee | undefined;
     }
 
