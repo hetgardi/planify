@@ -26,8 +26,8 @@ export class AuthController {
 
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
-    res.cookie("access_token", result.accessToken)
-    res.cookie("refresh_token", result.refreshToken)
+    res.cookie("access_token", result.accessToken, { path: '/' })
+    res.cookie("refresh_token", result.refreshToken, { path: '/' })
 
     generalResponse({
       req,
@@ -55,8 +55,8 @@ export class AuthController {
     const result = await this.authService.login(req.body);
     // console.log('result',result);
     
-    res.cookie("access_token", result.accessToken);
-    res.cookie("refresh_token", result.refreshToken);
+    res.cookie("access_token", result.accessToken, { path: '/' });
+    res.cookie("refresh_token", result.refreshToken, { path: '/' });
 
     generalResponse({ req, res, data: {
         user: {
@@ -87,7 +87,7 @@ export class AuthController {
     if (!refreshToken) {
       throw new UnauthorizedException("Refresh token not found");
     }
-    const result = await this.authService.refreshToken(refreshToken);
+    const result = await this.authService.refreshToken({ refreshToken });
 
     // res.cookie('refreshToken', result.refreshToken, {
     //     httpOnly: true,
@@ -95,8 +95,8 @@ export class AuthController {
     //     sameSite: 'strict',
     //     maxAge: 7 * 24 * 60 * 60 * 1000, 
     //   });
-    res.cookie("access_token", result.accessToken)
-    res.cookie("refresh_token", result.refreshToken)
+    res.cookie("access_token", result.accessToken, { path: '/' })
+    res.cookie("refresh_token", result.refreshToken, { path: '/' })
 
     generalResponse({ req, res, data: result, message: 'Token refreshed' });
   });
