@@ -149,7 +149,7 @@ export class WorkspaceController {
             );
 
         if (!isMember) {
-          throw new UnauthorizedException(
+          throw new ForbiddenException(
             "You are not authorized to access this workspace",
           );
         }
@@ -665,7 +665,7 @@ export class WorkspaceController {
           workspaceId,
         );
         if (!isMember) {
-          throw new UnauthorizedException(
+          throw new ForbiddenException(
             "You are not authorized to access this workspace",
           );
         }

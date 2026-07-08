@@ -279,9 +279,24 @@ export class TaskController {
         const user_id = user.id;
         try {
 
+            const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+            const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
+            const search = req.query.search ? (req.query.search as string) : '';
+            const sortBy = req.query.sortBy ? (req.query.sortBy as string) : 'created_at';
+            const sortOrder = req.query.sortOrder ? (req.query.sortOrder as string) : 'desc';
+            const statusId = req.query.statusId ? parseInt(req.query.statusId as string, 10) : undefined;
+            const priorityId = req.query.priorityId ? parseInt(req.query.priorityId as string, 10) : undefined;
+
             const task = await this.taskService.getTaskByProjectId(
                 Number(req.params.id),
-                user_id
+                user_id,
+                page,
+                limit,
+                search,
+                sortBy,
+                sortOrder,
+                statusId,
+                priorityId
             );
 
             generalResponse({

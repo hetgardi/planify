@@ -69,18 +69,13 @@ export default class ProjectRepository {
   // -----------------------------
   // find project by id
   // -----------------------------
-  async findById(id: number, connection?: PoolConnection): Promise<Project> {
+  async findById(id: number, connection?: PoolConnection): Promise<Project | null> {
     const runner = connection ?? this.pool;
     const [rows] = await runner.query<RowDataPacket[]>(
       `select * from projects where id = ? and deleted_at is null`,
       [id],
     );
-    // console.log('rows in findbyid is ',rows);
-    const row = rows[0] as Project | undefined;
-    if (!row) {
-      throw new Error(`Project with id ${id} not found`);
-    }
-    return row;
+    return (rows[0] as Project) || null;
   }
 
   async findUserByEmail(
@@ -112,7 +107,7 @@ export default class ProjectRepository {
 
     const [rows] = await this.pool.query<RowDataPacket[]>(query, [projectId]);
     return rows as { id: number; name: string; email: string; role: Role }[];
-  } 
+  }
   // -----------------------------
   // add project member
   // -----------------------------
@@ -369,10 +364,37 @@ export default class ProjectRepository {
 
   //for Frontend get names instead of ids
 
-  async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
-    // console.log("in get my project");
-    const [rows] = await this.pool.query<RowDataPacket[]>(
+  async getMyProjects(
+    workspaceId: number,
+    userId: number,
+    page: number = 1,
+    limit: number = 10,
+    search: string = ''
+  ): Promise<{ data: Project[], total: number, page: number, limit: number }> {
+    const offset = (page - 1) * limit;
+    const searchCondition = search ? `AND (p.name LIKE ? OR p.description LIKE ?)` : ``;
+    const searchParams = search ? [`%${search}%`, `%${search}%`] : [];
+
+    // Count query
+    const [countRows] = await this.pool.query<RowDataPacket[]>(
       `
+      SELECT COUNT(*) as total
+      FROM projects p
+      INNER JOIN project_members pm ON pm.project_id = p.id
+      WHERE pm.user_id = ?
+      AND p.workspace_id = ?
+      AND pm.deleted_at IS NULL
+      AND p.deleted_at IS NULL
+      ${searchCondition}
+      `,
+      [userId, workspaceId, ...searchParams]
+    );
+
+    const total = countRows[0].total as number;
+
+    // Data query
+    const [rows] = await this.pool.query<RowDataPacket[]>(
+      ` 
             SELECT
                 p.*,
                 ptt.name AS template_type,
@@ -397,13 +419,20 @@ export default class ProjectRepository {
             AND p.workspace_id = ?
             AND pm.deleted_at IS NULL
             AND p.deleted_at IS NULL
+            ${searchCondition}
 
             ORDER BY p.created_at DESC
+            LIMIT ? OFFSET ?
             `,
-      [userId, workspaceId],
+      [userId, workspaceId, ...searchParams, limit, offset],
     );
 
-    return rows as Project[];
+    return {
+      data: rows as Project[],
+      total,
+      page,
+      limit
+    };
   }
   // ----------------------------------------
   // update project

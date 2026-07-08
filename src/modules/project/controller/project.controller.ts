@@ -248,9 +248,16 @@ export class ProjectController {
         throw new BadRequestException("Invalid workspace id");
       }
 
+      const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
+      const search = req.query.search ? (req.query.search as string) : '';
+
       const projects = await this.projectService.getMyProjects(
         workspaceId,
         currentUser.id,
+        page,
+        limit,
+        search
       );
 
       generalResponse({

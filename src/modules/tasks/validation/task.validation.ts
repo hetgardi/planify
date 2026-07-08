@@ -45,23 +45,27 @@ export class TaskValidator {
             .integer()
             .min(0)
             .max(255)
+            .allow(null)
             .optional(),
 
         subtask_level: Joi.number()
             .integer()
-            .positive()
+            .min(0)
             .optional(),
 
         start_date: Joi.date()
+            .allow(null)
             .optional(),
 
         due_date: Joi.date()
+            .allow(null)
             .optional(),
 
         estimated_hours: Joi.number()
             .integer()
             .min(0)
             .max(32767)
+            .allow(null)
             .optional()
     });
 
@@ -108,7 +112,7 @@ export class TaskValidator {
         
         subtask_level: Joi.number()
             .integer()
-            .positive()
+            .min(0)
             .optional(),
 
         start_date: Joi.date()

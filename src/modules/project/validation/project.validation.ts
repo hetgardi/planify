@@ -27,7 +27,7 @@ export class ProjectValidator {
             .positive()
             .optional(),
 
-        start_data: Joi.date()
+        start_date: Joi.date()
             .optional(),
 
         end_date: Joi.date()

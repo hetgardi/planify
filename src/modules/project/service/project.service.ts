@@ -5,7 +5,7 @@ import { SocketManager } from "../../../common/socket/socket.manager";
 import {
   BadRequestException,
   ConflictException,
-  UnauthorizedException,
+  ForbiddenException,
   InternalServerException,
 } from "../../../common/helpers/response/http-exception";
 
@@ -51,7 +51,7 @@ export default class ProjectService {
     );
 
     if (!hasPermission) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You don't have permission to create projects",
       );
     }
@@ -85,7 +85,7 @@ export default class ProjectService {
       console.log("role id is ", creatorRoleId);
 
       if (!creatorRoleId) {
-        throw new UnauthorizedException("User is not a workspace member");
+        throw new ForbiddenException("User is not a workspace member");
       }
 
       // 3. create project
@@ -136,7 +136,7 @@ export default class ProjectService {
     // whome to invite must be a member of the worksp
 
     if (!isProjectMember /* || !hasPermission */) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You don't have permission to invite members to this project",
       );
     }
@@ -151,7 +151,7 @@ export default class ProjectService {
       await this.projectRepo.isUserWorkspaceMember(workspaceId, user_id);
 
     if (!isInvitedUserWorkspaceMember) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You can only invite users who are members of the workspace",
       );
     }
@@ -229,7 +229,7 @@ export default class ProjectService {
     // );
 
     // if (!isProjectMember /* || !hasPermission */) {
-    //   throw new UnauthorizedException("You don't have permission to add members to this project");
+    //   throw new ForbiddenException("You don't have permission to add members to this project");
     // }
 
     // Check if the user to be added is already a member of the project
@@ -279,14 +279,20 @@ export default class ProjectService {
     );
 
     if (!isProjectMember) {
-      throw new UnauthorizedException("You are not a member of this project");
+      throw new ForbiddenException("You are not a member of this project");
     }
 
     return project;
   }
 
-  async getMyProjects(workspaceId: number, userId: number): Promise<Project[]> {
-    return await this.projectRepo.getMyProjects(workspaceId, userId);
+  async getMyProjects(
+    workspaceId: number,
+    userId: number,
+    page?: number,
+    limit?: number,
+    search?: string
+  ): Promise<{ data: Project[], total: number, page: number, limit: number }> {
+    return await this.projectRepo.getMyProjects(workspaceId, userId, page, limit, search);
   }
 
   async updateProject(
@@ -303,11 +309,11 @@ export default class ProjectService {
     const hasPermission = await this.workspaceService.hasPermission(
       userId,
       project.workspace_id,
-      "project.update",
+      "workspace:project:update",
     );
 
     if (!hasPermission) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You don't have permission to update this project",
       );
     }
@@ -325,11 +331,11 @@ export default class ProjectService {
     const hasPermission = await this.workspaceService.hasPermission(
       userId,
       project.workspace_id,
-      "project.delete",
+      "workspace:project:delete",
     );
 
     if (!hasPermission) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You don't have permission to delete this project",
       );
     }
@@ -363,11 +369,11 @@ export default class ProjectService {
   ): Promise<any> {
 
     const projectmember = await this.taskRepository.isUserInvitedToProject(user_id, projectId);
-    
+
     if (!projectmember) {
       throw new BadRequestException("Project not found,or you are not a member of this project");
     }
-    
+
     const project = await this.projectRepo.findById(projectId);
     // add this later
 
@@ -378,7 +384,7 @@ export default class ProjectService {
     // );
 
     // if (!hasPermission) {
-    //   throw new UnauthorizedException(
+    //   throw new ForbiddenException(
     //     "You don't have permission to create role in this project",
     //   );
     // }
@@ -398,14 +404,14 @@ export default class ProjectService {
     workspaceId: number,
     user_id: number,
   ): Promise<Project[]> {
-    
+
     const isProjectMember = await this.taskRepository.isUserInvitedToProject(
       user_id,
       projectId
     );
 
     if (!isProjectMember) {
-      throw new UnauthorizedException("You are not a member of this project");
+      throw new ForbiddenException("You are not a member of this project");
     }
     return await this.projectRepo.getProjectInvitationStatus(
       projectId,
@@ -440,7 +446,7 @@ export default class ProjectService {
     }
 
     if (invitation.user_id !== userId) {
-      throw new UnauthorizedException("This invitation does not belong to you");
+      throw new ForbiddenException("This invitation does not belong to you");
     }
 
     const isAlreadyMember = await this.projectRepo.isProjectMember(
@@ -499,7 +505,7 @@ export default class ProjectService {
     }
 
     if (invitation.user_id !== userId) {
-      throw new UnauthorizedException("This invitation does not belong to you");
+      throw new ForbiddenException("This invitation does not belong to you");
     }
 
     // update status to Declined (4)
@@ -522,7 +528,7 @@ export default class ProjectService {
     );
 
     if (!isProjectMember) {
-      throw new UnauthorizedException("You are not a member of this project");
+      throw new ForbiddenException("You are not a member of this project");
     }
 
     return await this.projectRepo.getProjectMembers(projectId);

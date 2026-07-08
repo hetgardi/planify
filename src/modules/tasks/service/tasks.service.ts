@@ -116,28 +116,37 @@ export default class TaskService {
         }
     }
 
-    async getTaskByProjectId(id: number, user_id: number): Promise<Task[]> {
-
+    async getTaskByProjectId(
+        id: number,
+        user_id: number,
+        page: number = 1,
+        limit: number = 10,
+        search: string = '',
+        sortBy: string = 'created_at',
+        sortOrder: string = 'desc',
+        statusId?: number,
+        priorityId?: number
+    ): Promise<{ data: Task[], total: number, page: number, limit: number }> {
         try {
-
             const isInvited = await this.isUserInvitedToProject(user_id, id);
-            // console.log('task validity',isInvited);
-
             if (!isInvited) {
                 throw new ForbiddenException(
                     "You do not have access to this project"
                 );
             }
 
-            const task = await this.taskRepository.findTaskByProjectId(id);
+            const result = await this.taskRepository.findTaskByProjectId(
+                id,
+                page,
+                limit,
+                search,
+                sortBy,
+                sortOrder,
+                statusId,
+                priorityId
+            );
 
-            if (!task || task.length === 0) {
-                throw new ConflictException(
-                    `Task not found`,
-                );
-            }
-
-            return task;
+            return result;
         } catch (error) {
             throw error;
         }
@@ -248,7 +257,7 @@ export default class TaskService {
         if (data.title) {
             const existing = await this.taskRepository.findByTitle(data.title);
 
-            if (existing) {
+            if (existing && existing.id !== taskId) {
                 throw new ConflictException(
                     `Task Title: "${data.title}" is already taken. Please choose a different Title.`,
                 );

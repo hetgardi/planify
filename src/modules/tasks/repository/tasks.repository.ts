@@ -34,24 +34,62 @@ export default class TaskRepository {
 
         return rows[0] as Section;
     }
-    async findTaskByProjectId(projectId: number, connection?: PoolConnection): Promise<Task[]> {
-        const query = `
-            SELECT *
-            FROM tasks
-            WHERE project_id = ?
-              AND deleted_at IS NULL
-            ORDER BY created_at DESC
-        `;
+    async findTaskByProjectId(
+        projectId: number,
+        page: number = 1,
+        limit: number = 10,
+        search: string = '',
+        sortBy: string = 'created_at',
+        sortOrder: string = 'desc',
+        statusId?: number,
+        priorityId?: number,
+        connection?: PoolConnection
+    ): Promise<{ data: Task[], total: number, page: number, limit: number }> {
+        const offset = (page - 1) * limit;
+
+        let conditions = 'project_id = ? AND deleted_at IS NULL';
+        const params: any[] = [projectId];
+
+        if (search) {
+            conditions += ' AND (title LIKE ? OR description_md LIKE ?)';
+            params.push(`%${search}%`, `%${search}%`);
+        }
+        if (statusId) {
+            conditions += ' AND status_id = ?';
+            params.push(statusId);
+        }
+        if (priorityId) {
+            conditions += ' AND priority_id = ?';
+            params.push(priorityId);
+        }
+
+        const validSortFields = ['created_at', 'due_date', 'title', 'priority_id', 'status_id'];
+        const sortField = validSortFields.includes(sortBy) ? sortBy : 'created_at';
+        const order = sortOrder.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
 
         const runner = connection ?? this.pool;
 
-        const [rows] =
-            await runner.query<RowDataPacket[]>(
-                query,
-                [projectId]
-            );
+        // Count query
+        const countQuery = `SELECT COUNT(*) as total FROM tasks WHERE ${conditions}`;
+        const [countRows] = await runner.query<RowDataPacket[]>(countQuery, params);
+        const total = countRows[0].total as number;
 
-        return rows as Task[];
+        // Data query
+        const dataQuery = `
+            SELECT *
+            FROM tasks
+            WHERE ${conditions}
+            ORDER BY ${sortField} ${order}
+            LIMIT ? OFFSET ?
+        `;
+        const [rows] = await runner.query<RowDataPacket[]>(dataQuery, [...params, limit, offset]);
+
+        return {
+            data: rows as Task[],
+            total,
+            page,
+            limit
+        };
     }   
     //Get workspace by project id
     async findWorkspaceByProjectId(projectId: number, connection?: PoolConnection): Promise<Project | null>{
