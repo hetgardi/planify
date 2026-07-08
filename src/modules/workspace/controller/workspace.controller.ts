@@ -39,9 +39,9 @@ export class WorkspaceController {
           throw new UnauthorizedException("Unauthorized");
         }
 
-        console.log("==================================================")
+        console.log("==================================================");
         console.log(body);
-        console.log("==================================================")
+        console.log("==================================================");
 
         const workspace = await this.workspaceService.createWorkspace({
           user_id: currentUser.id,
@@ -146,9 +146,9 @@ export class WorkspaceController {
         const isMember = isSuperAdmin
           ? true
           : await this.workspaceService.isMemberOfWorkspace(
-            currentUser.id,
-            workspaceId,
-          );
+              currentUser.id,
+              workspaceId,
+            );
 
         if (!isMember) {
           throw new UnauthorizedException(
@@ -656,7 +656,10 @@ export class WorkspaceController {
         if (!currentUser?.id) {
           throw new UnauthorizedException("Unauthorized");
         }
+
+        
         const workspaceId = parseInt(req.params.id as string, 10);
+
         if (isNaN(workspaceId)) {
           return next(new BadRequestException("Invalid workspace ID format"));
         }
@@ -669,8 +672,15 @@ export class WorkspaceController {
             "You are not authorized to access this workspace",
           );
         }
+
+        const page = parseInt(req.query.page as string, 10) || 1;
+        const limit = parseInt(req.query.limit as string, 10) || 10;
+
+        if (page < 1 || limit < 1) {
+        return next(new BadRequestException("Invalid pagination parameters"));
+      }
         const workspaceMembers =
-          await this.workspaceService.getWorkspaceMembers(workspaceId);
+          await this.workspaceService.getWorkspaceMembers(workspaceId , page, limit);
         generalResponse({
           req,
           res,

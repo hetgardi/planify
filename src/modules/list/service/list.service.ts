@@ -28,7 +28,19 @@ export class ListService {
    *   - assignees embedded on every task
    *   - computed fields: is_overdue, has_dates
    */
-  async getBoard(projectId: number, userId: number): Promise<ListBoard> {
+  async getBoard(
+    projectId: number,
+    userId: number,
+    params: {
+      page: number;
+      pageSize: number;
+      search?: string;
+      sortBy?: string;
+      sortOrder?: "asc" | "desc";
+      status?: string;
+      priority?: string;
+    },
+  ): Promise<ListBoard> {
     // 1. Verify project exists
     const project = await this.repo.getProjectInfo(projectId);
     if (!project) {
@@ -44,7 +56,7 @@ export class ListService {
     // 3. Fetch sections, tasks + assignees in parallel
     const [sections, tasks, assigneeRows] = await Promise.all([
       this.repo.getSectionsByProject(projectId),
-      this.repo.getTasksByProject(projectId),
+      this.repo.getTasksByProject(projectId,params),
       this.repo.getAssigneesByProject(projectId),
     ]);
 
@@ -95,7 +107,7 @@ export class ListService {
   async createTask(
     projectId: number,
     userId: number,
-    data: CreateListTaskPayload
+    data: CreateListTaskPayload,
   ): Promise<ListTask> {
     const project = await this.repo.getProjectInfo(projectId);
     if (!project) throw new NotFoundException("Project not found");
@@ -113,7 +125,7 @@ export class ListService {
       projectId,
       project.workspace_id,
       userId,
-      data
+      data,
     );
 
     const created = await this.repo.getTaskById(taskId);
@@ -129,7 +141,7 @@ export class ListService {
   async updateTask(
     taskId: number,
     userId: number,
-    data: UpdateListTaskPayload
+    data: UpdateListTaskPayload,
   ): Promise<ListTask> {
     const task = await this.repo.getTaskById(taskId);
     if (!task) throw new NotFoundException("Task not found");
@@ -148,7 +160,9 @@ export class ListService {
       const start = new Date(data.start_date);
       const end = new Date(data.due_date);
       if (end < start) {
-        throw new BadRequestException("due_date must be on or after start_date");
+        throw new BadRequestException(
+          "due_date must be on or after start_date",
+        );
       }
     }
 
@@ -166,7 +180,7 @@ export class ListService {
   async reorderTask(
     taskId: number,
     userId: number,
-    data: ReorderListTaskPayload
+    data: ReorderListTaskPayload,
   ): Promise<ListTask> {
     const task = await this.repo.getTaskById(taskId);
     if (!task) throw new NotFoundException("Task not found");
@@ -187,7 +201,10 @@ export class ListService {
   /**
    * Soft-deletes a task from the row's overflow menu.
    */
-  async deleteTask(taskId: number, userId: number): Promise<{ id: number; project_id: number }> {
+  async deleteTask(
+    taskId: number,
+    userId: number,
+  ): Promise<{ id: number; project_id: number }> {
     const task = await this.repo.getTaskById(taskId);
     if (!task) throw new NotFoundException("Task not found");
 

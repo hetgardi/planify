@@ -29,7 +29,10 @@ export class ListRepository {
       FROM project_members
       WHERE project_id = ? AND user_id = ? AND deleted_at IS NULL
     `;
-    const [rows] = await this.pool.query<RowDataPacket[]>(query, [projectId, userId]);
+    const [rows] = await this.pool.query<RowDataPacket[]>(query, [
+      projectId,
+      userId,
+    ]);
     return (rows[0]?.cnt ?? 0) > 0;
   }
 
@@ -64,9 +67,31 @@ export class ListRepository {
     return rows;
   }
 
-  // ─── Fetch all tasks for a project (flat, enriched) ───────────────────────
-  async getTasksByProject(projectId: number): Promise<ListTask[]> {
-    const query = `
+  // ─── Fetch all tasks for a project (flat, enriched, filtered, paginated) ─
+  async getTasksByProject(
+    projectId: number,
+    params: {
+      page: number;
+      pageSize: number;
+      search?: string;
+      sortBy?: string;
+      sortOrder?: "asc" | "desc";
+      status?: string;
+      priority?: string;
+    },
+  ): Promise<ListTask[]> {
+    const {
+      page,
+      pageSize,
+      search,
+      sortBy,
+      sortOrder = "asc",
+      status,
+      priority,
+    } = params;
+
+    // Base query setup
+    let query = `
       SELECT
         t.id,
         t.workspace_id,
@@ -99,12 +124,59 @@ export class ListRepository {
       LEFT JOIN task_statuses   ts ON ts.id = t.status_id
       LEFT JOIN sections        s  ON s.id  = t.section_id AND s.deleted_at IS NULL
       WHERE t.project_id = ?
-        AND t.deleted_at  IS NULL
+        AND t.deleted_at IS NULL
         AND t.is_archived = 0
         AND t.parent_task_id IS NULL
-      ORDER BY t.section_id ASC, COALESCE(t.due_date, t.created_at) ASC
     `;
-    const [rows] = await this.pool.query<ListTaskRow[]>(query, [projectId]);
+
+    // Query parameters array
+    const queryParams: any[] = [projectId];
+
+    // 1. Dynamic Filtering
+    if (status) {
+      query += ` AND ts.name = ?`;
+      queryParams.push(status);
+    }
+
+    if (priority) {
+      query += ` AND tp.name = ?`;
+      queryParams.push(priority);
+    }
+
+    // 2. Text Search (Title or Description)
+    if (search) {
+      query += ` AND (t.title LIKE ? OR t.description_md LIKE ?)`;
+      const searchPattern = `%${search}%`;
+      queryParams.push(searchPattern, searchPattern);
+    }
+
+    // 3. Dynamic Sorting
+    // To prevent SQL injection, sanitize the column name mapping if a custom sortBy is provided
+    const allowedSortFields: Record<string, string> = {
+      title: "t.title",
+      status: "ts.name",
+      priority: "tp.name",
+      dueDate: "t.due_date",
+      createdAt: "t.created_at",
+      updatedAt: "t.updated_at",
+    };
+
+    const order = sortOrder.toUpperCase() === "DESC" ? "DESC" : "ASC";
+
+    if (sortBy && allowedSortFields[sortBy]) {
+      query += ` ORDER BY ${allowedSortFields[sortBy]} ${order}`;
+    } else {
+      // Default fallback sorting matching your original logic
+      query += ` ORDER BY t.section_id ASC, COALESCE(t.due_date, t.created_at) ASC`;
+    }
+
+    // 4. Pagination
+    const offset = (page - 1) * pageSize;
+    query += ` LIMIT ? OFFSET ?`;
+    queryParams.push(pageSize, offset);
+
+    // Execution
+    const [rows] = await this.pool.query<ListTaskRow[]>(query, queryParams);
     return rows;
   }
 
@@ -156,7 +228,7 @@ export class ListRepository {
     workspaceId: number,
     userId: number,
     data: CreateListTaskPayload,
-    connection?: PoolConnection
+    connection?: PoolConnection,
   ): Promise<number> {
     const runner = connection ?? this.pool;
     const [result] = await runner.query<ResultSetHeader>(
@@ -174,7 +246,7 @@ export class ListRepository {
         data.start_date ?? null,
         data.due_date ?? null,
         data.estimated_hours ?? null,
-      ]
+      ],
     );
     return result.insertId;
   }
@@ -183,7 +255,7 @@ export class ListRepository {
   async updateTask(
     taskId: number,
     data: UpdateListTaskPayload,
-    connection?: PoolConnection
+    connection?: PoolConnection,
   ): Promise<ListTask | null> {
     const fields: string[] = [];
     const values: unknown[] = [];
@@ -214,7 +286,7 @@ export class ListRepository {
 
     await runner.query<ResultSetHeader>(
       `UPDATE tasks SET ${fields.join(", ")} WHERE id = ? AND deleted_at IS NULL`,
-      values
+      values,
     );
 
     return this.getTaskById(taskId);
@@ -225,7 +297,7 @@ export class ListRepository {
     const runner = connection ?? this.pool;
     await runner.query<ResultSetHeader>(
       `UPDATE tasks SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL`,
-      [taskId]
+      [taskId],
     );
   }
 }

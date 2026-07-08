@@ -28,12 +28,31 @@ export class ListController {
   ): Promise<void> => {
     try {
       const projectId = Number(req.params.projectId);
+
+      const page = Number(req.query.page);
+      const pageSize = Number(req.query.pageSize);
+      const search = req.query.search as string | undefined;
+      const sortBy = req.query.sortBy as string | undefined;
+      const sortOrder = req.query.sortOrder as "asc" | "desc" | undefined;
+      const status = req.query.status as string | undefined;
+      const priority = req.query.priority as string | undefined;
+
+      const params = {
+        page,
+        pageSize,
+        search,
+        sortBy,
+        sortOrder,
+        status,
+        priority,
+      };
+
       const user = req.user as any;
 
       if (!user?.id) throw new BadRequestException("Authenticated user not found");
       if (isNaN(projectId)) throw new BadRequestException("Invalid project ID");
 
-      const board = await this.service.getBoard(projectId, user.id);
+      const board = await this.service.getBoard(projectId, user.id , params);
 
       generalResponse({
         req,

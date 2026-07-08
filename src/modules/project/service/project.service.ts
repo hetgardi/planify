@@ -151,7 +151,7 @@ export default class ProjectService {
       await this.projectRepo.isUserWorkspaceMember(workspaceId, user_id);
 
     if (!isInvitedUserWorkspaceMember) {
-      throw new UnauthorizedException(
+      throw new BadRequestException(
         "You can only invite users who are members of the workspace",
       );
     }
@@ -172,7 +172,7 @@ export default class ProjectService {
     );
 
     if (isAlreadyInvited) {
-      throw new ConflictException(
+      throw new BadRequestException(
         "User has already been invited to this project",
       );
     }
@@ -325,7 +325,7 @@ export default class ProjectService {
     const hasPermission = await this.workspaceService.hasPermission(
       userId,
       project.workspace_id,
-      "project.delete",
+      "workspace:project:delete",
     );
 
     if (!hasPermission) {

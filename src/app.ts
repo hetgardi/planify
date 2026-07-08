@@ -26,7 +26,6 @@ import cookieParser from "cookie-parser";
 // import { configureGooglePassport } from "./config/passport-oauth.config";
 import { PassportStrategy } from "./config/passport.config";
 import cors from "cors";
-import cors from "cors";
 
 export function createApp(): Application {
   const app = express();
@@ -40,6 +39,7 @@ export function createApp(): Application {
   );
 
   // --- Body Parsing ---
+  app.use(express.json({ limit: "1mb" }));
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
 

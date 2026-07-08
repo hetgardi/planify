@@ -13,12 +13,14 @@ export class SectionRepository {
         return await this.pool.getConnection();
     }
 
-    async create(sectionData: CreateSection): Promise<Section> {
+    async create(sectionData: CreateSection , connection?:PoolConnection): Promise<Section> {
         const query = `
             INSERT INTO sections (project_id,workspace_id,name,display_order,color) 
             VALUES (?, ?, ?, ?, ?)
         `;
-        const [result] = await this.pool.execute<ResultSetHeader>(query, [
+
+        const conn = connection || this.pool;
+        const [result] = await conn.execute<ResultSetHeader>(query, [
             sectionData.project_id,
             sectionData.workspace_id,
             sectionData.name,

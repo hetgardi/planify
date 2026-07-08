@@ -56,6 +56,7 @@ export class WorkspaceRoutes implements Routes {
       AuthMiddleware.authenticateAccessToken(),
       this.workspaceController.getWorkspaceById,
     );
+    
     this.router.put(
       "/:id",
       AuthMiddleware.authenticateAccessToken(),

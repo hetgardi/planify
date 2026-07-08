@@ -17,6 +17,12 @@ declare namespace NodeJS {
 
     // Database
     DATABASE_URL: string;
+    DATABASE_HOST: string;
+    DATABASE_PORT: string;
+    DATABASE_NAME: string;
+    DATABASE_USER: string;
+    DATABASE_PASSWORD: string;
+    DATABASE_DIALECT: string;
     DB_HOST: string;
     DB_PORT: string;
     DB_NAME: string;

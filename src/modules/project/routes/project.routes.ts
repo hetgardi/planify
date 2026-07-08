@@ -50,6 +50,7 @@ export class ProjectRoutes implements Routes {
       ValidationMiddleware.validate(ProjectValidator.UpdateProject),
       this.controller.updateProject,
     );
+    
     this.router.delete(
       "/:projectId",
       AuthMiddleware.authenticateAccessToken(),

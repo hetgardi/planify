@@ -12,6 +12,7 @@ import {
   NotFoundException,
 } from "../../../common/helpers/response/http-exception";
 import { Role } from "../../auth/interfaces/auth.interface";
+import { SectionRepository } from "../../sections/repository/sections.repository";
 
 export default class ProjectRepository {
   private pool = connectionPool;
@@ -62,6 +63,20 @@ export default class ProjectRepository {
       connection,
     );
     console.log("add owner work");
+
+    //make one setion by default for the project
+    const sectionRepo = new SectionRepository(); 
+    
+    // Call the create method using the new instance
+    await sectionRepo.create({
+      project_id: result.insertId,
+      workspace_id: workspace_id,
+      name: "Default Section",
+      display_order: 1,
+      color: "#FFFFFF"
+    }, connection); // <-- Crucial: Don't forget to pass the 'connection' so it runs in the same transaction!
+
+    console.log("add default section work");
 
     return (await this.findById(result.insertId, connection)) as Project;
   }
@@ -403,6 +418,32 @@ export default class ProjectRepository {
       [userId, workspaceId],
     );
 
+
+    const projectRolesQuery = `
+      SELECT
+          pm.project_id,
+          pr.name AS role_name
+      FROM project_members pm
+      INNER JOIN project_roles pr ON pm.role_id = pr.id
+      WHERE pm.user_id = ?
+        AND pm.deleted_at IS NULL
+    `;
+    
+    const [roleRows] = await this.pool.query<RowDataPacket[]>(projectRolesQuery, [
+      userId,
+    ]);
+
+    const roleMap: { [key: number]: string } = {};
+    for (const row of roleRows) {
+      roleMap[row.project_id] = row.role_name;
+    }
+
+    for (const project of rows) {
+      project.role = roleMap[project.id] || null;
+    }
+
+    // console.log(rows);
+
     return rows as Project[];
   }
   // ----------------------------------------
@@ -510,7 +551,6 @@ export default class ProjectRepository {
       [projectId, workspaceId],
     );
 
-    // No more loops or extra database queries needed!
     return rows as Project[];
   }
 

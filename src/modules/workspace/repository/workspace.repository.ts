@@ -45,8 +45,8 @@ export default class WorkspaceRepository {
     connection?: PoolConnection,
   ): Promise<Workspace> {
     const query = `
-      INSERT INTO workspaces (user_id ,name, slug, plan_id , description)
-      VALUES (? , ?, ?, ? , ?)
+      INSERT INTO workspaces (user_id ,name, slug, plan_id , description , deleted_at)
+      VALUES (? , ?, ?, ? , ? , ?) 
     `;
     const values = [
       data.user_id,
@@ -54,6 +54,7 @@ export default class WorkspaceRepository {
       data.slug,
       data.plan_id,
       data.description,
+      null, // deleted_at is null for new workspaces
     ];
 
     const runner = connection ?? this.pool;
@@ -86,15 +87,17 @@ export default class WorkspaceRepository {
   // ------------------------------------------------------------------
   // Check if a slug is already taken (global uniqueness).
   // ------------------------------------------------------------------
-  async findBySlug(slug: string): Promise<Workspace | undefined> {
+  async findBySlug(slug: string): Promise<Workspace | null> {
     const query = `
-      SELECT * FROM workspaces
-      WHERE slug = ? AND deleted_at IS NULL
+      SELECT id, name, slug 
+    FROM workspaces 
+    WHERE slug = ? AND deleted_at IS NULL 
+    LIMIT 1
     `;
     const [rows] = await this.pool.query<RowDataPacket[]>(query, [slug]);
     console.log(rows);
 
-    return rows[0] as Workspace | undefined;
+    return rows[0] as Workspace | null;
   }
 
   // ------------------------------------------------------------------
@@ -978,13 +981,17 @@ GROUP BY
   }
 
   //---------------------------------
-  // get all workspace members
+  // get all workspace members (with pagination)
   //---------------------------------
-  async getWorkspaceMembers(workspaceId: number) {
-    const query = `
+  async getWorkspaceMembers(workspaceId: number, page: number, limit: number) {
+    // 1. Calculate the database offset
+    const offset = (page - 1) * limit;
+
+    // 2. Add LIMIT and OFFSET to your existing query strings
+    const membersQuery = `
     SELECT 
       wm.id AS member_id,
-      CONCAT(u.first_name , ' ' , u.last_name) AS user_name,
+      CONCAT(u.first_name, ' ', u.last_name) AS user_name,
       u.id AS user_id,
       u.email AS user_email,
       wr.name AS role_name,
@@ -993,9 +1000,37 @@ GROUP BY
     JOIN users u ON wm.user_id = u.id
     JOIN workspace_roles wr ON wm.role_id = wr.id
     WHERE wm.workspace_id = ?
-    `;
+    LIMIT ? OFFSET ?
+  `;
+
+    // 3. Simple query to get the total number of members in this workspace
+    const countQuery = `
+    SELECT COUNT(*) AS total 
+    FROM workspace_members 
+    WHERE workspace_id = ?
+  `;
+
     const runner = this.pool;
-    const [rows] = await runner.query<RowDataPacket[]>(query, [workspaceId]);
-    return rows;
+
+    // 4. Run both queries asynchronously
+    const [memberRows] = await runner.query<RowDataPacket[]>(membersQuery, [
+      workspaceId,
+      limit,
+      offset,
+    ]);
+
+    const [countRows] = await runner.query<RowDataPacket[]>(countQuery, [
+      workspaceId,
+    ]);
+
+    // 5. Extract total count and figure out if more rows remain
+    const totalMembers = countRows[0]?.total || 0;
+    const hasMore = offset + memberRows.length < totalMembers;
+
+    // 6. Return the layout your frontend React hook expects
+    return {
+      members: memberRows,
+      hasMore: hasMore,
+    };
   }
 }
