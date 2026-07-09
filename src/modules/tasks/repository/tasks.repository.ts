@@ -189,6 +189,7 @@ export default class TaskRepository {
                     offset,
                 ]
             );
+        
         console.log('rows is ', rows);
 
         return rows as Task[];

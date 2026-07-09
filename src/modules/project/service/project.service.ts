@@ -300,17 +300,17 @@ export default class ProjectService {
       throw new BadRequestException("Project not found");
     }
 
-    const hasPermission = await this.workspaceService.hasPermission(
-      userId,
-      project.workspace_id,
-      "project.update",
-    );
+    // const hasPermission = await this.workspaceService.hasPermission(
+    //   userId,
+    //   project.workspace_id,
+    //   "project.update",
+    // );
 
-    if (!hasPermission) {
-      throw new UnauthorizedException(
-        "You don't have permission to update this project",
-      );
-    }
+    // if (!hasPermission) {
+    //   throw new UnauthorizedException(
+    //     "You don't have permission to update this project",
+    //   );
+    // }
 
     return await this.projectRepo.updateProject(projectId, data);
   }
@@ -322,17 +322,17 @@ export default class ProjectService {
       throw new BadRequestException("Project not found");
     }
 
-    const hasPermission = await this.workspaceService.hasPermission(
-      userId,
-      project.workspace_id,
-      "project.delete",
-    );
+    // const hasPermission = await this.workspaceService.hasPermission(
+    //   userId,
+    //   project.workspace_id,
+    //   "project.delete",
+    // );
 
-    if (!hasPermission) {
-      throw new UnauthorizedException(
-        "You don't have permission to delete this project",
-      );
-    }
+    // if (!hasPermission) {
+    //   throw new UnauthorizedException(
+    //     "You don't have permission to delete this project",
+    //   );
+    // }
 
     await this.projectRepo.deleteProject(projectId);
   }

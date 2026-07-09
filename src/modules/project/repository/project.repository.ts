@@ -412,6 +412,15 @@ export default class ProjectRepository {
     projectId: number,
     data: UpdateProjectData,
   ): Promise<Project> {
+    const values = [
+      data.name,
+      data.description ?? null,
+      data.template_type_id ?? 1, // default template type id
+      data.visibility_type_id ?? 1, // default visibility type id
+      data.status_id ?? 1, // default status id
+      data.start_date ?? new Date(), // default start date is now
+      data.end_date ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // default end date is one week from now
+    ];
     const query = `
         UPDATE projects
         SET
@@ -428,16 +437,7 @@ export default class ProjectRepository {
 
     const existingProject = await this.findById(projectId);
 
-    await this.pool.query(query, [
-      data.name ?? existingProject!.name,
-      data.description ?? existingProject!.description,
-      data.template_type_id ?? existingProject!.template_type_id,
-      data.visibility_type_id ?? existingProject!.visibility_type_id,
-      data.status_id ?? existingProject!.status_id,
-      data.start_date ?? existingProject!.start_date,
-      data.end_date ?? existingProject!.end_date,
-      projectId,
-    ]);
+    await this.pool.query(query, [...values, projectId]);
 
     return (await this.findById(projectId))!;
   }
