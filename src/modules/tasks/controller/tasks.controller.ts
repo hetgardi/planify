@@ -189,11 +189,6 @@ export class TaskController {
                     "Invalid request: sectionId or projectId is required"
                 );
             }
-
-
-
-
-
         } catch (error) {
             next(error);
         }
@@ -266,36 +261,60 @@ export class TaskController {
     }
 
     public getTaskByProjectId = async (
-        req: Request,
-        res: Response,
-        next: NextFunction
+      req: Request,
+      res: Response,
+      next: NextFunction
     ): Promise<void> => {
-        const user = req.user;
+      const user = req.user;
+    
+      if (!user || !user.id) {
+        throw new BadRequestException("User not found");
+      }
+  
+      const user_id = user.id;
+  
+      try {
+        const projectId = Number(req.params.id);
+    
+        const page = Number(req.query.page) || 1;
+    
+        const limit = Number(req.query.limit) || 20;
 
-        if (!user || !user.id) {
-            throw new BadRequestException("User not found");
-        }
+        const search = String(req.query.search || "");
+        
+        const sortBy = String(req.query.sortBy || "created_at");
 
-        const user_id = user.id;
-        try {
+        const sortOrder = String(req.query.sortOrder || "DESC") as "ASC" | "DESC";
 
-            const task = await this.taskService.getTaskByProjectId(
-                Number(req.params.id),
-                user_id
-            );
+        const status_id = req.query.status ? Number(req.query.status) : undefined;
 
-            generalResponse({
-                req,
-                res,
-                data: task,
-                message: "Task fetched successfully",
-                statusCode: 200
-            });
+        const priority_id = req.query.priority ? Number(req.query.priority) : undefined;
 
-        } catch (error) {
-            next(error);
-        }
-    }
+        const result =
+          await this.taskService.getTaskByProjectId(
+            projectId,
+            user_id,
+            page,
+            limit,
+            search,
+            sortBy,
+            sortOrder,
+            status_id,
+            priority_id
+          );
+      
+        generalResponse({
+          req,
+          res,
+          data: result.tasks,
+          pagination: result.pagination,
+          message: "Task fetched successfully",
+          statusCode: 200,
+        });
+      } catch (error) {
+        next(error);
+      }
+};
 
     public updateTask = async (
         req: Request,

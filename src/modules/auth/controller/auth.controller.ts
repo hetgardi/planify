@@ -24,6 +24,17 @@ import { BadRequestException, UnauthorizedException } from '../../../common/help
 export class AuthController {
   private authService = new AuthService();
 
+  me = catchAsync(async (req: Request, res: Response)=> {
+    const result = await this.authService.me(req.user);
+
+    generalResponse({
+      req,
+      res,
+      data: result,
+      message: "User fetched successfully"
+    });
+  });
+
   register = catchAsync(async (req: Request, res: Response) => {
     const result = await this.authService.register(req.body);
     res.cookie("access_token", result.accessToken)
@@ -146,7 +157,7 @@ export class AuthController {
   // getRemainTime = catchAsync(async (req: Request, res: Response) => {
   //   const email = req.params.email as string;
   //   const result = await this.authService.getRemainTime(email)
-  //   generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  //   generalResponse({ req, res, data: result, message: 'unique url generated..' });
   //   console.log("token is", token);
 
   //   const result = await this.authService.resetPassword(token, newPassword, otp)
@@ -156,7 +167,7 @@ export class AuthController {
   // getRemainTime = catchAsync(async (req: Request, res: Response) => {
   //   const email = req.params.email as string;
   //   const result = await this.authService.getRemainTime(email)
-  //   generalResponse({ req, res, data: result, message: 'unique url gererated..' });
+  //   generalResponse({ req, res, data: result, message: 'unique url generated..' });
   // });
 
   logout = catchAsync(async (req: Request, res: Response) => {

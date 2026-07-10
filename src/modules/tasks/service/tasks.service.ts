@@ -116,32 +116,77 @@ export default class TaskService {
         }
     }
 
-    async getTaskByProjectId(id: number, user_id: number): Promise<Task[]> {
-
-        try {
-
-            const isInvited = await this.isUserInvitedToProject(user_id, id);
-            // console.log('task validity',isInvited);
-
-            if (!isInvited) {
-                throw new ForbiddenException(
-                    "You do not have access to this project"
-                );
-            }
-
-            const task = await this.taskRepository.findTaskByProjectId(id);
-
-            if (!task || task.length === 0) {
-                throw new ConflictException(
-                    `Task not found`,
-                );
-            }
-
-            return task;
-        } catch (error) {
-            throw error;
+    async getTaskByProjectId(
+        id: number,
+        user_id: number,
+        page: number = 1,
+        limit: number = 10,
+        search: string = "",
+        sortBy: string = "created_at",
+        sortOrder: "ASC" | "DESC" = "DESC",
+        status_id: number | undefined,
+        priority_id: number | undefined
+    ): Promise<{
+        tasks: Task[];
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNextPage: boolean;
+        };
+    }> {
+      try {
+        const isInvited =
+          await this.isUserInvitedToProject(
+            user_id,
+            id
+          );
+      
+        if (!isInvited) {
+          throw new ForbiddenException(
+            "You do not have access to this project"
+          );
         }
-    }
+    
+        const offset = (page - 1) * limit;
+    
+        const tasks =
+          await this.taskRepository.findTaskByProjectId(
+            id,
+            page,
+            limit,
+            search,
+            sortBy,
+            sortOrder,
+            offset,
+            status_id,
+            priority_id
+          );
+      
+        const total =
+          await this.taskRepository.countTaskByProjectId(
+            id,
+            search
+          );
+      
+        return {
+          tasks,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(
+              total / limit
+            ),
+            hasNextPage:
+              page * limit < total,
+          },
+        };
+      } catch (error) {
+        throw error;
+      }
+}
 
     async createTask(
         sectionId: number | null,

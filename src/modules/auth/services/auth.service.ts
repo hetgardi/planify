@@ -31,6 +31,19 @@ export class AuthService {
   private userRepo = new UserRepository();
   private otpService = new OtpService();
 
+  async me(user: JwtPayload){
+    const dbUser = await this.userRepo.findByEmail(user.email); 
+    if(!user) throw new UnauthorizedException("Invalid user !");
+
+    return {
+      id: dbUser?.id,
+      first_name: dbUser?.first_name,
+      last_name: dbUser?.last_name,
+      email: dbUser?.email,
+      role_id: dbUser?.role
+    };
+  }
+
   async register(data: {
     first_name: string;
     last_name: string;

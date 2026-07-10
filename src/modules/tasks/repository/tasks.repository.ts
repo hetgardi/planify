@@ -1,7 +1,17 @@
 import { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import connectionPool from "../../../database/mysql/client";
 import { CreateTaskData, Project, Section, Task, TaskAssignee, TaskDependency, UpdateTaskData } from "../interfaces/tasks.interface";
-import { count } from "node:console";
+interface CountResult extends RowDataPacket{
+  total: number;
+}
+
+const allowedSortColumns = [
+    "title",
+    "start_date",
+    "end_date",
+    "estimated_hours",
+    "created_at"
+];
 
 export default class TaskRepository {
     private pool: typeof connectionPool;
@@ -33,26 +43,91 @@ export default class TaskRepository {
         }
 
         return rows[0] as Section;
-    }
-    async findTaskByProjectId(projectId: number, connection?: PoolConnection): Promise<Task[]> {
-        const query = `
+    };
+
+    async findTaskByProjectId(
+      projectId: number,
+      page: number = 1,
+      limit: number = 10,
+      search: string = "",
+      sortBy: string = "created_at",
+      sortOrder: "ASC" | "DESC" = "DESC",   
+      offset: number, 
+      status_id: number,
+      priority_id: number,
+      connection?: PoolConnection
+    ): Promise<Task[]> {
+
+        if(!allowedSortColumns.includes(sortBy)){
+            sortBy = "created_at";
+        }
+
+        offset = (page - 1)*limit;
+
+        const runner = connection ?? this.pool;
+        
+        let sql = `
             SELECT *
             FROM tasks
             WHERE project_id = ?
-              AND deleted_at IS NULL
-            ORDER BY created_at DESC
-        `;
+              AND deleted_at IS NULL`;
 
-        const runner = connection ?? this.pool;
+        const params: (string | number)[] = [projectId];
 
-        const [rows] =
-            await runner.query<RowDataPacket[]>(
-                query,
-                [projectId]
-            );
+        //search
+        if(search){
+            sql += ` AND title LIKE ?`;
+            params.push(`%${search}%`);
+        }
 
-        return rows as Task[];
+        //filter
+        if(status_id !== undefined){
+            sql += ` AND status_id = ?`;
+            params.push(status_id);
+        }
+
+        if(priority_id !== undefined){
+            sql += ` AND priority_id = ?`;
+            params.push(priority_id);
+        }
+
+        //sort
+        sql += ` ORDER BY ${sortBy} ${sortOrder}`;
+
+        //pagination
+        sql += ` LIMIT ? OFFSET ?`;
+        params.push(limit, offset);
+        
+        const [rows] = await runner.query(sql, params);
+
+      return rows as Task[];
     }   
+
+    async countTaskByProjectId(
+          projectId: number,
+          search: string = "", 
+          connection?: PoolConnection
+        ): Promise<number> {
+            
+            const runner = connection ?? this.pool;
+            
+            const [rows] = await runner.query<RowDataPacket[]>(
+            `
+            SELECT COUNT(*) AS total
+            FROM tasks
+            WHERE project_id = ?
+              AND deleted_at IS NULL
+              AND (
+                title LIKE ?
+                OR description_md LIKE ?
+              )
+            `,
+            [projectId, `%${search}%`,`%${search}%`, ]
+          );
+
+          return rows[0].total;
+    }
+
     //Get workspace by project id
     async findWorkspaceByProjectId(projectId: number, connection?: PoolConnection): Promise<Project | null>{
         const query =`

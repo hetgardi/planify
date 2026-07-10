@@ -22,12 +22,21 @@ interface PaginationMeta {
   totalPages: number;
 }
 
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+}
+
 interface GeneralResponseOptions {
   req: Request;
   res: Response;
   data?: unknown;
   message?: string;
   statusCode?: number;
+  pagination?: Pagination
   meta?: PaginationMeta;
 }
 
@@ -37,12 +46,17 @@ export function generalResponse({
   message = 'Success',
   statusCode = HttpStatus.OK,
   meta,
+  pagination,
 }: GeneralResponseOptions): Response {
   const responseBody: Record<string, unknown> = {
     success: statusCode < 400,
     message,
     data,
   };
+
+  if (pagination) {
+    responseBody.pagination = pagination;
+  }
 
   if (meta) {
     responseBody.meta = meta;
