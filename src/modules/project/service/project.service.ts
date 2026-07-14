@@ -7,6 +7,7 @@ import {
   ConflictException,
   UnauthorizedException,
   InternalServerException,
+  ForbiddenException,
 } from "../../../common/helpers/response/http-exception";
 
 import {
@@ -303,11 +304,11 @@ export default class ProjectService {
     const hasPermission = await this.workspaceService.hasPermission(
       userId,
       project.workspace_id,
-      "project.update",
+      "workspace:project:update",
     );
 
     if (!hasPermission) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You don't have permission to update this project",
       );
     }
@@ -325,7 +326,7 @@ export default class ProjectService {
     const hasPermission = await this.workspaceService.hasPermission(
       userId,
       project.workspace_id,
-      "project.delete",
+      "workspace:project:delete",
     );
 
     if (!hasPermission) {
